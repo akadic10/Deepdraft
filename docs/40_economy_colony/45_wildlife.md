@@ -139,6 +139,11 @@ Every active hop is revalidated. Removed support causes a visible vertical fall;
 new construction can displace a rabbit into an immediately open adjacent cell.
 Dwarf NavGrid retains its three-cell clearance and existing route behavior.
 
+Cliff passes ([doc 43](43_mining_materials.md), "Cliff passes") are ground like any other
+and changed no animal rule. A pass's treads are one column deep, so a rabbit can climb one,
+while a deer, which needs level footing two columns square, and a wolf, which needs four,
+cannot. Arrivals still settle on the shelf they enter.
+
 Deer require a complete 2×2 supported footprint and four empty cells above it.
 Cardinal strides move two cells; both endpoint footprints cover the full sweep,
 including overhead space when stepping up. This conservative rule keeps deer

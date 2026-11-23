@@ -5,8 +5,9 @@ extends MarginContainer
 ##   settlement tile with how many the colony holds (dimmed when none are left), its name
 ##   on hover;
 ## - the chosen good on the pine board: its picture and total, its description, what it is
-##   made of, where it is (stored, loose, carried, equipped) and what it is free for
-##   (available, reserved, disallowed);
+##   made of, how well it was made (a tile for each quality the colony has of it, doc 318),
+##   where it is (stored, loose, carried, equipped) and what it is free for (available,
+##   reserved, disallowed);
 ## - Locate and Inspect storage under the board.
 ## Storage owners and ItemDropManager stay authoritative; this only reads the
 ## ColonyInventory snapshot. Sizes follow the screen's height, and the window fits above
@@ -88,6 +89,8 @@ var _kind: Label
 var _description: Label
 var _made_heading: Label
 var _materials
+var _quality_heading: Label
+var _qualities
 var _where_heading: Label
 var _values := {}
 var _words := {}
@@ -208,6 +211,13 @@ func _build_side() -> Control:
 	_materials.board = true
 	_materials.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	content.add_child(_materials)
+	_quality_heading = _text("QUALITY", MEDIUM.small, INK_SOFT)
+	content.add_child(_quality_heading)
+	_qualities = Grid.new()
+	_qualities.family = UIRegistry.get_icon_family_color("settlement")
+	_qualities.board = true
+	_qualities.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(_qualities)
 	_where_heading = _text("WHERE IT IS", MEDIUM.small, INK_SOFT)
 	content.add_child(_where_heading)
 	for states: Array in [WHERE, STATUS]:
@@ -410,25 +420,54 @@ func _show_card(key: String) -> void:
 	# Small screens keep the board for where the goods are.
 	_description.visible = not _description.text.is_empty() and _size != SIZES.small
 	_show_materials(key, row)
+	_show_qualities(key, row)
 	for state: String in WHERE + STATUS: _values[state].text = str(int(row.get(state.to_lower(), 0)))
 
 
 ## What a good is made of, as pictures with counts, when it comes in more than one
-## material (furniture of different woods); never the good itself.
+## material (furniture of different woods); never the good itself. The snapshot counts a good
+## by its make (doc 318), so the tiers of one wood are added together here.
 func _show_materials(key: String, row: Dictionary) -> void:
 	var made: Array = []
-	var variants: Dictionary = row.get("materials", {})
-	for id: String in variants:
-		var material: Dictionary = CraftMaterials.definitions.get(id, {})
-		var ingredients: Array = material.get("ingredients", [])
+	var counts := {}
+	var makes: Dictionary = row.get("materials", {})
+	for make: String in makes:
+		var id := CraftMaterials.material_of(make)
+		counts[id] = int(counts.get(id, 0)) + int(makes[make])
+	for id: String in counts:
+		var ingredients: Array = CraftMaterials.definition_of(id).get("ingredients", [])
 		if id.is_empty() or (not ingredients.is_empty() and String(ingredients[0]) == key): continue
 		var name := CraftMaterials.material_name(id)
 		var picture: Texture2D = _picture_at(Pictures.item(String(ingredients[0]))) if not ingredients.is_empty() else null
-		made.append({"id": id, "picture": picture, "text": "" if picture != null else name, "count": int(variants[id]),
-			"caption": name if _size != SIZES.small else "", "tooltip": "%s · %d" % [name, int(variants[id])]})
+		made.append({"id": id, "picture": picture, "text": "" if picture != null else name, "count": int(counts[id]),
+			"caption": name if _size != SIZES.small else "", "tooltip": "%s · %d" % [name, int(counts[id])]})
 	_made_heading.visible = not made.is_empty()
 	_materials.visible = not made.is_empty()
 	if not made.is_empty(): _materials.show_groups([{"id": "materials", "items": made}])
+
+
+## How well a good that carries quality was made (doc 318): its own picture on each quality's
+## tile, with how many the colony has of that quality, lowest first. A good keeps one tile in
+## the list; its board counts its qualities, as it counts its woods. Nothing for a good that
+## carries none.
+func _show_qualities(key: String, row: Dictionary) -> void:
+	var tiles: Array = []
+	if ItemQuality.carries(key):
+		var counts := {}
+		var makes: Dictionary = row.get("materials", {})
+		for make: String in makes:
+			var tier := ItemQuality.tier_of(make)
+			counts[tier] = int(counts.get(tier, 0)) + int(makes[make])
+		var picture := _picture_at(String(_entry(key).texture))
+		for tier: String in ItemQuality.tiers():
+			var count := int(counts.get(tier, 0))
+			if count <= 0: continue
+			tiles.append({"id": tier, "picture": picture, "count": count, "tile": ItemQuality.tile(tier),
+				"caption": ItemQuality.word(tier) if _size != SIZES.small else "", "tooltip": ItemQuality.counted(tier, count)})
+	_quality_heading.visible = not tiles.is_empty()
+	_qualities.visible = not tiles.is_empty()
+	if not tiles.is_empty(): _qualities.show_groups([{"id": "qualities", "items": tiles}])
+
 
 
 func _picture_at(path: String) -> Texture2D:
@@ -499,10 +538,15 @@ func _apply_size() -> void:
 	_name.add_theme_font_size_override("font_size", s.title)
 	_description.add_theme_font_size_override("font_size", s.body)
 	for chip: Label in [_total, _kind]: chip.add_theme_font_size_override("font_size", int(s.body))
-	for heading: Label in [_made_heading, _where_heading]: heading.add_theme_font_size_override("font_size", s.label)
+	for heading: Label in [_made_heading, _quality_heading, _where_heading]: heading.add_theme_font_size_override("font_size", s.label)
 	_materials.caption_size = int(s.label)
 	_materials.gap = float(s.material_gap)   # room for each material's name under its tile
 	_materials.set_tile_size(float(s.material))
+	_qualities.caption_size = int(s.label)
+	# Room for each quality's word under its tile, "Masterwork" being the longest; small screens name them on hover only.
+	var words: Array = ItemQuality.tiers().map(func(tier: String) -> String: return ItemQuality.word(tier))
+	_qualities.gap = Grid.caption_gap(words, float(s.material), float(s.material_gap), int(s.label)) if s != SIZES.small else float(s.material_gap)
+	_qualities.set_tile_size(float(s.material))
 	for value: Label in _values.values(): value.add_theme_font_size_override("font_size", s.value)
 	for word: Label in _words.values(): word.add_theme_font_size_override("font_size", s.word)
 	_locate.custom_minimum_size.y = float(s.action)

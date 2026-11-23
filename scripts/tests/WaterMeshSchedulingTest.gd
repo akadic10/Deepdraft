@@ -5,6 +5,7 @@ class Terrain extends Node3D:
 	var slice_y := 127
 	var revealed := true
 	func is_revealed_air(_cell: Vector3i) -> bool: return revealed
+	func ground_color(_cell: Vector3i) -> Color: return Color.WHITE
 
 var failures: Array[String] = []
 var view: Node3D
@@ -80,7 +81,8 @@ func _run() -> void:
 	var authoritative: Dictionary = flow.serialize()
 	var mass_before: Dictionary = flow.mass.duplicate()
 	await settle()
-	check(is_equal_approx(top_y(Vector2i.ZERO),120.25),"Change made during a build was lost")
+	# Columns less than WaterMeshBuilder.JOIN_STEP apart share their edge at the mean of the two.
+	check(is_equal_approx(top_y(Vector2i.ZERO),120.5),"Change made during a build was lost")
 	check(flow.serialize()==authoritative and flow.mass==mass_before,"Presentation changed authoritative water")
 	previous_mesh = view._tiles[Vector2i.ZERO].mesh
 	view._queue_tile(Vector2i.ZERO)
@@ -130,7 +132,7 @@ func _run() -> void:
 	view.terrain.revealed = true
 	view._invalidate_view()
 	await settle()
-	check(is_equal_approx(top_y(Vector2i.ZERO),120.6),"Discovered cave water was not restored")
+	check(is_equal_approx(top_y(Vector2i.ZERO),120.675),"Discovered cave water was not restored")
 	# World/load revision changes invalidate already-dispatched geometry too.
 	flow.mass[left] = 700000
 	view._queue_tile(Vector2i.ZERO)

@@ -162,6 +162,7 @@ func _take_down(dwarf_id: int, batch) -> bool:
 	var cell: Vector3i = agent.current_cell() if is_instance_valid(agent) else batch.origin
 	items.spawn_drop(String(batch.recipe.output), int(batch.recipe.output_count), cell + Vector3i.UP, batch.material_id)
 	if is_instance_valid(agent) and batch.recipe.has("catch_log"): CatchLog.add(agent.catch_log, String(batch.recipe.catch_log), int(batch.recipe.output_count))
+	if is_instance_valid(agent): agent.note_deed("made", {"thing": String(batch.recipe.output)})
 	_drop_hanging(batch, false)
 	return true
 
@@ -283,6 +284,29 @@ func section_hanging(section_id: String) -> Array[String]:
 ## A count of goods as a line reads it: "1 rough stone", "4 copper nails".
 func goods_words(key: String, count: int) -> String:
 	return _goods(key, count)
+
+## The one good a recipe's own ingredient can be, where it can be no other and the good names its
+## plural: rough stone, a copper bar. "" for a recipe that takes one of several (a wood, a fish).
+func sole_ingredient(recipe: Dictionary) -> String:
+	var keys := ingredient_keys(recipe)
+	return keys[0] if keys.size() == 1 and items.get_item_def(keys[0]).has("plural_name") else ""
+
+## A recipe's own ingredient with its count, as its board heads it. One good is counted in its own
+## words, as its waiting order names it ("3 rough stones", "1 copper bar"): a good has one name
+## wherever it is counted (the owner, 2026-11-16). One of several is counted by their kind
+## ("4 planks", "2 fish", "2 timber").
+func own_goods_words(recipe: Dictionary) -> String:
+	var sole := sole_ingredient(recipe)
+	if not sole.is_empty(): return _goods(sole, int(recipe.ingredient_count))
+	return "%d %s" % [int(recipe.ingredient_count), String(ingredient_words(recipe).units) if recipe.has("ingredient_words") else "timber"]
+
+## The board's line for it: what the recipe takes, and how much of that the colony has. One good's
+## line reads as a fixed good's does ("3 rough stones · 5 available"); one of several counts what
+## the player has allowed ("4 planks · 12 allowed planks available").
+func own_goods_line(recipe: Dictionary, totals: Dictionary, allowed: Variant = null) -> String:
+	var sole := sole_ingredient(recipe)
+	if not sole.is_empty(): return "%s · %d available" % [own_goods_words(recipe), int(totals.get(sole, {}).get("available", 0))]
+	return "%s · %d allowed %s available" % [own_goods_words(recipe), ingredient_available(recipe, totals, allowed), ingredient_words(recipe).units]
 
 func _goods(key: String, count: int) -> String:
 	return "%d %s" % [count, _plural(key) if count != 1 else String(items.get_item_def(key).get("display_name", key)).to_lower()]
@@ -664,6 +688,21 @@ func _missing_reason(order, totals: Dictionary) -> String:
 func crafters(recipe: Dictionary) -> Array[DwarfAgent]:
 	return section_crafters(String(recipe.get("section", "rudimentary")))
 
+## The dwarves who make a recipe's good, busy or not (doc 318, "Who makes it"). A good that
+## carries quality is made by the best of its trade: the crafters with Craft ticked whose work
+## is of the best tier any of them gives. Every dwarf of the trade makes any other good.
+func makers(recipe: Dictionary) -> Array[DwarfAgent]:
+	var found := crafters(recipe)
+	if not ItemQuality.carries(String(recipe.get("output", ""))): return found
+	var willing: Array[DwarfAgent] = found.filter(func(agent: DwarfAgent) -> bool: return agent.allows_task(Task.Type.CRAFT))
+	var best := -1000
+	for agent: DwarfAgent in willing: best = maxi(best, ItemQuality.step(ItemQuality.work_of(agent)))
+	return willing.filter(func(agent: DwarfAgent) -> bool: return ItemQuality.step(ItemQuality.work_of(agent)) == best)
+
+## Whether a dwarf of a recipe's trade may make it by the quality of its work.
+func makes_best(recipe: Dictionary, agent: DwarfAgent) -> bool:
+	return not ItemQuality.carries(String(recipe.get("output", ""))) or agent in makers(recipe)
+
 ## The dwarves whose career makes a page's recipes, busy or not.
 func section_crafters(section_id: String) -> Array[DwarfAgent]:
 	var career := DwarfAssets.section_profession(section_id)
@@ -720,7 +759,13 @@ func status_line(order, totals: Dictionary) -> Dictionary:
 			return {"text": "Crafting · %d%%" % roundi(100.0*order.progress/float(order.recipe.work_seconds)), "tone": "fine"}
 		return {"text": String(ingredient_words(order.recipe).carrying) if order.fixed_keys().is_empty() else "Gathering / carrying materials", "tone": "fine"}
 	var task := TaskManager.get_task(order.lease_id)
-	return {"text": "Waiting for a reachable route" if task != null and task.blocked_count > 0 else "Waiting for a " + crafter_name(order.recipe), "tone": "waiting"}
+	if task != null and task.blocked_count > 0: return {"text": "Waiting for a reachable route", "tone": "waiting"}
+	# A good that carries quality waits for the best of its trade, by name, when another of the
+	# trade stands by (doc 318, "Who makes it").
+	var best := makers(order.recipe)
+	if not best.is_empty() and best.size() <= 2 and best.size() < crafters(order.recipe).size():
+		return {"text": ItemQuality.waiting_for(best.map(func(agent: DwarfAgent) -> String: return agent.dwarf_name)), "tone": "waiting"}
+	return {"text": "Waiting for a " + crafter_name(order.recipe), "tone": "waiting"}
 
 
 ## The words of an order's line in the queue.
@@ -788,7 +833,8 @@ func available_output(order, totals: Dictionary) -> int:
 	# Fish drying on a rack count toward a Keep target already (doc 292).
 	if not order.recipe.has("material_group") or not is_instance_valid(furniture): return total + batch_output(key)
 	var furniture_key := String(order.recipe.get("furniture", ""))
-	var variants: Dictionary = furniture.get_material_stock(furniture_key) if not furniture_key.is_empty() else furniture.spare_materials(key)
+	# By wood, every quality of it counted (doc 318: a Keep order counts every tier).
+	var variants: Dictionary = furniture.get_material_stock(furniture_key) if not furniture_key.is_empty() else furniture.spare_by_material(key)
 	var count := 0
 	var seen := {}
 	for ingredient: String in order.allowed_ingredients:
@@ -796,4 +842,6 @@ func available_output(order, totals: Dictionary) -> int:
 		if id.is_empty() or seen.has(id): continue
 		seen[id] = true
 		count += int(variants.get(id, 0))
-	return mini(count, total)
+	# A recipe whose wood is not its own ingredient has none to choose by: a copper tool is made of
+	# a bar and takes its haft's wood (doc 306). Every one of them counts toward its target.
+	return mini(count, total) if not seen.is_empty() else total

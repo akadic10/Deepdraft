@@ -105,6 +105,11 @@ func group_for_tool(tool_id: String) -> String:
 	return String(_group_by_tool.get(tool_id, ""))
 
 
+## A tool's tile, for the first steps' ring (doc 319); it is on screen only while its group is open.
+func shelf_button(tool_id: String) -> Control:
+	return _buttons.get(tool_id)
+
+
 func active_tool_id() -> String:
 	for id: String in _controllers:
 		var controller: Node = _controllers[id]

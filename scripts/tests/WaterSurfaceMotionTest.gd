@@ -50,6 +50,31 @@ func _run() -> void:
 		motion.update(tracked,0)
 		check(tracked.serialize()==state,"paused motion mutated water")
 		motion.upload()
+	# What is drawn runs steadily through a river that moves in bursts: a burst every ten
+	# seconds leaves the measured current still most of the time, and the drawn one never.
+	var bursts := Flow.new()
+	bursts.spans_at = func(p: Vector2i): return [Vector2i(8,20)] if p==Vector2i(1,6) else []
+	var lane := Vector3i(1,8,6)
+	bursts.seed_column(lane,1,false)
+	var drawn := Motion.new()
+	var slowest := INF
+	var fastest := 0.0
+	var stills := 0
+	for i in 300:
+		if i%50 == 0: bursts.surface_flux[lane] = Vector2(0,0.06)
+		drawn.update(bursts,0.2)
+		if i < 100: continue
+		slowest = minf(slowest,drawn.current(lane).y)
+		fastest = maxf(fastest,drawn.current(lane).y)
+		if drawn.velocity(lane) == Vector2.ZERO: stills += 1
+	check(stills > 60,"the fixture's river was meant to stand still between its bursts (%d of 200 samples)" % stills)
+	check(slowest > 0.05 and fastest < slowest*1.5,"the drawn current does not run steadily through bursts: %.3f to %.3f" % [slowest,fastest])
+	var steady_before: Dictionary = drawn.steady.duplicate()
+	drawn.update(bursts,0)
+	check(drawn.steady==steady_before,"the drawn current moved while time stood still")
+	bursts.mass[lane] = 0
+	for i in 10: drawn.update(bursts,0.2)
+	check(drawn.current(lane)==Vector2.ZERO,"drained water kept its drawn current")
 	# Reach equalization must report its implicit transfers, including reverse.
 	var reach := Flow.new()
 	reach.track_surface_motion = true

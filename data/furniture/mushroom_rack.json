@@ -1,0 +1,39 @@
+{
+  "furniture_key": "base:furniture:mushroom_rack",
+  "furniture_category": "food",
+  "display_name": "Mushroom rack",
+  "description": "One thick forked trunk on its roots, its limbs chopped back to four pointed stubs: the Ranger's second workbench. Morels or penny buns dry on the points for a day, then a Ranger takes them down as food that keeps a season. One batch at a time. Occupies one space and is worked from any side.",
+  "model": "res://assets/models/furniture/mushroom_rack.glb",
+  "item_key": "base:item:mushroom_rack",
+  "placement": "floor",
+  "yaw_steps": 4,
+  "crafting_surface_height": 1.2,
+  "crafting_surface_radius": 0.5,
+  "crafting_motion": "hands",
+  "crafting_action": "Dry mushrooms",
+  "batch_model": "res://assets/models/furniture/parts/mushroom_rack_mushrooms.glb",
+  "footprint": {
+    "width": 1,
+    "depth": 1
+  },
+  "collision_regions": [
+    {
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        1,
+        2.0,
+        1
+      ]
+    }
+  ],
+  "material_group": "wood",
+  "material_palette": "hand_hewn_timber",
+  "appeal": {
+    "design": 0,
+    "material_factor": 0.5
+  }
+}

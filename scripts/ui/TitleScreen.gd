@@ -5,10 +5,11 @@ extends CanvasLayer
 ## column at the left of the screen's middle 16:9 holds the game's name, its line and the menu:
 ## - the newest save on a pine board, as the Load page shows a slot, with Continue (the
 ##   family block, focused, so Enter resumes);
-## - New game, Load game…, Settings… and Exit game. Without a save, New game leads.
+## - New game, Load game…, How to play… and Settings… side by side (one row, so the column still
+##   fits a 1280 × 720 screen beside the newest save), and Exit game. Without a save, New game leads.
 ## - Back from Load game…, where saves can be deleted, the board shows the newest save again.
-## Nothing runs here, so nothing asks first: Exit game quits at once. Load and Settings are the
-## game menu's own pages (GameMenu.open_page). The clock is held while the title shows, which
+## Nothing runs here, so nothing asks first: Exit game quits at once. Load, How to play and
+## Settings are the game menu's own pages (GameMenu.open_page). The clock is held while the title shows, which
 ## also keeps Esc from opening the game menu. SaveManager enters the world.
 const Menu = preload("res://scripts/ui/GameMenu.gd")
 # Text sizes come from the type scale (doc 23, "Type").
@@ -32,7 +33,7 @@ var saves: Node
 var menu: Node
 ## Quits the game; tests give their own.
 var quit_game: Callable
-## The menu's buttons by id: continue (with a save), new_game, load, settings and exit.
+## The menu's buttons by id: continue (with a save), new_game, load, how_to_play, settings and exit.
 var buttons := {}
 ## The newest save's board, or null without a save.
 var board: PanelContainer
@@ -44,6 +45,7 @@ var _name: Label
 var _line: Label
 var _gap: Control
 var _slot_labels: Array[Label] = []
+var _reading: HBoxContainer   # How to play… and Settings… side by side
 var _hint: Label
 var _notice: Label
 var _notice_text := ""
@@ -141,10 +143,18 @@ func _build_menu() -> void:
 		buttons["continue"] = _button("Continue", true, _continue)
 		buttons["continue"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(buttons["continue"])
+	_reading = null
 	for entry: Array in [["new_game", "New game", _new_game], ["load", "Load game…", _open_load],
-			["settings", "Settings…", _open_settings], ["exit", "Exit game", _exit]]:
+			["how_to_play", "How to play…", _open_how_to_play], ["settings", "Settings…", _open_settings], ["exit", "Exit game", _exit]]:
 		buttons[entry[0]] = _button(String(entry[1]), board == null and entry[0] == "new_game", entry[2])
-		_column.add_child(buttons[entry[0]])
+		if entry[0] in ["how_to_play", "settings"]:
+			if _reading == null:
+				_reading = HBoxContainer.new()
+				_column.add_child(_reading)
+			buttons[entry[0]].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_reading.add_child(buttons[entry[0]])
+		else:
+			_column.add_child(buttons[entry[0]])
 	_hint = _text("Enter continues" if board != null else "Enter starts a new colony", false, UITheme.HEARTH_MUTED)
 	_column.add_child(_hint)
 	_notice = _text("", false, UITheme.TAG_TONES.blocked[1])
@@ -157,7 +167,7 @@ func _build_menu() -> void:
 func _on_menu_closed() -> void:
 	var newest := _newest_slot()
 	if newest.get("id", "") != _slot.get("id", "") or newest.get("saved_unix", 0) != _slot.get("saved_unix", 0):
-		for node: Control in [board, _hint, _notice] + buttons.values():
+		for node: Control in [board, _hint, _notice, _reading] + buttons.values():
 			if node == null or node.get_parent() != _column: continue
 			_column.remove_child(node)
 			node.queue_free()
@@ -208,6 +218,10 @@ func _new_game() -> void:
 
 func _open_load() -> void:
 	menu.open_page("load")
+
+
+func _open_how_to_play() -> void:
+	menu.open_page("how_to_play")
 
 
 func _open_settings() -> void:
@@ -263,6 +277,7 @@ func _fit() -> void:
 	_column.position = Vector2(left, view.y * 0.15)
 	_column.custom_minimum_size.x = width
 	_column.add_theme_constant_override("separation", int(s.gap))
+	if _reading != null: _reading.add_theme_constant_override("separation", int(s.gap))
 	_name.add_theme_font_size_override("font_size", int(s.mark))
 	_name.add_theme_constant_override("outline_size", roundi(float(s.mark) * 0.1))
 	_line.add_theme_font_size_override("font_size", int(s.line))
@@ -277,6 +292,8 @@ func _fit() -> void:
 	if buttons.has("continue"): (buttons["continue"] as Button).custom_minimum_size.x = float(s.button) * 2.7
 	for label: Label in [_hint, _notice]: label.add_theme_font_size_override("font_size", int(s.note))
 	_column.reset_size()
+	# A short screen lifts the column just far enough for its last line to show.
+	_column.position.y = maxf(8.0, minf(_column.position.y, view.y - _column.size.y - 8.0))
 
 
 ## The shade behind the column: dark at the screen's edge, fading out past the column.

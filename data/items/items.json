@@ -24,6 +24,9 @@
     "  material_tags — flat string array; must include at least one 'stockpile_*' tag",
     "                  used by stockpile zone filters and crafting ingredient queries",
     "  food          — edible goods: edible, nutrition (hunger filled by one portion),",
+    "                  kind (fruit, vegetables, fish or mushrooms: what a balanced diet counts,",
+    "                  doc 41; the kinds are task_config.json's food.diet.kinds, and a dish of",
+    "                  several would name them all in kinds),",
     "                  keeps_days (days a stack lasts at 20°C under a roof before it rots;",
     "                  doc 42 'Spoilage', the rest in task_config.json food.spoilage) and",
     "                  serving (the meal's presentation shape and colour)"
@@ -43,7 +46,7 @@
       "stockpile_stone"
     ]
   },
-  "__comment_starter_tools": "Tool goods (doc 306). Workers make the Ranger's kit and the stone hammer at the crude workbench; Blacksmiths hammer the copper pick, saw, chisel and hoe on the anvil stone from a copper bar and a log (doc 310; at the basic smelter until 2026-11-14). A dwarf promoted to a tool career collects and equips its tool; equipment: tier, materials and benefit word the Equipment view; dig_time is the share of the digging time its holder needs (the copper pick's 0.8, read by DwarfAssets.mining_duration_multiplier).",
+  "__comment_starter_tools": "Tool goods (doc 306). Workers make the Ranger's kit and the stone hammer at the crude workbench; Blacksmiths hammer the copper pick, saw, chisel and hoe on the anvil stone from a copper bar and a log (doc 310; at the basic smelter until 2026-11-14). A dwarf promoted to a tool career collects and equips its tool; equipment: tier, materials and benefit word the Equipment view; dig_time is the share of the digging time its holder needs (the copper pick's 0.8, read by DwarfAssets.mining_duration_multiplier); work is the work the tool's quality moves (mining, crafting, farming: 5% of its time a tier, doc 318), worded by quality.json's work_time. quality: the good carries quality (doc 318): its make keeps the tier its maker's level and fit gave it. Only goods held one at a time carry it.",
   "base:item:ranger_kit": {
     "equipment": {
       "tier": "Crude",
@@ -87,9 +90,11 @@
     "equipment": {
       "tier": "Copper",
       "materials": "Copper head · Wooden haft",
-      "benefit": "Enables the Miner profession. Digging takes 20% less time than with a Worker's stone pick, and the Miner's levels take off more. The pick stays equipped until this dwarf changes profession.",
-      "dig_time": 0.8
+      "benefit": "Enables the Miner profession. It digs faster than a Worker's stone pick, and the Miner's levels take off more. The pick stays equipped until this dwarf changes profession.",
+      "dig_time": 0.8,
+      "work": "mining"
     },
+    "quality": true,
     "display_name": "Copper pick",
     "description": "A copper head on a wooden haft, hammered from a bar on the anvil stone. Collected and equipped when promoting a Miner; returned to colony supplies when changing professions.",
     "model": "res://assets/models/items/tools/copper_pick.glb",
@@ -106,8 +111,10 @@
     "equipment": {
       "tier": "Copper",
       "materials": "Copper blade · Corded handle",
-      "benefit": "Enables the Carpenter profession. No work-speed bonus. The saw stays equipped until this dwarf changes profession."
+      "benefit": "Enables the Carpenter profession. The saw stays equipped until this dwarf changes profession.",
+      "work": "crafting"
     },
+    "quality": true,
     "display_name": "Copper saw",
     "description": "A pull saw: a thin copper blade set in a long straight handle bound with cord, cutting as it is drawn back. Collected and equipped when promoting a Carpenter; returned to colony supplies when changing professions.",
     "model": "res://assets/models/items/tools/copper_saw.glb",
@@ -124,8 +131,10 @@
     "equipment": {
       "tier": "Copper",
       "materials": "Copper chisel · Hammerstone maul",
-      "benefit": "Enables the Stonemason profession. They drive it with the maul. No work-speed bonus. The chisel stays equipped until this dwarf changes profession."
+      "benefit": "Enables the Stonemason profession. They drive it with the maul. The chisel stays equipped until this dwarf changes profession.",
+      "work": "crafting"
     },
+    "quality": true,
     "display_name": "Copper chisel",
     "description": "A copper chisel and the hammerstone maul that drives it, lashed together. Collected and equipped when promoting a Stonemason; returned to colony supplies when changing professions.",
     "model": "res://assets/models/items/tools/copper_chisel.glb",
@@ -142,8 +151,10 @@
     "equipment": {
       "tier": "Copper",
       "materials": "Copper blade · Wooden haft",
-      "benefit": "Enables the Farmer profession: hoeing, sowing and harvesting the colony's fields. No work-speed bonus. The hoe stays equipped until this dwarf changes profession."
+      "benefit": "Enables the Farmer profession: hoeing, sowing and harvesting the colony's fields. The hoe stays equipped until this dwarf changes profession.",
+      "work": "farming"
     },
+    "quality": true,
     "display_name": "Copper hoe",
     "description": "A copper blade on a wooden haft, hammered from a bar on the anvil stone. Collected and equipped when promoting a Farmer; returned to colony supplies when changing professions.",
     "model": "res://assets/models/items/tools/copper_hoe.glb",
@@ -524,6 +535,7 @@
   "base:item:elderberry": {
     "food": {
       "edible": true,
+      "kind": "fruit",
       "nutrition": 0.6,
       "keeps_days": 2,
       "serving": {
@@ -553,6 +565,7 @@
   "base:item:blueberry": {
     "food": {
       "edible": true,
+      "kind": "fruit",
       "nutrition": 0.6,
       "keeps_days": 4,
       "serving": {
@@ -582,6 +595,7 @@
   "base:item:wild_strawberry": {
     "food": {
       "edible": true,
+      "kind": "fruit",
       "nutrition": 0.6,
       "keeps_days": 2,
       "serving": {
@@ -612,6 +626,7 @@
   "base:item:juniper_berry": {
     "food": {
       "edible": true,
+      "kind": "fruit",
       "nutrition": 0.6,
       "keeps_days": 40,
       "serving": {
@@ -666,6 +681,7 @@
   "base:item:apple": {
     "food": {
       "edible": true,
+      "kind": "fruit",
       "nutrition": 0.6,
       "keeps_days": 15,
       "serving": {
@@ -696,6 +712,7 @@
   "base:item:radish": {
     "food": {
       "edible": true,
+      "kind": "vegetables",
       "nutrition": 0.6,
       "keeps_days": 5,
       "serving": {
@@ -725,6 +742,7 @@
   "base:item:carrot": {
     "food": {
       "edible": true,
+      "kind": "vegetables",
       "nutrition": 0.6,
       "keeps_days": 12,
       "serving": {
@@ -754,6 +772,7 @@
   "base:item:turnip": {
     "food": {
       "edible": true,
+      "kind": "vegetables",
       "nutrition": 0.6,
       "keeps_days": 15,
       "serving": {
@@ -783,6 +802,7 @@
   "base:item:cabbage": {
     "food": {
       "edible": true,
+      "kind": "vegetables",
       "nutrition": 0.6,
       "keeps_days": 8,
       "serving": {
@@ -812,6 +832,7 @@
   "base:item:onion": {
     "food": {
       "edible": true,
+      "kind": "vegetables",
       "nutrition": 0.6,
       "keeps_days": 40,
       "serving": {
@@ -841,6 +862,7 @@
   "base:item:pumpkin": {
     "food": {
       "edible": true,
+      "kind": "vegetables",
       "nutrition": 0.6,
       "keeps_days": 30,
       "serving": {
@@ -870,6 +892,7 @@
   "base:item:kale": {
     "food": {
       "edible": true,
+      "kind": "vegetables",
       "nutrition": 0.6,
       "keeps_days": 6,
       "serving": {
@@ -896,10 +919,131 @@
       "stockpile_food"
     ]
   },
+  "__comment_woodland": "Woodland food (doc 316): picked where it comes up near old trees (data/flora/woodland_plants.json). Morels and penny buns come up after rain; wild garlic once each spring.",
+  "base:item:morel": {
+    "food": {
+      "edible": true,
+      "kind": "mushrooms",
+      "nutrition": 0.6,
+      "keeps_days": 3,
+      "serving": {
+        "shape": "mushroom",
+        "color": "b88b45"
+      }
+    },
+    "display_name": "Morel",
+    "plural_name": "morels",
+    "description": "A honeycombed spring mushroom that comes up near old oaks and pines after rain. It keeps only a few days.",
+    "model": "res://assets/models/items/crates/morel_low.glb",
+    "crate_capacity": 24,
+    "crate_models": [
+      "res://assets/models/items/crates/morel_low.glb",
+      "res://assets/models/items/crates/morel_half.glb",
+      "res://assets/models/items/crates/morel_full.glb"
+    ],
+    "carry_cost": 4,
+    "weight_class": "light",
+    "material_tags": [
+      "flora",
+      "food",
+      "mushroom",
+      "stockpile_food"
+    ]
+  },
+  "base:item:penny_bun": {
+    "food": {
+      "edible": true,
+      "kind": "mushrooms",
+      "nutrition": 0.6,
+      "keeps_days": 3,
+      "serving": {
+        "shape": "mushroom",
+        "color": "8a4b22"
+      }
+    },
+    "display_name": "Penny bun",
+    "plural_name": "penny buns",
+    "description": "A fat brown-capped autumn mushroom that comes up near old oaks and pines after rain. It keeps only a few days.",
+    "model": "res://assets/models/items/crates/penny_bun_low.glb",
+    "crate_capacity": 24,
+    "crate_models": [
+      "res://assets/models/items/crates/penny_bun_low.glb",
+      "res://assets/models/items/crates/penny_bun_half.glb",
+      "res://assets/models/items/crates/penny_bun_full.glb"
+    ],
+    "carry_cost": 4,
+    "weight_class": "light",
+    "material_tags": [
+      "flora",
+      "food",
+      "mushroom",
+      "stockpile_food"
+    ]
+  },
+  "base:item:wild_garlic": {
+    "food": {
+      "edible": true,
+      "kind": "vegetables",
+      "nutrition": 0.6,
+      "keeps_days": 4,
+      "serving": {
+        "shape": "leaf",
+        "color": "2f7a41"
+      }
+    },
+    "display_name": "Wild garlic",
+    "plural_name": "wild garlic",
+    "description": "Broad garlicky leaves from under the oaks, picked once each spring and eaten fresh.",
+    "model": "res://assets/models/items/crates/wild_garlic_low.glb",
+    "crate_capacity": 24,
+    "crate_models": [
+      "res://assets/models/items/crates/wild_garlic_low.glb",
+      "res://assets/models/items/crates/wild_garlic_half.glb",
+      "res://assets/models/items/crates/wild_garlic_full.glb"
+    ],
+    "carry_cost": 4,
+    "weight_class": "light",
+    "material_tags": [
+      "flora",
+      "food",
+      "vegetable",
+      "stockpile_food"
+    ]
+  },
+  "base:item:dried_mushrooms": {
+    "food": {
+      "edible": true,
+      "kind": "mushrooms",
+      "nutrition": 0.6,
+      "keeps_days": 30,
+      "serving": {
+        "shape": "mushroom",
+        "color": "7a5a36"
+      }
+    },
+    "display_name": "Dried mushrooms",
+    "plural_name": "dried mushrooms",
+    "description": "Morels or penny buns dried on a rack. Light, chewy and full of the woods, and they keep about thirty days, longer kept cool.",
+    "model": "res://assets/models/items/crates/dried_mushrooms_low.glb",
+    "crate_capacity": 24,
+    "crate_models": [
+      "res://assets/models/items/crates/dried_mushrooms_low.glb",
+      "res://assets/models/items/crates/dried_mushrooms_half.glb",
+      "res://assets/models/items/crates/dried_mushrooms_full.glb"
+    ],
+    "carry_cost": 4,
+    "weight_class": "light",
+    "material_tags": [
+      "preserved_food",
+      "food",
+      "stockpile_food"
+    ]
+  },
   "__comment_fish": "Fish — caught from Fishing zones, one kind for each water (doc 289). Eaten raw, or grilled at a burning campfire (doc 290).",
   "base:item:perch": {
     "food": {
       "edible": true,
+      "kind": "fish",
       "grill": true,
       "nutrition": 0.6,
       "keeps_days": 2,
@@ -929,6 +1073,7 @@
   "base:item:trout": {
     "food": {
       "edible": true,
+      "kind": "fish",
       "grill": true,
       "nutrition": 0.6,
       "keeps_days": 2,
@@ -958,6 +1103,7 @@
   "base:item:char": {
     "food": {
       "edible": true,
+      "kind": "fish",
       "grill": true,
       "nutrition": 0.6,
       "keeps_days": 3,
@@ -987,6 +1133,7 @@
   "base:item:cave_fish": {
     "food": {
       "edible": true,
+      "kind": "fish",
       "grill": true,
       "nutrition": 0.6,
       "keeps_days": 2,
@@ -1016,6 +1163,7 @@
   "base:item:dried_fish": {
     "food": {
       "edible": true,
+      "kind": "fish",
       "nutrition": 0.6,
       "keeps_days": 30,
       "serving": {
@@ -1438,8 +1586,9 @@
       "stockpile_furniture"
     ]
   },
-  "__comment_furniture": "Furniture items - the carryable forms of placeable furniture. Fetched by FETCH_BUILD leases and restocked on uninstall. All packed furniture shares packed_furniture.glb, an 8x8x8-voxel wooden shipping crate (one world block); the ghost says which piece it becomes. The log torch alone is kept as fruit is, 24 to a crate of its own (crate_capacity, owner 2026-11-15): a plan takes one torch out of a crate, and its sticks show their wood (material_palette).",
+  "__comment_furniture": "Furniture items - the carryable forms of placeable furniture. Fetched by FETCH_BUILD leases and restocked on uninstall. All packed furniture shares packed_furniture.glb, an 8x8x8-voxel wooden shipping crate (one world block); the ghost says which piece it becomes. The log torch alone is kept as fruit is, 24 to a crate of its own (crate_capacity, owner 2026-11-15): a plan takes one torch out of a crate, and its sticks show their wood (material_palette). Nine pieces carry quality (`quality`, doc 318): the Carpenter's dining table, plank bench, board-game table, tool rack, raw materials crate, finished goods pallet and food shelf, and the Stonemason's stone stool and hearth. A Worker's camp goods, work stations, fences and gates carry none.",
   "base:item:bench": {
+    "quality": true,
     "display_name": "Plank bench (packed)",
     "description": "Two boards nailed onto two plank ends, with a stretcher between them. Packed in a wooden crate.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
@@ -1453,6 +1602,7 @@
     "material_group": "wood"
   },
   "base:item:hearth": {
+    "quality": true,
     "display_name": "Rudimentary hearth (packed)",
     "description": "Fieldstones and logs packed for a compact stone room heater with an open firebox.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
@@ -1725,6 +1875,7 @@
     "material_group": "wood"
   },
   "base:item:board_game_table": {
+    "quality": true,
     "display_name": "Board-game table (packed)",
     "description": "A game scratched across the top of a plank table, with loose stones for counters. Add one stool for solo play, or two opposite stools to play together for more happiness.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
@@ -1740,6 +1891,19 @@
   "base:item:drying_rack": {
     "display_name": "Drying rack (packed)",
     "description": "Two forked posts and a crossbar lashed with rope, for drying fish into food that keeps a season.",
+    "model": "res://assets/models/furniture/packed_furniture.glb",
+    "carry_cost": 4,
+    "weight_class": "heavy",
+    "material_tags": [
+      "wood",
+      "furniture",
+      "stockpile_furniture"
+    ],
+    "material_group": "wood"
+  },
+  "base:item:mushroom_rack": {
+    "display_name": "Mushroom rack (packed)",
+    "description": "One thick forked trunk with four pointed stubs, for drying mushrooms into food that keeps a season.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
     "carry_cost": 4,
     "weight_class": "heavy",
@@ -1800,6 +1964,7 @@
     ]
   },
   "base:item:tool_rack": {
+    "quality": true,
     "display_name": "Tool rack (packed)",
     "description": "A sawn board, its pegs and its nails, packed for installation against a wall.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
@@ -1813,6 +1978,7 @@
     "material_group": "wood"
   },
   "base:item:raw_materials_crate": {
+    "quality": true,
     "display_name": "Raw materials crate (packed)",
     "description": "The posts and boards of a raw materials crate, packed for installation on the floor.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
@@ -1826,6 +1992,7 @@
     "material_group": "wood"
   },
   "base:item:finished_goods_pallet": {
+    "quality": true,
     "display_name": "Finished goods pallet (packed)",
     "description": "The deck boards and runners of a finished goods pallet, packed for installation on the floor.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
@@ -1839,6 +2006,7 @@
     "material_group": "wood"
   },
   "base:item:food_shelf": {
+    "quality": true,
     "display_name": "Food shelf (packed)",
     "description": "The plank ends and shelves of a food shelf, packed for installation on the floor.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
@@ -1852,6 +2020,7 @@
     "material_group": "wood"
   },
   "base:item:stone_stool": {
+    "quality": true,
     "display_name": "Stone stool (packed)",
     "description": "One stone stool, a rough stone knocked square, packed for installation.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
@@ -1864,6 +2033,7 @@
     ]
   },
   "base:item:dining_table": {
+    "quality": true,
     "display_name": "Plank dining table (packed)",
     "description": "Four broad boards nailed across two plank ends. Place the table and add stools separately.",
     "model": "res://assets/models/furniture/packed_furniture.glb",

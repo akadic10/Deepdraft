@@ -440,6 +440,15 @@
           "family": "dev"
         },
         {
+          "id": "locate_pass_development",
+          "label": "Locate pass",
+          "action": "panel_action",
+          "target": "world_generator",
+          "tooltip": "Go to the nearest cliff pass, then the next: the clefts that let the shelves be walked between.",
+          "icon": "res://assets/ui/icons/dev_locate_pass.png",
+          "family": "dev"
+        },
+        {
           "id": "item_stamper",
           "label": "Item stamper",
           "action": "toggle_window",

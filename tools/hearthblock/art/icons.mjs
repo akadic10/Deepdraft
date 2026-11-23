@@ -1046,6 +1046,64 @@ define('food', v => {
   v.paint(-4, -2, 11, 13, 10, 11, 'linen');                   // a shine
 });
 
+// The kinds of food (doc 41, "A balanced diet"): small tiles under Food on the character sheet,
+// lit once a dwarf has eaten the kind. Each is one bold shape, since they are shown small.
+// Fruit: two blueberries and a red one on top, with a leaf.
+function berry(v, x, y, z, c, light, dark) {
+  for (const [half, y0, y1, n] of [[3, 0, 1, 1], [5, 1, 2, 2], [6, 2, 10, 3], [5, 10, 11, 2], [3, 11, 12, 1]])
+    v.cut(x - half, x + half, y + y0, y + y1, z - half, z + half, n, c);
+  v.paint(x - 6, x + 6, y, y + 3, z - 6, z + 6, dark);        // the shaded underside
+  v.paint(x - 6, x + 6, y + 10, y + 12, z - 6, z + 6, light); // the lit top
+}
+define('food_fruit', v => {
+  berry(v, -7, 0, 1, 'berry_blue', 'berry_blue_light', 'berry_blue_dark');
+  berry(v, 7, 0, 2, 'berry_blue', 'berry_blue_light', 'berry_blue_dark');
+  berry(v, 0, 10, 0, 'apple', 'apple_light', 'apple_dark');
+  v.box(-1, 1, 21, 25, -1, 1, 'bark');                        // the stalk
+  v.box(1, 7, 23, 25, -2, 1, 'leaf'); v.box(4, 10, 25, 27, -2, 1, 'leaf');   // the leaf
+  v.paint(4, 10, 26, 27, -2, 1, 'grass_light');
+  v.paint(-9, -7, 8, 10, 6, 7, 'linen'); v.paint(-2, 0, 18, 20, 5, 6, 'linen');   // a shine on two of them
+});
+
+// Vegetables: a carrot, point down, with its green top.
+define('food_vegetables', v => {
+  for (const [half, y0, y1, n] of [[1, 0, 3, 0], [2, 3, 7, 1], [3, 7, 11, 1], [4, 11, 15, 2], [5, 15, 21, 2], [4, 21, 22, 2]])
+    v.cut(-half, half, y0, y1, -half, half, n, 'carrot');     // the root, thickening to its shoulder
+  for (const y of [5, 10, 16]) v.paint(-5, 5, y, y + 1, -5, 5, 'carrot_dark');   // its rings
+  v.paint(-5, 5, 19, 22, -5, 5, 'carrot_light');              // the lit shoulder
+  v.box(-1, 1, 22, 31, -1, 1, 'stalk');                       // the leaves
+  v.box(-5, -2, 22, 29, -1, 1, 'stalk_light'); v.box(2, 5, 22, 28, -1, 1, 'stalk_light');
+  v.box(-7, -4, 27, 30, -1, 1, 'stalk'); v.box(4, 8, 26, 29, -1, 1, 'stalk');
+  v.box(-1, 1, 23, 29, 1, 4, 'stalk_light');
+}, FACE);
+
+// Fish: the lake's perch from the side, in its own colours.
+define('food_fish', v => {
+  for (const [x0, x1, y0, y1, h, n] of [[-14, -11, 9, 16, 2, 1], [-11, -7, 7, 18, 3, 2], [-7, 4, 5, 20, 4, 2], [4, 8, 7, 18, 3, 2], [8, 10, 9, 16, 2, 1]])
+    v.cutX(x0, x1, y0, y1, -h, h, n, 'perch_side');           // the deep body, round along X, the head at -X
+  v.paint(-14, 10, 16, 20, -4, 4, 'perch_back'); v.paint(-14, 10, 5, 9, -4, 4, 'perch_belly');
+  for (const x of [-4, 1]) v.paint(x, x + 2, 9, 20, -4, 4, 'perch_bar');
+  v.box(10, 12, 8, 17, -1, 1, 'perch_dorsal'); v.box(12, 15, 5, 20, -1, 1, 'perch_dorsal');   // the fan tail
+  v.box(-5, 1, 20, 23, -1, 1, 'perch_dorsal'); v.box(1, 4, 20, 22, -1, 1, 'perch_dorsal');   // the dorsal fin
+  v.box(-5, -2, 2, 5, -1, 1, 'perch_fin'); v.box(3, 6, 3, 7, -1, 1, 'perch_fin');             // the orange fins
+  v.paint(-11, -9, 13, 15, 2, 4, 'fish_eye'); v.paint(-11, -9, 13, 15, -4, -2, 'fish_eye');   // an eye on each flank
+}, { yaw: 20 });
+
+// Mushrooms: a penny bun, its stout stem and brown cap, with a small one beside it.
+define('food_mushrooms', v => {
+  const bun = (x, z, stem, cap, top) => {
+    v.cut(x - stem, x + stem, 0, top - 4, z - stem, z + stem, 1, 'stem');
+    v.paint(x - stem, x + stem, 0, 2, z - stem, z + stem, 'stem_shade');
+    v.cut(x - cap, x + cap, top - 6, top - 4, z - cap, z + cap, Math.max(1, cap - 6), 'pore');    // the pale underside
+    v.cut(x - cap, x + cap, top - 4, top - 1, z - cap, z + cap, Math.max(2, cap - 5), 'cap');     // the cap, in tiers
+    v.cut(x - cap + 2, x + cap - 2, top - 1, top + 2, z - cap + 2, z + cap - 2, Math.max(2, cap - 6), 'cap');
+    v.cut(x - cap + 5, x + cap - 5, top + 2, top + 3, z - cap + 5, z + cap - 5, 2, 'cap_light');
+    v.paint(x - cap, x + cap, top - 4, top - 3, z - cap, z + cap, 'cap_dark');                   // its rim in shade
+  };
+  bun(-3, -2, 5, 12, 21);
+  bun(9, 7, 3, 7, 11);
+});
+
 // Health (doc 41 "Health"): a red heart with a shine, beside Rest and Food, and over a badly hurt
 // dwarf's head.
 define('health', v => {
@@ -1320,6 +1378,28 @@ define('dev_arrival_status', v => {
   for (const x of [14, 16]) v.paint(x, x + 1, 5, 11, 6, 7, 'char');
 }, { yaw: 32 });
 
+// Locate pass: a rock cliff over a grass shelf with a cleft cut back into it, its floor rising a
+// tread a step between walls that lean back at the mouth, and Locate's red pin at its foot.
+define('dev_locate_pass', v => {
+  v.box(-15, 15, 0, 6, -15, 15, 'earth');                     // the lower shelf
+  v.paint(-15, 15, 5, 6, -15, 15, 'grass'); v.paint(-15, 15, 0, 1, -15, 15, 'earth_dark');
+  for (const [x, z] of [[-3, 10], [8, 12], [9, 6]]) v.paint(x, x + 4, 5, 6, z, z + 3, 'grass_light');
+  v.cut(-15, 15, 6, 24, -15, 3, 2, 'stone');                  // the cliff and the shelf above
+  v.paint(-15, 15, 23, 24, -15, 3, 'stone_light');
+  v.paint(-15, 15, 6, 7, -15, 3, 'stone_dark'); v.paint(-15, 15, 14, 15, -15, 3, 'stone_dark');   // its courses
+  v.paint(-5, -4, 7, 24, -15, 3, 'stone_dark');               // the cleft's far wall, in shadow
+  for (let i = 0; i < 8; i++) {                               // the cleft: a tread up for each step back
+    const z1 = 3 - 2 * i, top = 8 + 2 * i;
+    v.box(-4, 4, top, 25, z1 - 2, z1, null);
+    v.paint(-4, 4, top - 1, top, z1 - 2, z1, 'stone_light');
+  }
+  v.box(-7, -4, 17, 25, -3, 3, null); v.paint(-7, -4, 16, 17, -3, 3, 'stone_light');   // its walls lean back
+  v.box(4, 7, 19, 25, -1, 3, null); v.paint(4, 7, 18, 19, -1, 3, 'stone_light');
+  v.box(-11, -9, 6, 15, 8, 10, 'steel');                      // Locate's pin at its foot
+  v.cut(-14, -6, 14, 23, 5, 13, 3, 'apple'); v.paint(-14, -6, 14, 16, 5, 13, 'apple_dark');
+  v.box(-12, -10, 19, 21, 12, 13, 'linen');
+}, { yaw: 25 });
+
 // Item stamper: a hewn stamp with a red knob, lifted off a flagged floor where it has just
 // set down a log and a rough stone; its shadow on the flags below.
 define('dev_item_stamper', v => {
@@ -1476,6 +1556,71 @@ define('stat_charisma', v => {
   }
   v.cut(-3, 5, 22, 26, 1, 5, 1, 'skin2'); v.paint(-3, 5, 25, 26, 1, 5, 'skin');             // the right thumb on top
   v.box(1, 7, 21, 24, -3, 1, 'skin');                          // the left thumb behind it
+}, FACE);
+
+// ── Weather (doc 41 "Company") ──────────────────────────────────────────────────────
+// What a dwarf's speech bubble shows when the talk is of the sky, one picture for each weather
+// in data/weather/. They are the Sky Dial's sun, clouds, rain and snow (sky.mjs) drawn larger,
+// seen from the front, in the Sky Dial's colours (write_data.py); the rain is the world's water.
+// Under the cloud is what tells them apart: nothing but a second cloud (overcast), bars of
+// mist (foggy), streaks (rain), flakes (snow) or a bolt (storm).
+
+// A cloud round x = cx with its foot at y0: a base, a tall puff and a low one, shaded beneath.
+function weatherCloud(v, cx, y0, w, role, shade, z0 = -2, z1 = 2) {
+  v.cutZ(cx - w, cx + w, y0, y0 + 7, z0, z1, 3, role);
+  v.cutZ(cx - Math.round(w * 0.7), cx + Math.round(w * 0.15), y0 + 4, y0 + 13, z0, z1, 3, role);
+  v.cutZ(cx - Math.round(w * 0.05), cx + Math.round(w * 0.75), y0 + 3, y0 + 10, z0, z1, 3, role);
+  v.paint(cx - w, cx + w, y0, y0 + 2, z0, z1, shade);
+}
+
+// A slanted streak of rain, its head at (x, y).
+function rainStreak(v, x, y) {
+  v.box(x, x + 2, y, y + 4, -1, 1, 'water'); v.box(x - 2, x, y - 3, y + 1, -1, 1, 'water');
+  v.paint(x, x + 2, y + 3, y + 4, -1, 1, 'water_light');
+}
+
+// Clear: the sun, a notched block with a lit core, four rays and four between them.
+define('weather_clear', v => {
+  v.cutZ(-9, 9, 7, 25, -2, 2, 5, 'sun');
+  v.paint(-9, 9, 7, 10, -2, 2, 'sun_dark');                    // its shaded foot
+  v.paint(-5, 2, 16, 22, 1, 2, 'sun_light');                   // the lit core
+  for (const [x0, x1, y0, y1] of [[-2, 2, 27, 32], [-2, 2, 0, 5], [-16, -11, 14, 18], [11, 16, 14, 18]]) v.box(x0, x1, y0, y1, -1, 1, 'sun');
+  for (const [x, y] of [[9, 23], [-13, 23], [9, 5], [-13, 5]]) v.box(x, x + 4, y, y + 4, -1, 1, 'sun_dark');
+}, FACE);
+
+// Overcast: a white cloud before a grey bank, and no sun.
+define('weather_overcast', v => {
+  weatherCloud(v, 3, 15, 13, 'storm', 'storm_shade', -4, -1);
+  weatherCloud(v, -2, 3, 14, 'cloud', 'cloud_shade', 0, 4);
+}, FACE);
+
+// Foggy: a pale cloud sunk into three bars of mist.
+define('weather_foggy', v => {
+  weatherCloud(v, 0, 17, 13, 'cloud', 'cloud_shade');
+  const mist = (x0, x1, y) => { v.cutZ(x0, x1, y, y + 4, -2, 2, 1, 'cloud_shade'); v.paint(x0, x1, y, y + 1, -2, 2, 'storm'); };
+  mist(-15, 9, 11); mist(-9, 15, 6); mist(-13, 6, 1);
+}, FACE);
+
+// Rain: a grey cloud and its slanted streaks.
+define('weather_rain', v => {
+  weatherCloud(v, 0, 17, 14, 'storm', 'storm_shade');
+  for (const [x, y] of [[-8, 10], [0, 11], [8, 10], [-4, 3], [4, 4], [12, 3]]) rainStreak(v, x, y);
+}, FACE);
+
+// Snow: a pale grey cloud and its flakes, three crosses and three single ones.
+define('weather_snow', v => {
+  weatherCloud(v, 0, 17, 14, 'cloud_shade', 'storm');
+  for (const [x, y] of [[-9, 10], [1, 11], [9, 9]]) { v.box(x - 2, x + 4, y, y + 2, -1, 1, 'snow'); v.box(x, x + 2, y - 2, y + 4, -1, 1, 'snow'); }
+  for (const [x, y] of [[-5, 2], [5, 2], [-13, 4]]) { v.box(x, x + 2, y, y + 2, -1, 1, 'snow'); v.paint(x, x + 2, y, y + 1, -1, 1, 'snow_shade'); }
+}, FACE);
+
+// Storm: a dark cloud, a bolt stepping down out of it, and a streak of rain each side.
+define('weather_storm', v => {
+  weatherCloud(v, 0, 17, 14, 'storm_shade', 'iron_dark');
+  v.box(0, 5, 12, 19, 1, 3, 'sun'); v.paint(0, 2, 12, 19, 2, 3, 'sun_light');     // the bolt, from inside the cloud,
+  v.box(-5, 3, 9, 12, 1, 3, 'sun');                                               // its jog,
+  v.box(-4, 0, 3, 9, 1, 3, 'sun'); v.box(-4, -2, 0, 3, 1, 3, 'sun_dark');         // and its point
+  rainStreak(v, -11, 9); rainStreak(v, 12, 8);
 }, FACE);
 
 export function build(name) { const v = new Vox(); icons[name](v); return v; }

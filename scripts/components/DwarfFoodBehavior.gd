@@ -2,6 +2,9 @@ extends RefCounted
 
 ## Personal self-care. Storage/drop owners retain inventory authority; hunger
 ## commits only when the dwarf consumes an actual carried portion.
+## A balanced diet (doc 41): `diet` remembers the kinds of food eaten lately. The search counts a
+## food nearer the longer the dwarf has gone without its kind, and the diet's step adds to the
+## mood and to working speed.
 ## Grilling (doc 290): while a campfire burns within reach, a hungry dwarf looks for a fresh
 ## fish first, takes it to a place at the fire, grills it on a stick and eats it there. The
 ## meal fills as the raw fish would, adds a little Rest and leaves a good memory. With no fish,
@@ -9,9 +12,11 @@ extends RefCounted
 const Route = preload("res://scripts/components/WorkRouteProbe.gd")
 const Fires = preload("res://scripts/components/FurnitureFires.gd")
 const Foraging = preload("DwarfForaging.gd")
+const Diet = preload("DwarfDiet.gd")
 enum Search { PENDING, FOUND, NONE }
 var agent: DwarfAgent
 var config: Dictionary
+var diet: RefCounted                       # DwarfDiet: the kinds of food eaten lately
 var value := 1.0
 var last_meal := ""
 var hours_since_meal := 0.0
@@ -25,6 +30,7 @@ var _query := {}
 var _quote := {}
 var _route := {}
 var _excluded := {}
+var _lean := {}                            # food key -> blocks nearer it counts, by the diet
 var _token := {}
 var _source: StorageComponent
 var _loose := false
@@ -52,6 +58,7 @@ var _at_fire_seconds := 0.0                # grilling and eating there, for the 
 func _init(owner: DwarfAgent) -> void:
 	agent = owner
 	config = TaskManager.get_config_section("food")
+	diet = Diet.new()
 	value = 1.0-fposmod(float(agent.dwarf_id)*0.137, float(config.initial_spread))
 
 func active() -> bool:
@@ -63,7 +70,11 @@ func hungry() -> bool:
 func famished() -> bool:
 	return value <= float(config.famished_threshold)
 
+## Working speed: what hunger takes, and what the diet gives or takes (doc 41).
 func work_multiplier() -> float:
+	return hunger_work_multiplier()*diet.work_multiplier()
+
+func hunger_work_multiplier() -> float:
 	return float(config.famished_work_multiplier if famished() else config.hungry_work_multiplier if hungry() else 1.0)
 
 func mood_penalty() -> float:
@@ -74,6 +85,7 @@ func clock_tick(hours: float) -> void:
 	retry_hours = maxf(0.0, retry_hours-hours)
 	if not hungry(): shortage = false
 	if not last_meal.is_empty(): hours_since_meal += hours
+	diet.clock_tick(hours)
 
 ## True once the dwarf has left what it was doing for its meal. A dwarf on a job searches first and
 ## keeps working meanwhile, so hunger only costs it the job, and any cargo, when there is food to go to.
@@ -91,10 +103,14 @@ func _open_search() -> bool:
 	_items = ItemDropManager.find(agent.get_tree())
 	if _items == null: return false
 	_keys = _items.edible_keys()
+	_lean = {}
+	for key: String in _keys: _lean[key] = diet.lean(_items.food_definition(key))
 	_grill_fire = _grill_fire_near()
 	var grill_keys: Array[String] = []
 	if _grill_fire != null: grill_keys = _items.grill_keys()
-	_grill_search = not grill_keys.is_empty()
+	# A fish to grill comes first, but not straight after a meal of fish: then all the food is
+	# looked at, so the kinds are taken in turn, and a fish it ends up with still goes to the fire.
+	_grill_search = not grill_keys.is_empty() and not _same_kind_again(grill_keys)
 	if _grill_search: _keys = grill_keys
 	_query = {}; _quote = {}; _route = {}; _excluded = {}
 	_loose = false
@@ -102,6 +118,14 @@ func _open_search() -> bool:
 	_search_from = agent.current_cell()
 	_scouting = true
 	return true
+
+## Whether any of `keys` is of a kind the last meal was.
+func _same_kind_again(keys: Array[String]) -> bool:
+	var last: Array = Diet.kinds_of(_items.food_definition(last_meal))
+	for key: String in keys:
+		for kind: String in Diet.kinds_of(_items.food_definition(key)):
+			if kind in last: return true
+	return false
 
 ## One slice of the search on the job. True when there is food, or ripe berries for a famished dwarf.
 func _scout() -> bool:
@@ -237,12 +261,13 @@ func _find_food() -> void:
 func _advance_search(deadline: int) -> Search:
 	if _quote.is_empty():
 		var done: bool
-		# Older food first: a fully spoilt stack counts route_margin_blocks nearer (doc 41).
+		# Older food first: a fully spoilt stack counts route_margin_blocks nearer (doc 41). And a
+		# kind gone without counts nearer by the diet's lean.
 		var margin := float(config.spoilage.route_margin_blocks)
 		if _loose:
-			done = _items.advance_material_quote(_keys,_search_from,_query,deadline,_excluded,-1,"","",false,margin)
+			done = _items.advance_material_quote(_keys,_search_from,_query,deadline,_excluded,-1,"","",false,margin,0.0,_lean)
 		else:
-			done = StockpileManager.advance_material_quote(_keys,_search_from,_query,deadline,_excluded,-1,"","",margin)
+			done = StockpileManager.advance_material_quote(_keys,_search_from,_query,deadline,_excluded,-1,"","",margin,0.0,_lean)
 		if not done: return Search.PENDING
 		_quote = _query.best
 		if _quote.is_empty():
@@ -409,6 +434,7 @@ func _finish_meal() -> void:
 		cancel("Meal interrupted.")
 		return
 	value = minf(1.0,value+float(food.nutrition))
+	diet.ate(food)
 	last_meal = key
 	last_dining = _dining.outcome()
 	agent._mood.record_dining(last_dining)
@@ -465,7 +491,7 @@ func describe() -> Dictionary:
 	var meal_name := String(_items.get_item_def(last_meal).get("display_name",last_meal)) if is_instance_valid(_items) else last_meal
 	var meal := "No meal yet" if last_meal.is_empty() else "Last meal: %s · %.1f game hours ago" % [meal_name,hours_since_meal]
 	if not last_dining.is_empty(): meal += "\n"+String({"proper":"Ate seated at a table","seat_only":"Ate without a table","table_only":"Ate standing at a table","neither":"Ate without a seat or table","fire":"Ate grilled fish by the fire"}.get(last_dining,""))
-	var effects := "Work speed −%d%% · Happiness −%d" % [roundi((1.0-work_multiplier())*100),roundi(mood_penalty()*100)] if hungry() else ""
+	var effects := "Work speed −%d%% · Happiness −%d" % [roundi((1.0-hunger_work_multiplier())*100),roundi(mood_penalty()*100)] if hungry() else ""
 	var destination: Vector3i = _quote.get("cell",Vector3i(-1,-1,-1))
 	if state == "foraging": destination = _foraging.destination
 	elif state in ["dining","grilling","eating"]:
@@ -473,7 +499,7 @@ func describe() -> Dictionary:
 	var activity: String = {"finding":"Looking for food","walking":"Collecting food","pickup":"Taking a food portion","eating":"Eating","dining":"Finding a place to eat","grilling":"Grilling a fish by the campfire"}.get(state,"")
 	if state == "dining" and grilled: activity = "Taking a fish to the campfire"
 	if state == "foraging": activity = {"searching":"Looking for emergency berries","walking":"Going to pick berries","picking":"Picking emergency berries"}.get(_foraging.state,"")
-	return {"value":value,"label":label,"meal":meal,"effects":effects,"shortage":shortage and hungry(),
+	return {"value":value,"label":label,"meal":meal,"effects":effects,"shortage":shortage and hungry(),"diet":diet.describe(),
 		"rested_by_fire":last_dining == "fire" and hours_since_meal < float(config.grilling.rested_hours),
 		"detail":meal+("\n"+effects if not effects.is_empty() else "")+("\n"+message if not message.is_empty() else ""),
 		"activity":activity,
@@ -506,7 +532,7 @@ func grilling_fire_id() -> int:
 	return _grill_fire.installed_id if grilled and _grill_fire != null and state in ["grilling", "eating"] else -1
 
 func serialize() -> Dictionary:
-	return {"value":value,"last_meal":last_meal,"last_dining":last_dining,"hours_since_meal":hours_since_meal,"retry_hours":retry_hours}
+	return {"value":value,"last_meal":last_meal,"last_dining":last_dining,"hours_since_meal":hours_since_meal,"retry_hours":retry_hours,"diet":diet.serialize()}
 
 func restore(data: Dictionary) -> void:
 	value = clampf(float(data.value),0.0,1.0)
@@ -516,3 +542,4 @@ func restore(data: Dictionary) -> void:
 	_scouting = false
 	hours_since_meal = maxf(0.0,float(data.hours_since_meal))
 	retry_hours = maxf(0.0,float(data.retry_hours))
+	diet.restore(data.diet)

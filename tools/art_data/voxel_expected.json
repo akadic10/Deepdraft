@@ -173,7 +173,10 @@
       "assets/models/flora/reeds/reeds_2_autumn.glb",
       "assets/models/flora/reeds/reeds_2_spring.glb",
       "assets/models/flora/reeds/reeds_2_summer.glb",
-      "assets/models/flora/reeds/reeds_2_winter.glb"
+      "assets/models/flora/reeds/reeds_2_winter.glb",
+      "assets/models/flora/woodland/morels.glb",
+      "assets/models/flora/woodland/penny_buns.glb",
+      "assets/models/flora/woodland/wild_garlic.glb"
     ],
     "rocks": [
       "assets/models/rocks/boulders/boulder_1.glb",
@@ -335,7 +338,9 @@
       "assets/models/furniture/parts/log_fence_rails.glb",
       "assets/models/furniture/settlement_flag.glb",
       "assets/models/furniture/wet_stone.glb",
-      "assets/models/furniture/torch.glb"
+      "assets/models/furniture/torch.glb",
+      "assets/models/furniture/mushroom_rack.glb",
+      "assets/models/furniture/parts/mushroom_rack_mushrooms.glb"
     ],
     "items": [
       "assets/models/items/crates/apple_full.glb",
@@ -472,7 +477,19 @@
       "assets/models/items/wood/oak_plank.glb",
       "assets/models/items/wood/oak_stave.glb",
       "assets/models/items/wood/pine_log.glb",
-      "assets/models/items/wood/pine_plank.glb"
+      "assets/models/items/wood/pine_plank.glb",
+      "assets/models/items/crates/morel_low.glb",
+      "assets/models/items/crates/morel_half.glb",
+      "assets/models/items/crates/morel_full.glb",
+      "assets/models/items/crates/penny_bun_low.glb",
+      "assets/models/items/crates/penny_bun_half.glb",
+      "assets/models/items/crates/penny_bun_full.glb",
+      "assets/models/items/crates/wild_garlic_low.glb",
+      "assets/models/items/crates/wild_garlic_half.glb",
+      "assets/models/items/crates/wild_garlic_full.glb",
+      "assets/models/items/crates/dried_mushrooms_low.glb",
+      "assets/models/items/crates/dried_mushrooms_half.glb",
+      "assets/models/items/crates/dried_mushrooms_full.glb"
     ],
     "construction": [
       "assets/models/construction/materials_crate.glb",

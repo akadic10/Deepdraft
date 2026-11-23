@@ -23,7 +23,7 @@ func meet(pieces: Array) -> Array[Dictionary]:
 	var news: Array[Dictionary] = []
 	for piece: Variant in pieces:
 		if piece == null: continue
-		for id: String in [String(piece.furniture_key), String(piece.material_id)]:
+		for id: String in [String(piece.furniture_key), CraftMaterials.material_of(String(piece.material_id))]:   # the wood of its make
 			if id.is_empty() or not tastes.has(id) or found.has(id): continue
 			found[id] = true
 			news.append({"id": id, "kind": String(tastes[id])})

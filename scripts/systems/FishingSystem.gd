@@ -424,6 +424,7 @@ func _land(dwarf_id: int, spot: RefCounted) -> bool:
 		_stocks[water] = {"fish": fish - 1.0, "day": WorldClock.elapsed_days()}
 		var drops := ItemDropManager.find(get_tree())
 		if drops != null: drops.spawn_drop(water_item(water), 2 if big else 1, spot.origin + Vector3i.UP)
+		if is_instance_valid(agent): agent.note_deed("caught_big" if big else "caught", {"thing": water_item(water)})
 		# Awarded before the lease can end, as a Miner's last block counts.
 		if is_instance_valid(agent) and DwarfAssets.earns_by(agent.profession, "FISH"):
 			agent.profession_experience[agent.profession] = maxi(0, int(agent.profession_experience.get(agent.profession, 0))) + 1

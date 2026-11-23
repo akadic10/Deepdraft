@@ -9,6 +9,7 @@ const ClearingSource = preload("res://scripts/components/TreeFellingComponent.gd
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
 const Lighting = preload("res://scripts/components/UndergroundLighting.gd")
 const Shrub = preload("res://scripts/components/ShrubSeason.gd")
+const Woodland = preload("res://scripts/components/WoodlandCrops.gd")
 @export var flora_path: NodePath
 @export var slice_controller_path: NodePath
 @export var visual_budget := 12
@@ -36,6 +37,8 @@ var _next_plant_id := 1
 var _growing: Dictionary = {} # Only player-created young shrubs; no world-wide tick scan.
 var _regrowing: Dictionary = {} # Only harvested planted bushes awaiting another crop.
 var _forage_claims: Dictionary = {} # Transient personal meals; crop progress stays in _changes.
+## Woodland food (doc 42): when and where the wild crops near old trees come up and go.
+var woodland := Woodland.new()
 
 
 func _ready() -> void:
@@ -43,6 +46,7 @@ func _ready() -> void:
 	add_to_group("object_explorer_provider")
 	add_to_group(SaveManager.OWNER_GROUP)
 	_flora = get_node_or_null(flora_path) if not flora_path.is_empty() else get_tree().get_first_node_in_group("surface_flora")
+	woodland.setup(self, _flora)
 	_marker_layer = CanvasLayer.new()
 	_marker_layer.layer = 19
 	add_child(_marker_layer)
@@ -102,6 +106,7 @@ func initialize_layout(reverse_order := false) -> void:
 	var candidates: Array[Dictionary] = []
 	for key: String in keys:
 		var definition := SurfaceDetailRegistry.get_definition(key)
+		if not definition.has("placement"): continue # Woodland food comes up by the day, not with the world.
 		var size := int(definition.placement.cell_size)
 		var cells: Array[Vector2i] = []
 		for x in range(ceili(float(WorldData.WORLD_SIZE_X) / size)):
@@ -147,6 +152,7 @@ func initialize_layout(reverse_order := false) -> void:
 		register_record(record)
 	_initialized = true
 	_initializing = false
+	woodland.read_forest()
 	diagnostics = {"seed": WorldGenerator.world_seed, "accepted": _records.size(),
 		"rejections": _placement.rejection_counts.duplicate(), "layout_ms": (Time.get_ticks_usec() - started) / 1000.0}
 	var counts: Dictionary = {}
@@ -296,6 +302,7 @@ func get_explorer_data(id: Variant) -> Dictionary:
 	var definition := SurfaceDetailRegistry.get_definition(record.definition)
 	var state: Dictionary = _changes.get(id, {})
 	if _is_shrub(String(id)): return _shrub_explorer(String(id), definition, state)
+	if _is_woodland(String(id)): return _woodland_explorer(String(id), definition, state)
 	if definition.get("kind") == "flower": return _flower_explorer(String(id), definition, state)
 	var marked := bool(state.get("designated", false))
 	var gathering := String(definition.clearing.get("method", "break")) == "gather"
@@ -381,8 +388,14 @@ func _is_decorative_plant(id: String) -> bool:
 	return _records.has(id) and String(SurfaceDetailRegistry.get_definition(_records[id].definition).get("kind", "")) in ["flower", "reed"]
 
 
+## Woodland food: up until it is picked or its days are over, and then gone (doc 42).
+func _is_woodland(id: String) -> bool:
+	return _records.has(id) and String(SurfaceDetailRegistry.get_definition(_records[id].definition).get("kind", "")) == "woodland"
+
+
 func accepts_tool(id: String, tool: String) -> bool:
 	if not _records.has(id) or bool(_changes.get(id, {}).get("removed", false)): return false
+	if _is_woodland(id): return tool == "harvest_plants"
 	if _is_decorative_plant(id):
 		return tool == "clear_shrubs" and not (bool(_changes.get(id, {}).get("designated", false)) and _changes[id].get("action") == "uproot")
 	var shrub := _is_shrub(id)
@@ -392,6 +405,21 @@ func accepts_tool(id: String, tool: String) -> bool:
 	var action := "harvest" if tool == "harvest_plants" else "clear"
 	if bool(state.get("designated", false)) and String(state.get("action", "clear")) != action: return false
 	return tool == "clear_shrubs" or Shrub.available(SurfaceDetailRegistry.get_definition(_records[id].definition), state)
+
+
+## The origin of the detail nearest a column that `tool` takes, looking `radius` columns around
+## it, or (-1, -1, -1) when there is none: the first steps' Show me for stones (doc 319).
+func nearest_for_tool(tool: String, from: Vector2i, radius: int) -> Vector3i:
+	var best := Vector3i(-1, -1, -1)
+	var best_distance := INF
+	for x in range(from.x - radius, from.x + radius + 1):
+		for z in range(from.y - radius, from.y + radius + 1):
+			for id: String in ids_in_column(Vector2i(x, z)):
+				var distance := Vector2(x - from.x, z - from.y).length_squared()
+				if distance < best_distance and accepts_tool(id, tool):
+					best_distance = distance
+					best = _records[id].origin
+	return best
 
 
 func designate_detail(id: String, tool: String) -> bool:
@@ -474,6 +502,11 @@ func _ensure_source(id: String) -> void:
 		source.task_type = Task.Type.HARVEST_SHRUB if harvest else Task.Type.UPROOT_SHRUB if uproot else Task.Type.CLEAR_SHRUB
 		source.duration = float(definition.harvest.work_seconds if harvest else definition.transplant.uproot_seconds if uproot else definition.clearing.work_seconds)
 		source.complete_callback = _complete_shrub.bind(id)
+	if _is_woodland(id):
+		source.task_type = Task.Type.HARVEST_SHRUB
+		source.duration = float(definition.harvest.work_seconds)
+		source.state["crop_label"] = String(definition.display_name).to_lower()
+		source.complete_callback = _complete_woodland.bind(id)
 	if _is_decorative_plant(id) and String(source.state.get("action", "clear")) != "uproot":
 		source.task_type = Task.Type.CLEAR_PLANT
 		source.state["display_name"] = definition.display_name
@@ -486,10 +519,11 @@ func _ensure_source(id: String) -> void:
 
 
 func _gather_contact(from: Vector3, id: String) -> Vector3:
+	if not _records.has(id): return from # A woodland plant that went while its picker was still turning to it.
 	var record: Dictionary = _records[id]
 	var width := float(SurfaceDetailRegistry.get_definition(record.definition).footprint)
 	var center := Vector3(record.origin) + Vector3(width * .5, 1.2, width * .5)
-	if _is_shrub(id) or _is_decorative_plant(id):
+	if _is_shrub(id) or _is_decorative_plant(id) or _is_woodland(id):
 		var height := float(SurfaceDetailRegistry.get_definition(record.definition).height)
 		center.y = record.origin.y + 1.0 + minf(1.25, height * .4)
 	var toward := Vector3(center.x - from.x, 0, center.z - from.z).normalized()
@@ -497,6 +531,7 @@ func _gather_contact(from: Vector3, id: String) -> Vector3:
 
 
 func _contact_distance(start: Vector3, end: Vector3, id: String) -> float:
+	if not _records.has(id): return INF
 	var node: Node3D = _records[id].node
 	return _picking.hit_distance(node, start, end) if is_instance_valid(node) else INF
 
@@ -556,7 +591,41 @@ func _complete_shrub(dwarf: int, id: String) -> bool:
 	if not Shrub.available(definition, state): return false
 	_stamp_crop(id, state)
 	drops.spawn_drop(definition.harvest.item, int(definition.harvest.count), _records[id].origin + Vector3i.UP)
+	var picker := TaskManager.get_agent(dwarf)
+	if picker != null: picker.note_deed("harvested", {"thing": String(definition.harvest.item)})
 	return true
+
+
+## A woodland plant's one picking, by order: its goods land where it stood and it is gone.
+func _complete_woodland(dwarf: int, id: String) -> bool:
+	var source: RefCounted = work.get_source(id)
+	if source == null or int(source.get("reserved_by")) != dwarf: return false
+	var state := _state(id)
+	if bool(state.removed) or not bool(state.designated) or float(state.work_seconds) < float(source.get("duration")): return false
+	var definition := SurfaceDetailRegistry.get_definition(_records[id].definition)
+	var drops := ItemDropManager.find(get_tree())
+	if drops == null: return false
+	var origin: Vector3i = _records[id].origin
+	_remove(id, "picked", false) # Gone before its goods land; the finishing worker owns the lease's end.
+	drops.spawn_drop(definition.harvest.item, int(definition.harvest.count), origin + Vector3i.UP)
+	var picker := TaskManager.get_agent(dwarf)
+	if picker != null: picker.note_deed("harvested", {"thing": String(definition.harvest.item)})
+	forget.call_deferred(id)
+	return true
+
+
+## Takes a woodland plant, or any detail that came with the day, out of the world for good:
+## its record, its visual, its order and what was kept about it.
+func forget(id: String) -> void:
+	if not _records.has(id) or not bool(_records[id].get("wild_crop", false)): return
+	if not bool(_changes.get(id, {}).get("removed", false)): _remove(id, "gone")
+	var column := Vector2i(_records[id].origin.x, _records[id].origin.z)
+	if _columns.has(column): _columns[column].erase(id)
+	_records.erase(id)
+	_changes.erase(id)
+	_forage_claims.erase(id)
+	_visual_queue.erase(id)
+	woodland.forgotten(id)
 
 
 func _stamp_crop(id: String, state: Dictionary) -> void:
@@ -575,12 +644,12 @@ func _stamp_crop(id: String, state: Dictionary) -> void:
 
 
 func forage_available(id: String, dwarf := -1) -> bool:
-	if not _is_shrub(id): return false
+	if not _is_shrub(id) and not _is_woodland(id): return false
 	var state: Dictionary = _changes.get(id, {})
-	if bool(state.get("designated", false)) or bool(state.get("packed", false)): return false
+	if bool(state.get("designated", false)) or bool(state.get("packed", false)) or bool(state.get("removed", false)): return false
 	if _forage_claims.has(id) and int(_forage_claims[id]) != dwarf: return false
 	var definition := SurfaceDetailRegistry.get_definition(_records[id].definition)
-	if not Shrub.available(definition, state) or int(definition.harvest.count) <= 0: return false
+	if (_is_shrub(id) and not Shrub.available(definition, state)) or int(definition.harvest.count) <= 0: return false
 	var drops := ItemDropManager.find(get_tree())
 	return drops != null and not drops.food_definition(definition.harvest.item).is_empty()
 
@@ -642,9 +711,13 @@ func take_forage_portion(id: String, dwarf: int, stand: Vector3i) -> Node3D:
 	if drops == null or drops.food_definition(definition.harvest.item).is_empty(): return null
 	var portion := drops.create_item_visual(definition.harvest.item,1)
 	if portion == null: return null
-	_stamp_crop(id,_state(id))
+	var origin: Vector3i = _records[id].origin
+	if _is_woodland(id):
+		_remove(id, "picked")
+		forget.call_deferred(id)
+	else: _stamp_crop(id,_state(id))
 	if int(definition.harvest.count)>1:
-		drops.spawn_drop(definition.harvest.item,int(definition.harvest.count)-1,_records[id].origin+Vector3i.UP)
+		drops.spawn_drop(definition.harvest.item,int(definition.harvest.count)-1,origin+Vector3i.UP)
 	return portion
 
 
@@ -722,6 +795,38 @@ func _shrub_explorer(id: String, definition: Dictionary, state: Dictionary) -> D
 	return data
 
 
+## A woodland plant's window: how long it stands, what its one picking gives, and its order.
+func _woodland_explorer(id: String, definition: Dictionary, state: Dictionary) -> Dictionary:
+	var marked := bool(state.get("designated", false))
+	var stand := int(definition.stand_days)
+	var stands := "Up · day %d of %d" % [woodland.day_of(id), stand] if stand > 0 else "Up until %s ends" % WorldClock.season
+	var status := stands
+	var tone := "fine"
+	if marked:
+		status = "Marked for harvest"
+		tone = "waiting"
+		var source: RefCounted = work.get_source(id)
+		var task := TaskManager.get_task(int(source.get("lease_id"))) if source != null else null
+		if task != null:
+			if task.retry_at > Time.get_ticks_msec():
+				status = "Awaiting reachable route"
+				tone = "blocked"
+			elif task.status == Task.Status.ASSIGNED: status = "Worker approaching"
+			elif task.status == Task.Status.IN_PROGRESS:
+				status = "Harvesting " + String(definition.display_name).to_lower()
+				tone = "fine"
+	var items := ItemDropManager.find(get_tree())
+	var good := String(items.get_item_def(String(definition.harvest.item)).get("display_name", "")) if items != null else ""
+	var data := _compact({"title": definition.display_name, "rows": [
+		["Crop", stands], ["Harvest", "%d × %s · then it is gone" % [int(definition.harvest.count), good]]],
+		"details": definition.description,
+		"actions": [{"id": "cancel" if marked else "harvest", "text": "Cancel harvest" if marked else "Harvest"}]}, id, status, tone)
+	if not marked:
+		data.badge = {"icon": Pictures.item(String(definition.harvest.item)), "value": str(int(definition.harvest.count)),
+			"tooltip": "One picking gives %d × %s" % [int(definition.harvest.count), good]}
+	return data
+
+
 func _remove(id: String, reason: String, cancel_task := true) -> void:
 	_growing.erase(id)
 	var state := _state(id)
@@ -771,6 +876,7 @@ func _sync_marker(id: String) -> void:
 	var action := String(_changes[id].get("action", "clear"))
 	var kind := "clear_stones"
 	if _is_shrub(id): kind = "harvest" if action == "harvest" else "uproot" if action == "uproot" else "clear_plants"
+	if _is_woodland(id): kind = "harvest"
 	if _is_decorative_plant(id): kind = "uproot" if action == "uproot" else "clear_plants"
 	var marker := OrderMarker.new()
 	marker.setup(kind, UIRegistry.get_order_marker(kind), UIRegistry.get_order_marker_tile())
@@ -815,7 +921,7 @@ func serialize_state() -> Dictionary:
 		elif _is_transplantable(id): entries.back().merge(_restore_flower_work(state, SurfaceDetailRegistry.get_definition(_records[id].definition)), true)
 		for field: String in ["origin", "yaw", "packed", "planted_at", "growth_credit"]:
 			if state.has(field): entries.back()[field] = state[field]
-	return {"changes": entries, "planted": planted, "next_plant_id": _next_plant_id}
+	return {"changes": entries, "planted": planted, "next_plant_id": _next_plant_id, "woodland": woodland.serialize()}
 
 
 func restore_state(saved: Dictionary) -> void:
@@ -825,7 +931,7 @@ func restore_state(saved: Dictionary) -> void:
 	_growing.clear()
 	_regrowing.clear()
 	for id: String in _records.keys():
-		if not bool(_records[id].get("player_created", false)): continue
+		if not bool(_records[id].get("player_created", false)) and not bool(_records[id].get("wild_crop", false)): continue
 		var record: Dictionary = _records[id]
 		if is_instance_valid(record.node): record.node.queue_free()
 		if _markers.has(id):
@@ -866,6 +972,7 @@ func restore_state(saved: Dictionary) -> void:
 			if raw.has(field): _changes[id][field] = raw[field]
 	initialize_layout()
 	for record: Dictionary in planted.values(): register_record(record)
+	woodland.restore(saved.get("woodland", {}))
 	for id: String in _records:
 		var state: Dictionary = _changes.get(id, {})
 		var origin: Vector3i = SaveManager.unpack_v3i(state.origin) if state.has("origin") else _records[id].generated_origin

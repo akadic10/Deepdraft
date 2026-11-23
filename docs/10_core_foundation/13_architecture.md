@@ -134,14 +134,29 @@ presentation and evacuation. No autoload or global class was added (roadmap 86).
 The log bridge's `BridgeSystem` sibling and its `bridges` save section were retired
 on 2026-10-27; rivers are crossed on built logs (doc 32, "River crossings").
 
+**First steps (2026-11-22, 319):** `FirstSteps` is a scene node beside the controllers
+(`scenes/main/debug_world.tscn`; exports for the dock, the camera, the flora spawner and the
+surface details), not an autoload. It reads `data/guide/first_steps.json`, asks the live
+colony its facts through `GuideFacts` (flag, tasks, goods, furniture, craft orders, storage
+zones: all public answers) and the pure `FirstStepRules`, draws `FirstStepsCard` and
+`GuideRing` on a layer of its own, and says a step done through `EventLog`. Progress is the
+player's, in `user://first_steps.cfg` under name, founding day and world seed: the save holds
+nothing of it. The one setting it follows, Interface → First steps, is `VideoSettings`'.
+`TaskManager.open_count(type)` counts a type's tasks that still have work left.
+`GuideTips` (doc 319 step 2) is its sibling scene node (`data/guide/tips.json`), asking the same facts
+and showing a tip as a toast (`DockUI.show_tip`) once for each player: what a player has seen is
+`user://tips.cfg`, never the save. The two share `GuideFacts`, `FirstStepRules`, `GuidePoint` (the
+pictures of the buttons a point names) and `GuideRing.aim`; Interface → Tips is `VideoSettings`' too.
+
 The following Autoloads are registered in **Project Settings → Autoload** (`project.godot` `[autoload]`) and are available globally via their node names. They are loaded in the exact order below; later autoloads may depend on earlier ones.
 
 > **Registration:** The agent may register these autoloads directly by editing the `[autoload]` section of `project.godot` (see File Ownership Rules in `CLAUDE.md`). Preserve the load order exactly as listed.
 
-Load order (matches `project.godot` `[autoload]` as of 2026-10-26):
+Load order (matches `project.godot` `[autoload]` as of 2026-11-22):
 
 ```
 CraftMaterials
+ItemQuality
 SurfaceDetailRegistry
 ContentRegistry
 BlockRegistry
@@ -183,7 +198,9 @@ Tests give it a stand-in for SaveManager (`saves`) and for quitting (`quit_game`
 
 **`VideoSettings`** (`scripts/systems/VideoSettings.gd`, doc 23 "The game menu, saving and
 loading" and "The UI scale") owns the player's video settings: display mode, render scale,
-frame rate, VSync, shadows and anti-aliasing, and the UI scale the Interface tab shows.
+frame rate, VSync, shadows and anti-aliasing, and the UI scale the Interface tab shows, and
+beside it the Interface tab's First steps, Show or Hide (doc 23, "First steps"), which applies
+nothing itself: `FirstSteps` reads it.
 - It reads `data/video/video_settings.json`: the settings in the page's order, with their
   titles, lines, choices, defaults, presets and Settings section. Each Video default is
   what the game does unaided; the UI scale starts at Auto, from the screen's pixel
@@ -299,7 +316,8 @@ including edge-to-water duck flights, in [Wildlife](../40_economy_colony/45_wild
 (roadmap 94, 95 and 111).
 
 `SurfaceDetailRegistry` (2026-10-08) loads `data/terrain/surface_details.json`
-(stones, seasonal flowers and reeds) and every `data/flora/*_bush.json` once
+(stones, seasonal flowers and reeds), every `data/flora/*_bush.json` and
+`data/flora/woodland_plants.json` (woodland food, doc 42) once
 (it owns the flora folder listing, `flora_files()`),
 with no runtime world dependencies. Scene-owned `SurfaceDetailManager`
 combines immutable seeded candidates with persistent clearing/removal deltas,
@@ -504,7 +522,8 @@ there was no shared part to use and nothing failed when it did. The rules since:
 Sole loader of `data/materials/craft_materials.json`, registered first with no
 runtime world dependencies. Owns stable material definitions, ingredient-to-material
 mapping, product adjectives, material appeal bonuses and semantic wood palettes.
-It computes object appeal as `design + material bonus × material factor`, and a door's
+It computes object appeal as `design + material bonus × material factor`, plus the points of
+the piece's quality (doc 44, "Quality"), and a door's
 or gate's hit points as `hit_points × material toughness` (`hit_points()`, doc 62), and
 caches recolored meshes without modifying the original resources.
 
@@ -515,6 +534,46 @@ validation, naming, appeal and palette helpers, not inventory or save ownership.
 Recipes opt in with `material_group`; furniture definitions carry `appeal` (`design`,
 `material_factor`), and furniture and item definitions `material_palette`. The gameplay
 rules are in `44_crafting_workshops.md`, "Material identity and appeal".
+
+An item's `material_id` holds its make, which is its material and, for a good that is not
+Standard, its quality ("A good's make" below). Every function here that takes a material ID
+takes a make and reads the material from it (`material_of`, `definition_of`), so a caller
+never takes a make apart. `is_of(make, wanted)` says whether a good is what a placement or a
+search asks for: a wanted wood is met by any quality of it, and a wanted make only by that
+make. Compare through it, never with `==`, wherever one side is a requirement. Reach a material's definition through `definition_of(make)`, not
+through `definitions[...]`, wherever the ID came from a good.
+
+### `ItemQuality` *(doc 318, item quality)*
+
+Sole loader of `data/items/quality.json`, registered second. It owns:
+- **the tiers:** Poor, Standard, Fine, Masterwork, Legendary. A tier is a code in logic and
+  saves (`fine`) and a word only when shown (`word()`, `named()`);
+- **the rule:** `tier_for(level, fit)` adds a crafter's level in the trade (1 to 5) to its fit
+  for it (1 to 5) and reads the tier from the sums in the file. `tier_in()`, `tier_at()` and
+  `work_of(agent)` apply it to a dwarf. There is no chance in it;
+- **which goods carry quality:** `carries(item_key)` reads `quality` in `items.json`;
+- **the stamp:** `stamp(item_key, material_id, agent)` gives the make a finished good takes;
+- **what a tier does to a tool:** `time_shift(make)`, 5% of its work's time a tier, and
+  `tool_effect(tool, make)`, the worked-out words for it;
+- **the tier's tile colour:** `tile(tier)`, transparent for Standard (doc 23, "Picture grid").
+
+**A good's make.** What a good is of and how well it was made are one value, built and read
+only by `scripts/components/ItemMake.gd`: the material's ID and, for a good that is not
+Standard, `#` and the tier's code (`base:material:pine#fine`, `#poor` for a good of no
+material). It travels in the `material_id` every good already had: the item's meta, a storage
+slot, a hauler's claim, the equipped tool and the save. Three things follow.
+- No path can keep a good's wood and drop its quality, because there is one value to pass.
+- Goods of two tiers never share a stack or a storage slot, as two woods never do: the
+  stores compare the whole value.
+- A good with no tier recorded is Standard, so a stamped good, a test's good and a save from
+  before quality behave as they did. Standard is never written into a make.
+
+Code that only passes a good along needs no change for quality. Code that reads the material
+asks `CraftMaterials`; code that reads the tier asks `ItemQuality.tier_of(make)` or
+`of_item(node)`. A requirement (`required_material_id`) names a plain material, never a make.
+`ItemMake` names no autoload, so `SaveSnapshotValidator` uses it on a worker thread: its
+`make` rule takes a known material with a known tier, and a tier on a good that carries none
+is rejected.
 
 ### `BlockRegistry`
 
@@ -813,6 +872,8 @@ It also owns the development tools switch (`data/ui/dev_tools.json`):
 (`data/ui/item_stamper.json`).
 `get_controls()` returns Settings' key list (`data/ui/controls.json`, doc 23 "Keys"); its
 loader warns when an entry names an input action `project.godot` does not define.
+`get_how_to_play()` returns the How to play page's topics, rows, pictures and key lines
+(`data/ui/how_to_play.json`, doc 23 "How to play"); its loader warns in the same way.
 These files describe presentation, not simulation state. Furniture definitions
 remain with FurniturePlacementController; stock with item/storage owners;
 dwarf state with DwarfDirector and its agents; trait definitions with DwarfAssets.
@@ -876,6 +937,10 @@ it. Roles, retained experience and work permissions belong to each `DwarfAgent`.
 Availability is the explicit `promotion_enabled` flag (`profession_enabled()`);
 `work_category()` caches each task type's permission category. The live scope and the
 planned careers are in `41_dwarf_agents.md`, Profession System (doc 96).
+
+It also owns company's words and pictures (doc 41, "Company"), `data/dwarves/social.json`
+(`get_social_data()`): what a chatting dwarf's panel says, and each topic's line, picture,
+mime and tone.
 
 It also owns the dwarf stats (doc 41, "Stats"), `data/dwarves/stats.json`:
 `get_stat_data()`, `stat_ids()` in the sheet's order, `stat_definition()`, `stat_steps()`
@@ -1011,7 +1076,8 @@ Structural rules:
   schema's `?` prefix. Restorers read required fields directly, never with a fallback
   default (doc 258).
 - `project` must be `Deepdraft`, the world seed nonzero, and `schema_version` exactly
-  the current version (2). Any other version, or an outdated water `layout_version`, is
+  the current version (3; it went from 2 on 2026-11-22, when the cliff passes changed the
+  ground a seed makes). Any other version, or an outdated water `layout_version`, is
   rejected; there are no migrations.
 
 This is structural validation plus a few cross-section identity checks (water stones,
@@ -1046,7 +1112,7 @@ first; equal priorities have no dependency on each other):
 | 11 | `water` | `WaterManager` | Water volumes, active/displaced queues, spring/outlet state, water stones, moisture |
 | 15 | `flora` | `SurfaceFloraSpawner` | Changed trees, felling/harvest work and crop cycles |
 | 15 | `construction` | `ConstructionController` | Unfinished areas, staged materials, partial work, next ID |
-| 16 | `surface_details` | `SurfaceDetailManager` | Removed/changed details, planted shrubs and flowers, growth and regrowth |
+| 16 | `surface_details` | `SurfaceDetailManager` | Removed/changed details, planted shrubs and flowers, growth and regrowth; the woodland food that stands, with the day each came up |
 | 20 | `settlement_flag` | `FlagPlacementController` | Founded state, last anchor, the settlement's name and founding day (the physical flag belongs to furniture/items) |
 | 30 | `stockpiles` | `StockpileDesignationController` | Zones, filters, priorities and stored stacks |
 | 35 | `fishing` | `FishingSystem` | Fishing zones (their spots and Keep) and each water's fish stock with the day it was counted (doc 289). Zones are player orders and catches change the stock, so neither comes from the seed; spots and their leases are rebuilt on restore |
@@ -1155,6 +1221,20 @@ the shared asset bank and volume/mute setting remain available. When it binds to
 scene it adds one hidden dust instance (skipped headless) so the bursts' shared
 mesh/material pipeline compiles while the world loads, not at the first impact; it
 is freed with the other transients (doc 24, "Work effect preparation").
+
+A dwarf's voice (2026-11-21, doc 315; doc 41, "Company") is `play_voice(kind, source, voice)`:
+one clip of `chatter` while a dwarf has the turn in a chat, or of `hello` in passing, which
+follows the dwarf as a snore does. `voice` is the dwarf's place from 0 to 1 in the kind's
+`pitch_low` to `pitch_high` (0.86 to 1.18), so each dwarf speaks at its own pitch; this is the
+one place a recording's pitch is changed on purpose, on the owner's word. It returns the
+clip's playing time in real seconds, or 0.0 when nothing was played (paused, out of earshot,
+inside the kind's cooldown, two voices already talking), and the caller keeps its own clock.
+The two kinds share the voice group `voices`, two at once at most. The clips are recorded:
+twelve runs of a man saying "blah" and three greetings ("hey", "hello", "yo"), CC0, from
+public previews, built by `tools/generate_voice_audio.py` from
+`tools/audio_sources/dwarf_voices/` at mono 24 kHz. In game the chatter measures about −37 and
+a hello −35 on the yardstick that puts a hammer at −22 and a footstep at −43.
+`DwarfVoiceAudioTest` holds the banks and the playback.
 
 Promotion feedback (roadmap 102) adds one bounded nonspatial notification player
 on the same Work bus. Only a completed profession change triggers it; it remains
@@ -1339,7 +1419,8 @@ assets under `assets/audio/ambience/water/`. They use CC0 recordings by
 SamsterBirdies and Brikaro, with two-second loop crossfades. The river uses soft
 peak control to retain the previous average level; the waterfall's natural
 dynamics put its average level 2.1 dB below the prior synthetic loop. Every
-quarter-second it samples visible falling faces (drops over one block) and the
+quarter-second it samples visible falling faces (drops over one block; a fall whose top
+the cut hides counts while more than a block of its sheet shows, since 2026-11-20) and the
 sparse measured current field near the listening focus. Nearby sources set each
 voice's position, and its loudness is the loudest contribution, never a sum per
 voxel; position and gain ease over 0.7 s, and the river recedes beneath a close
@@ -1506,7 +1587,8 @@ older proposed `AudioManager` name does not identify a live system.
 On application startup, autoloads run their `_ready()` in registration order, before the main scene's nodes run `_ready()`. **The main scene is instantiated before any autoload's `_ready()`**, though, so scene-script member initializers (`var x = Registry.table`) and `_init()` see only what an autoload loaded in its own `_init()`. A registry whose tables scene scripts copy at construction must load in `_init()`; otherwise scene systems read it from `_ready()` on.
 
 1. **`CraftMaterials._ready()`** — loads `data/materials/craft_materials.json` and builds the ingredient-to-material lookup before any consumers initialise.
-2. **`SurfaceDetailRegistry._init()`** — loads `data/terrain/surface_details.json` and every `data/flora/*_bush.json` definition.
+   **`ItemQuality._ready()`** follows it and loads `data/items/quality.json`: the tiers, the sums that give each, and their words.
+2. **`SurfaceDetailRegistry._init()`** — loads `data/terrain/surface_details.json`, every `data/flora/*_bush.json` definition and `data/flora/woodland_plants.json`.
 3. **`ContentRegistry._init()`** — loads furniture (plus the plant place entries from step 2), item, worker-recipe and tree-species definitions. `FurniturePlacementController`, `ItemDropManager` and `CraftingManager` copy these tables in member initializers.
 4. **`BlockRegistry._ready()`** — loads `data/terrain/terrain_blocks.json` (block definitions: `kind` + `hex_color`) and `data/terrain/surface_palettes.json` (per-season grass/dirt colours), assigning runtime integer IDs in file order. It then resolves and caches `AIR_ID = get_id("base:terrain:void")`. Documentation-comment keys (any JSON key beginning with `__`) are skipped.
 5. **`WorldClock._ready()`** — loads `data/calendar/calendar.json` and starts the live clock (`_process` advances `hour`/`day`/`season`, honouring `speed` and `paused`).

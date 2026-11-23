@@ -10,6 +10,7 @@ var _last_variant: Dictionary = {}
 var _last_sound_msec: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _voices: Array[Dictionary] = []
+var _played_seconds := 0.0   # how long the clip _play last started will play (play_voice hands it on)
 var _promotion_player: AudioStreamPlayer
 var _bursts: Array[Node3D] = []
 var _scene_id := 0
@@ -203,6 +204,20 @@ func play_snore(source: Node3D) -> bool:
 	return _play("snore",source.global_position,floori(source.global_position.y),source)
 
 
+## A dwarf's voice (doc 41, "Company"): one clip of `kind` ("chatter" while it has the turn in a
+## chat, "hello" in passing), which follows the dwarf as a snore does. `voice` is the dwarf's place
+## from 0 (lowest) to 1 (highest) in the kind's pitch range. Returns how long the clip plays, in
+## real seconds, or 0.0 when nothing was played.
+func play_voice(kind: String, source: Node3D, voice: float) -> float:
+	if config.is_empty(): return 0.0
+	var profile := _profile(kind)
+	if not _source_ready(source,profile): return 0.0
+	# The dwarf's own pitch, steady from clip to clip: no random pitch on top of it.
+	var pitch := lerpf(float(profile.get("pitch_low",1.0)),float(profile.get("pitch_high",1.0)),clampf(voice,0.0,1.0))
+	if not _play(kind,source.global_position,floori(source.global_position.y),source,pitch): return 0.0
+	return _played_seconds
+
+
 ## Actual support selects the surface; air and ladder movement have no steps.
 func play_footstep(source: DwarfAgent) -> bool:
 	if config.is_empty() or not _source_ready(source,_profile("footstep_stone")) or not source.is_walking(): return false
@@ -215,7 +230,9 @@ func play_footstep(source: DwarfAgent) -> bool:
 	return _play("footstep_"+surface,source.global_position,cell.y,source)
 
 
-func _play(kind: String, position: Vector3, floor_y: int, source: Node3D = null) -> bool:
+## `pitch` above 0 sets the clip's pitch (a dwarf's voice); otherwise it varies a little at random.
+## A clip that starts leaves how long it plays, in real seconds, in _played_seconds.
+func _play(kind: String, position: Vector3, floor_y: int, source: Node3D = null, pitch := 0.0) -> bool:
 	if config.is_empty() or not _sync_scene() or not _streams.has(kind):
 		return false
 	var profile := _profile(kind)
@@ -272,8 +289,9 @@ func _play(kind: String, position: Vector3, floor_y: int, source: Node3D = null)
 	player.global_position = position
 	player.stream = bank[variant]
 	var variation := float(config.audio.pitch_variation)
-	player.pitch_scale = _rng.randf_range(1.0-variation,1.0+variation)
+	player.pitch_scale = pitch if pitch > 0.0 else _rng.randf_range(1.0-variation,1.0+variation)
 	voice.remaining = player.stream.get_length()/player.pitch_scale
+	_played_seconds = float(voice.remaining)
 	voice.floor = floor_y
 	voice.kind = kind
 	voice.source = weakref(source) if source != null else null

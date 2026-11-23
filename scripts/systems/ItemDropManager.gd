@@ -435,9 +435,14 @@ func snapshot_has_cell(snapshot: Dictionary, cell: Vector3i) -> bool:
 ## Read-only single-unit crafting quote; the chosen physical item is retained
 ## so route exclusions are not lost when execution claims the material.
 ## spoil_margin (blocks, food only): older food counts that much nearer when fully spoilt,
-## so meals take it first (doc 41 "Eating").
+## so meals take it first (doc 41 "Eating"). quality_margin (blocks): a good counts that much
+## nearer for each tier of quality above Standard, so a dwarf takes the best tool before the
+## nearest (doc 318, "Tools find better hands"). key_margins (blocks, by item key): a good of
+## that key counts that much nearer, so a dwarf takes a kind of food it has gone without before
+## the nearest (doc 41, "A balanced diet"). query.score holds the chosen item's.
 func advance_material_quote(keys: Array[String], from: Vector3i, query: Dictionary, deadline: int, excluded: Dictionary,
-		claim_owner := -1, material_id := "", instance_id := "", single_unit := true, spoil_margin := 0.0) -> bool:
+		claim_owner := -1, material_id := "", instance_id := "", single_unit := true, spoil_margin := 0.0, quality_margin := 0.0,
+		key_margins := {}) -> bool:
 	if query.is_empty(): query.merge({"nodes":_loose.keys(), "index":0, "best":{}, "score":INF, "distance":0x7FFFFFFF})
 	while int(query.index) < query.nodes.size():
 		if Time.get_ticks_usec() >= deadline: return false
@@ -446,14 +451,15 @@ func advance_material_quote(keys: Array[String], from: Vector3i, query: Dictiona
 		if not Permission.allowed(node) or not _loose.has(node): continue
 		if _reserved.has(node) and int(_reserved[node]) != claim_owner: continue
 		if String(_loose[node]) not in keys or (single_unit and quantity_of(node) != 1): continue
-		if not material_id.is_empty() and CraftMaterials.of_item(node) != material_id: continue
+		if not CraftMaterials.is_of(CraftMaterials.of_item(node), material_id): continue   # a wanted wood, of any quality
 		if not instance_id.is_empty() and String(node.get_meta("instance_id","")) != instance_id: continue
 		if instance_promised(String(node.get_meta("instance_id","")),claim_owner): continue
 		var cell := item_floor_cell(node)
 		if excluded.has(cell): continue
 		var delta := cell-from
 		var distance := absi(delta.x)+absi(delta.y)+absi(delta.z)
-		var score := distance-spoil_margin*spoil_of(node)
+		var score := distance-spoil_margin*spoil_of(node)-float(key_margins.get(String(_loose[node]),0.0))
+		if quality_margin != 0.0: score -= quality_margin*ItemQuality.step(ItemQuality.of_item(node))
 		if score < float(query.score):
 			query.score = score
 			query.distance = distance   # the chosen item's, which callers compare across sources
@@ -462,19 +468,24 @@ func advance_material_quote(keys: Array[String], from: Vector3i, query: Dictiona
 
 
 ## Nearest unreserved loose item of EXACTLY this key (type-matched fetch,
-## doc 19 §3.3 — SH parity: any item of the URI satisfies a ghost).
-func nearest_loose_of_key(item_key: String, from: Vector3i, exclude: Dictionary = {}, instance_id: String = "", claim_owner: int = -1, material_id: String = "") -> Node3D:
+## doc 19 §3.3 — SH parity: any item of the URI satisfies a ghost). `material_id` asks for a
+## wood, met by any quality of it, or for one very make (CraftMaterials.is_of). With a
+## `quality_margin` a better-made item counts that much nearer a tier, so a placement takes the
+## best piece before the nearest (doc 318).
+func nearest_loose_of_key(item_key: String, from: Vector3i, exclude: Dictionary = {}, instance_id: String = "", claim_owner: int = -1, material_id: String = "",
+		quality_margin: float = 0.0) -> Node3D:
 	var best: Node3D = null
-	var best_dist: int = 0x7FFFFFFF
+	var best_dist: float = INF
 	for node: Node3D in _loose:
 		if (_reserved.has(node) and int(_reserved[node]) != claim_owner) or exclude.has(node) or not Permission.allowed(node):
 			continue
 		if String(_loose[node]) != item_key:
 			continue
 		if not instance_id.is_empty() and String(node.get_meta("instance_id", "")) != instance_id: continue
-		if not material_id.is_empty() and CraftMaterials.of_item(node) != material_id: continue
+		if not CraftMaterials.is_of(CraftMaterials.of_item(node), material_id): continue
 		var cell := item_floor_cell(node)
-		var dist := absi(cell.x - from.x) + absi(cell.y - from.y) + absi(cell.z - from.z)
+		var dist: float = absi(cell.x - from.x) + absi(cell.y - from.y) + absi(cell.z - from.z)
+		if quality_margin != 0.0: dist -= quality_margin * ItemQuality.step(ItemQuality.of_item(node))
 		if dist < best_dist:
 			best = node
 			best_dist = dist
@@ -534,6 +545,17 @@ func count_loose(accepted_tags: Array, cap: int, can_store: Callable = Callable(
 		if found >= cap:
 			return found
 	return found
+
+
+## The makes of one good lying loose that no one has claimed and dwarves may move, each with
+## its count: what a dwarf could walk to and take, by wood and quality (doc 318).
+func free_loose_makes(key: String) -> Dictionary:
+	var makes := {}
+	for node: Node3D in _loose:
+		if String(_loose[node]) == key and is_instance_valid(node) and not _reserved.has(node) and Permission.allowed(node):
+			var make := CraftMaterials.of_item(node)
+			makes[make] = int(makes.get(make, 0)) + quantity_of(node)
+	return makes
 
 
 ## Loose units of one good that no one has claimed and dwarves may move.
@@ -684,6 +706,18 @@ func take_quantity(node: Node3D, count: int, dwarf_id: int) -> Node3D:
 	unreserve(node, dwarf_id)
 	drop_spawned.emit(item_key_of(node))
 	return cargo
+
+
+## A crate in a dwarf's arms takes in more of its own good just lifted: a picker's basket, a
+## piece's nails (doc 313). `cargo` is used up, and its freshness is averaged in by count. The
+## caller checks that the crate has room.
+func join_cargo(crate: Node3D, cargo: Node3D) -> void:
+	var held := quantity_of(crate)
+	var added := quantity_of(cargo)
+	set_spoil(crate, blend_spoil(spoil_of(crate), held, spoil_of(cargo), added))
+	set_quantity(crate, held + added)
+	_inventory_transit.erase(cargo.get_instance_id())
+	cargo.queue_free()
 
 
 func reserve(node: Node3D, dwarf_id: int) -> bool:
@@ -973,6 +1007,9 @@ func get_explorer_data(id: Variant) -> Dictionary:
 	# on the badge, and where it stands.
 	data.family = "settlement"
 	data.picture = Pictures.of(key)   # a packed piece shows its furniture's picture
+	# A good's quality colours its picture tile (doc 318, "The mark"); Standard keeps the family's.
+	var quality_tile := ItemQuality.tile(ItemQuality.of_item(id))
+	if quality_tile.a > 0.0: data.tile = quality_tile
 	# A crate's key number is what it holds, also for the one piece of furniture kept in crates
 	# (log torches): its appeal stays in the rows.
 	if crated or quantity_of(id) > 1:

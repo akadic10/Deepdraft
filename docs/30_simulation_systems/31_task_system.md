@@ -412,6 +412,17 @@ never got a turn (roadmap 88; `LadderSchedulingTest`).
 > (`CraftingQueueTest`). An order waiting only for a claimed bench holds no lease; its
 > status is its turn ("Next in line"), not a missing bench (doc 44, "The queue").
 
+> **The best crafter (2026-11-22, doc 318):** an order for a good that carries quality (a
+> copper tool) is offered only to the best of its trade: the crafters with Craft ticked whose
+> work is of the best tier any of them gives (`CraftingManager.makers`). The order answers
+> for itself (`WorkerCraftOrder.takes_crafter`), and `TaskScheduler.crafts` asks it, so the
+> craft matcher, a career's work order and `has_idle_crafter` all follow the one rule.
+> Because `has_idle_crafter` is false while the master is busy, the order is skipped as a
+> Ranger's is and the orders under it go ahead: an apprentice melts bars and draws nails
+> while the master is away. The order's line names who it waits for ("Waiting for Durin")
+> when another of the trade stands by. A master with Craft unticked is passed over, and the
+> next best is then the best.
+
 > **Interrupted crafts keep their goods (2026-10-30):** a craft order's staged goods are
 > reserved under the order's own claim (`WorkerCraftOrder.claim_owner_id`, the furniture
 > ghost's scheme), not the Worker's. A Worker's release frees its own reservation and the
@@ -465,7 +476,8 @@ progress-based hold extension.
   considering for `supervision.planning_hold_seconds` (4 simulated seconds). A new
   hold starts only 2 s after the last one ended (a constant in that function).
   While held, `DwarfIdleBehavior` freezes its timers and pose; between holds they
-  run on.
+  run on. A chat (doc 41, "Company") is leisure: a hold stops the walk over to it as it
+  stops a stroll, and a chat under way talks on through the hold.
 - Only a bounded search that expands nodes renews the hold: haul pickup/delivery,
   surface work, exact-item Move and mining. A dwarf holding a task, or on a walk
   leisure does not own (such as a DEV walk), is never held.
@@ -504,6 +516,11 @@ loot.
 > retains the plant and grants one saved crop per eligible calendar season;
 > completed clearing permanently removes it and yields one cutting. Partial work is separate per
 > action. Season end cancels harvest leases safely.
+>
+> **Woodland food (2026-11-21, doc 316)** is picked through HARVEST_SHRUB too, so the same
+> pose, priority, field rule and Farmer's experience apply. Its one picking takes the plant: the
+> source is retired and the record erased when the goods land. A plant that goes by itself (its
+> days over, its season ended) cancels its lease, and the dwarf is released with nothing lost.
 
 **UPROOT_SHRUB live (2026-10-08):** appended priority-50 adjacent hand
 work lifts a mature shrub without fruit/cutting rewards. Partial work belongs
@@ -666,7 +683,9 @@ cursors (`_scan_cursor`, Task.Type -> int), the specialised haul/craft/surface/m
 comparisons, worker rejections and the lease handoff (`assign`). Attempt
 supervision — progress samples, `_recover_attempt`, `_reconcile_workers`,
 retries and job diagnostics — runs in `scripts/components/TaskSupervision.gd`.
-`TaskManager` keeps the public API, tables, signals and config.
+`TaskManager` keeps the public API, tables, signals and config. `open_count(type)` says how
+many tasks of a type still have work left (waiting, taken, under way or blocked); the first
+steps read it to know an order was given (doc 23, "First steps").
 
 > **Agent note:** pending buckets must remain sorted at all times. Insert new tasks using binary search on static `priority` rather than appending and re-sorting each frame. Dwarves hold task **IDs**, never Task references — lookups go through the manager so a cancelled task can be freed safely.
 
@@ -728,7 +747,9 @@ marks unfinished work complete.
 **Two-leg planning.** No physical claim is made until the plan proves worker →
 pickup stand → work stand.
 - `FurnitureFetchPlanner` quotes supplies read-only, then tries other items and
-  every legal approach rather than trusting the nearest cell. The source receives
+  every legal approach rather than trusting the nearest cell. Of a piece that carries quality
+  it quotes the best-made one that matches before the nearest (doc 44, "Quality"); goods
+  without quality are all of one tier, so the nearest is quoted, as before. The source receives
   the material, exact instance and both stands; reservation and physical transfer
   validate them again. A ladder section installs from the floor or the section
   below; ladder sources keep paid sections and safe departure.
@@ -792,7 +813,7 @@ through a Labor window remain planned.
 | `HARVEST_TREE` | 50 | Pick seasonal fruit from a standing juniper or apple tree |
 | `CLEAR_BOULDER` | 50 | Clear a marked surface stone; modest rough-stone yield |
 | `GATHER_SCREE` | 50 | Gather a walkable loose-stone clump; one rough stone |
-| `COLLECT` | 47 | Take a finished batch down from its workshop: the drying rack's dried fish (doc 292), the basic smelter's copper bar (doc 297). Only the career whose page made the batch takes it (`WorkshopBatch.allows_worker`): Rangers the fish, Blacksmiths the copper. Every crafting career takes COLLECT; before new crafts, so the workshop comes free |
+| `COLLECT` | 47 | Take a finished batch down from its workshop: the drying rack's dried fish (doc 292), the mushroom rack's dried mushrooms (doc 316), the basic smelter's copper bar (doc 297). Only the career whose page made the batch takes it (`WorkshopBatch.allows_worker`): Rangers the fish and the mushrooms, Blacksmiths the copper. Every crafting career takes COLLECT; before new crafts, so the workshop comes free |
 | `CRAFT` | 46 | Craft orders, each made by its page's career; after mining/felling, before placement/hauling. A Carpenter or Stonemason takes an order of their own page before any other work (doc 293) |
 | `FETCH_BUILD` | 45 | Install finished furniture; bring the night's log to a cold fire |
 | `FARM` | 48 | A job on a field's tile (doc 42, "Fields"): pulling a ripe tile, hoeing a plant under, sowing or hoeing ground. Farmers only, before any other work |

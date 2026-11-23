@@ -1,9 +1,12 @@
 extends Node
 
 ## Sole owner of material identity, appeal tuning and semantic wood palettes.
-## Finished goods keep a material ID; recipes and catalog entries remain generic.
+## Finished goods keep a make: a material ID, with the good's quality when it is not Standard
+## (ItemMake, doc 318). Every function here that takes a material ID takes a make and reads
+## the material from it. Recipes and catalog entries remain generic.
 const DATA_PATH := "res://data/materials/craft_materials.json"
 const JsonData = preload("res://scripts/registries/JsonData.gd")
+const ItemMake = preload("res://scripts/components/ItemMake.gd")
 var definitions: Dictionary = {}
 var palettes: Dictionary = {}
 var _ingredients: Dictionary = {}
@@ -24,59 +27,96 @@ func from_ingredient(key: String) -> String:
 	return String(_ingredients.get(key, ""))
 
 
+## A good's make: its material, with its quality when it is not Standard.
 func of_item(item: Node) -> String:
 	return String(item.get_meta("material_id", "")) if is_instance_valid(item) else ""
+
+
+## The material a make names, "" for none.
+func material_of(make: String) -> String:
+	return ItemMake.material(make)
+
+
+## The definition of the material a make names; {} for a make of none the game knows.
+func definition_of(make: String) -> Dictionary:
+	return definitions.get(ItemMake.material(make), {})
+
+
+## Whether a good of this make is what a placement or a search asks for. A plain material is met
+## by any quality of it, "" by anything, and a make with its quality only by that very make (a
+## piece being moved asks for itself).
+func is_of(make: String, wanted: String) -> bool:
+	return wanted.is_empty() or make == wanted or ItemMake.material(make) == wanted
 
 
 func valid(id: String) -> bool:
 	return id.is_empty() or definitions.has(id)
 
 
-func material_name(id: String) -> String:
-	return String(definitions.get(id, {}).get("display_name", "Unspecified"))
+func material_name(make: String) -> String:
+	return String(definition_of(make).get("display_name", "Unspecified"))
 
 
-func product_name(base_name: String, id: String) -> String:
-	if not definitions.has(id) or base_name.is_empty(): return base_name
-	return "%s %s" % [definitions[id].adjective, base_name.to_lower()]
+## A good's name as it is shown: its quality's word, then its material, then the good ("Fine
+## pine copper pick"). A Standard good has no quality word, and a good of no material no wood.
+func product_name(base_name: String, make: String) -> String:
+	var material := definition_of(make)
+	var named := base_name if material.is_empty() or base_name.is_empty() else "%s %s" % [material.adjective, base_name.to_lower()]
+	return ItemQuality.named(named, ItemQuality.tier_of(make))
 
 
-func appeal(definition: Dictionary, id: String) -> Dictionary:
+func appeal(definition: Dictionary, make: String) -> Dictionary:
+	var id := ItemMake.material(make)
 	var tuning: Dictionary = definition.get("appeal", {})
 	var design := float(tuning.get("design", 0.0))
 	var material := float(definitions.get(id, {}).get("appeal_bonus", 0.0)) * float(tuning.get("material_factor", 1.0))
-	return {"design": design, "material": material, "total": design + material}
+	# Workmanship is the third part (doc 318): what the piece's quality adds or takes off.
+	var quality := ItemQuality.appeal(ItemQuality.tier_of(make))
+	return {"design": design, "material": material, "quality": quality, "total": design + material + quality}
+
+
+## An appeal's parts in words: "2 design + 1 material", with "+ 1 workmanship" or "− 1 workmanship"
+## for a piece that is not of Standard make. `number` words each figure.
+func appeal_parts(score: Dictionary, number: Callable) -> String:
+	var words := "%s design + %s material" % [number.call(float(score.design)), number.call(float(score.material))]
+	var quality := float(score.get("quality", 0.0))
+	if is_zero_approx(quality): return words
+	return "%s %s %s workmanship" % [words, "+" if quality > 0.0 else "−", number.call(absf(quality))]
 
 
 ## The compact panel's appeal badge (doc 260): the total, with the parts on hover.
 func appeal_badge(definition: Dictionary, id: String, packed: bool = false) -> Dictionary:
 	var score := appeal(definition, id)
 	var number := func(value: float) -> String: return ("%.1f" % value).trim_suffix(".0")
-	return {"kind": "appeal", "value": number.call(score.total), "tooltip": "%s %s: %s design + %s material" % [
-		"Appeal when installed" if packed else "Appeal", number.call(score.total), number.call(score.design), number.call(score.material)]}
+	return {"kind": "appeal", "value": number.call(score.total), "tooltip": "%s %s: %s" % [
+		"Appeal when installed" if packed else "Appeal", number.call(score.total), appeal_parts(score, number)]}
 
 
 ## A piece's hit points (doc 62): its design's `hit_points` times its material's
 ## `toughness`, the way appeal is design plus material; 0 for a piece without them. Nothing
 ## damages a piece yet: invaders will break doors.
-func hit_points(definition: Dictionary, id: String) -> int:
+func hit_points(definition: Dictionary, make: String) -> int:
 	if not definition.has("hit_points"): return 0
-	return roundi(float(definition.hit_points) * float(definitions.get(id, {}).get("toughness", 1.0)))
+	return roundi(float(definition.hit_points) * float(definition_of(make).get("toughness", 1.0)))
 
 
-func inspection_rows(definition: Dictionary, id: String, packed: bool = false) -> Array:
+func inspection_rows(definition: Dictionary, make: String, packed: bool = false) -> Array:
+	var id := ItemMake.material(make)
 	var rows: Array = []
 	if not id.is_empty(): rows.append(["Material", material_name(id)])
+	# A piece that carries quality says how well it was made, Standard too (doc 318).
+	if ItemQuality.carries(String(definition.get("item_key", ""))): rows.append(["Quality", ItemQuality.word(ItemQuality.tier_of(make))])
 	if definition.has("appeal"):
-		var score := appeal(definition, id)
-		rows.append(["Appeal when installed" if packed else "Appeal", "%s  (%s design + %s material)" % [str(score.total), str(score.design), str(score.material)]])
+		var score := appeal(definition, make)
+		rows.append(["Appeal when installed" if packed else "Appeal", "%s  (%s)" % [str(score.total), appeal_parts(score, func(value: float) -> String: return str(value))]])
 	if definition.has("hit_points"):
 		rows.append(["Hit points", "%d  (%d design × %s %s)" % [hit_points(definition, id), int(definition.hit_points),
 			("%.1f" % float(definitions.get(id, {}).get("toughness", 1.0))).trim_suffix(".0"), material_name(id).to_lower() if not id.is_empty() else "any material"]])
 	return rows
 
 
-func apply_palette(root: Node, definition: Dictionary, id: String) -> void:
+func apply_palette(root: Node, definition: Dictionary, make: String) -> void:
+	var id := ItemMake.material(make)
 	var profile := String(definition.get("material_palette", ""))
 	if profile.is_empty() or not palettes.has(profile) or not definitions.has(id): return
 	var target: Dictionary = definitions[id].get("colors", {})

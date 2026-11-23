@@ -19,7 +19,9 @@ time we change something". So a colony check runs **once a week**, not after eac
    (`~/.local/share/godot/app_userdata/Deepdraft/saves/quicksave.json`) into an isolated
    profile, never their own. `python3 tools/run_offscreen.py --save res://tmp/<folder>/<Check>.gd`
    does both: it copies the save in as `quicksave.json`, runs the script on a hidden screen (no
-   window opens on the owner's desktop) and checks the original afterwards.
+   window opens on the owner's desktop) and checks the original afterwards. A save from before
+   a save-version change is refused (the last change was the cliff passes, 2026-11-22): the
+   check then waits for a colony the owner has made since.
 3. **The script:** one check script for the week's changes, writing only to
    `tmp/colony_check_YYYYMMDD/`. Cap every wait loop at about 30 game seconds and fail fast,
    so a missed event never stalls a run.

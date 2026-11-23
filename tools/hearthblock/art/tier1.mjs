@@ -396,6 +396,84 @@ export function dryingRackFish() {
   return v;
 }
 
+// ── Mushroom rack: 1 x 1, inside -8..8 x 0..25 x -8..8 (doc 316, step 2) ────────────────────────
+// The drying tree, stouter: the owner's pick C (2026-11-21) of a second sheet, of rough options a
+// Ranger makes with an axe, after a first sheet of three more built racks. One thick trunk on its
+// spreading roots, as broad as its tile, where a tree's four limbs parted. Each limb is chopped
+// back to a stub and cut to a point: the front one lowest, the back one highest, so that every
+// mushroom shows from the front. The rack stands empty: its mushrooms are a part of their own
+// (mushroomRackMushrooms), shown only while a batch dries, laid over the rack at the same origin.
+// the stub's lower box and its upper (x0, x1, z0, z1), its top, the cell of its point, the mushroom
+const LIMBS = [[[-2, 2, 2, 6], [-2, 2, 2, 6], 15, [0, 4], 'bun'], [[2, 6, -2, 2], [3, 7, -2, 2], 18, [5, 0], 'morel'],
+  [[-6, -2, -2, 2], [-7, -3, -2, 2], 20, [-5, -1], 'morel'], [[-2, 2, -6, -2], [-2, 2, -7, -3], 23, [0, -5], 'bun']];
+export function mushroomRack() {
+  const v = new Vox();
+  const root = boxes => { for (const [x0, x1, h, z0, z1] of boxes) { v.box(x0, x1, 0, h, z0, z1, 'bark'); v.paint(x0, x1, 0, 2, z0, z1, 'bark_dark'); } };
+  root([[5, 6, 8, -2, 2], [6, 7, 5, -1, 2], [7, 8, 2, -1, 1]]); root([[-6, -5, 7, -2, 1], [-7, -6, 4, -2, 1], [-8, -7, 2, -1, 0]]);   // toward +X and -X
+  root([[-1, 3, 8, 5, 6], [-1, 2, 5, 6, 7], [0, 2, 2, 7, 8]]); root([[-3, 1, 7, -6, -5], [-2, 1, 4, -7, -6], [-2, 0, 2, -8, -7]]);   // toward +Z and -Z
+  root([[3, 5, 5, 3, 5], [5, 7, 2, 5, 7], [-5, -3, 4, -5, -3], [-7, -5, 2, -7, -5], [3, 5, 3, -5, -3], [5, 6, 2, -6, -5], [-5, -3, 3, 3, 5], [-6, -5, 2, 5, 6]]);   // and four smaller between
+  for (const [x0, x1, z0, z1] of [[-3, 3, -5, 5], [-5, 5, -3, 3], [-4, 4, -4, 4]]) {                  // the trunk, its corners in two steps
+    v.box(x0, x1, 0, 14, z0, z1, 'bark'); v.paint(x0, x1, 0, 2, z0, z1, 'bark_dark');
+  }
+  for (const [a, y0, y1] of [[-2, 3, 10], [0, 6, 13], [1, 2, 8], [-3, 7, 12]]) {                      // bark ridges, a set on each face
+    v.paint(a, a + 1, y0, y1, 4, 5, 'bark_light'); v.paint(-a - 1, -a, y0 + 1, y1 - 1, -5, -4, 'bark_light');
+    v.paint(4, 5, y0 + 1, y1, a, a + 1, 'bark_light'); v.paint(-5, -4, y0, y1 - 2, -a - 1, -a, 'bark_light');
+  }
+  v.paint(-2, 2, 13, 14, -2, 2, 'chop'); v.paint(-1, 0, 13, 14, 0, 1, 'pith');                        // the crotch between the limbs, hacked out
+  for (const [[ax0, ax1, az0, az1], [bx0, bx1, bz0, bz1], top, [px, pz]] of LIMBS) {
+    v.box(ax0, ax1, 11, 15, az0, az1, 'bark');                                                        // the limb where it leaves the trunk,
+    v.cut(bx0, bx1, 15, top, bz0, bz1, 1, 'bark');                                                    // leaning out, its corners off,
+    const [x0, x1, z0, z1] = top > 15 ? [bx0, bx1, bz0, bz1] : [ax0, ax1, az0, az1];
+    const low = px < (x0 + x1) / 2 ? [x0 + 2, x1] : [x0, x0 + 2];                                     // chopped off in two blows: the half away from the point a cell lower,
+    v.box(low[0], low[1], top - 1, top, z0, z1, null);
+    v.paint(x0, x1, top - 2, top, z0, z1, 'wood_top');
+    v.box(px, px + 1, top, top + 2, pz, pz + 1, 'wood_top');                                          // and cut to a point
+    v.paint(x0 + 1, x0 + 2, 12, top - 3, z1 - 1, z1, 'bark_light'); v.paint(x1 - 1, x1, 13, top - 2, z0 + 1, z0 + 2, 'bark_light');
+  }
+  return v;
+}
+
+// ── Mushroom rack's mushrooms (parts/mushroom_rack_mushrooms), in the rack's own coordinates ────
+// Four drying mushrooms, two penny buns and two morels, one pushed down on each point: as many as
+// one batch dries (the dried mushrooms recipe hangs four; `test_hearthblock` keeps the model and the
+// recipe in step). They are the woodland plants' own colours but for the stems: a pale cream in a
+// cap's shade is lit by the sky alone and reaches the screen blue-white, so the stem is a warmer,
+// darker cream and its shade is drawn under the cap, at the neck, not at the foot. A mushroom leaves
+// the two cells of its point empty, so the part never shares a cell with the rack it is laid over.
+// A penny bun standing as it grew, inside x..x+5, y..y+6, z..z+5: the stem, the pale underside as a
+// rim under the cap, the dome and its lit crown.
+function bunUp(v, x, y, z) {
+  v.box(x + 1, x + 4, y, y + 3, z + 1, z + 4, 'stem');
+  v.paint(x + 1, x + 4, y + 1, y + 3, z + 1, z + 4, 'stem_shade');
+  v.cut(x, x + 5, y + 3, y + 4, z, z + 5, 1, 'pore');
+  v.cut(x, x + 5, y + 4, y + 5, z, z + 5, 1, 'cap_dark');
+  v.box(x + 1, x + 4, y + 5, y + 6, z + 1, z + 4, 'cap');
+  v.paint(x + 2, x + 4, y + 5, y + 6, z + 1, z + 3, 'cap_light');
+}
+// A morel standing, inside x..x+4, y..y+8, z..z+4: a short stem under a tall cone, its pits a
+// chequer of dark on honey, as the plant's are.
+function morelUp(v, x, y, z) {
+  v.box(x + 1, x + 3, y, y + 2, z + 1, z + 3, 'stem');
+  v.paint(x + 1, x + 3, y + 1, y + 2, z + 1, z + 3, 'stem_shade');
+  v.cut(x, x + 4, y + 2, y + 6, z, z + 4, 1, 'morel');
+  v.box(x + 1, x + 3, y + 6, y + 8, z + 1, z + 3, 'morel');
+  for (const dy of [2, 3, 4, 5]) {
+    for (const [dx, dz] of dy % 2 ? [[1, 0], [3, 2], [2, 3], [0, 1]] : [[2, 0], [3, 1], [1, 3], [0, 2]]) v.paint(x + dx, x + dx + 1, y + dy, y + dy + 1, z + dz, z + dz + 1, 'morel_pit');
+  }
+  for (const [dx, dy, dz] of [[2, 6, 2], [1, 6, 1], [1, 7, 2], [2, 7, 1]]) v.paint(x + dx, x + dx + 1, y + dy, y + dy + 1, z + dz, z + dz + 1, 'morel_pit');
+}
+// A mushroom pushed down on a point: the point is the two cells from (px, y, pz) up, which the stem
+// leaves empty.
+function spitted(v, kind, px, y, pz) {
+  if (kind === 'bun') bunUp(v, px - 2, y, pz - 2); else morelUp(v, px - 1, y, pz - 1);
+  v.box(px, px + 1, y, y + 2, pz, pz + 1, null);
+}
+export function mushroomRackMushrooms() {
+  const v = new Vox();
+  for (const [, , top, [px, pz], kind] of LIMBS) spitted(v, kind, px, top, pz);
+  return v;
+}
+
 // ── Carpenter's bench: 3 x 1, inside -24..24 x 0..18 x -8..8, top level at Y18 (doc 293; doc 301, B) ──
 // The chopping block, the owner's pick of three concepts (2026-11-10). Half of a great log, round
 // side down and hewn flat on top, peeled as built logs and fences are (doc 278). One end is let

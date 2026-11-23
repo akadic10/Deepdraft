@@ -1,0 +1,64 @@
+{
+  "__comment": [
+    "Company (doc 41): the words and pictures of a chat, read by DwarfAssets for DwarfSocial.",
+    "activity: what a dwarf's panel says it is doing, by the chat's state. explanation: the line under it, until the talk begins.",
+    "listening: the line under it while the other dwarf has the turn.",
+    "topics: what a dwarf can talk about, by code. `telling` is the speaker's line: {name} is the listener, {thing} what it is about, {weather} the sky's words and {thought} a bad thought's. `picture` is the bubble's: a res:// path, \"thing\" for the thing's own picture, \"weather\" or \"complaint\" for the tables below, \"\" for none. `mime` is what the hands do (DwarfTalkPose.MIMES) and `tone` the bubble's edge: plain, glad or sour.",
+    "weather: each weather's words in a sentence, its picture and its tone. complaint_pictures: a bad thought's picture by its id, `default` for the rest."
+  ],
+  "activity": {
+    "to_chat": "Going to chat with {name}",
+    "waiting": "Waiting for {name}",
+    "greeting": "Saying hello to {name}",
+    "chatting": "Chatting with {name}"
+  },
+  "explanation": {
+    "to_chat": "Walking over to {name} for a chat; available for work.",
+    "waiting": "{name} is coming over for a chat; available for work.",
+    "greeting": "About to chat with {name}; available for work."
+  },
+  "listening": "Listening to {name}.",
+  "topics": {
+    "complaint": {"telling": "Grumbling to {name}. {thought}.", "picture": "complaint", "mime": "arms_crossed", "tone": "sour"},
+    "made": {"telling": "Telling {name} about the {thing} they made.", "picture": "thing", "mime": "hammer", "tone": "plain"},
+    "felled": {"telling": "Telling {name} about the tree they felled.", "picture": "res://assets/ui/icons/chop.png", "mime": "swing", "tone": "plain"},
+    "struck": {"telling": "Telling {name} about the {thing} they struck.", "picture": "thing", "mime": "swing", "tone": "glad"},
+    "mined": {"telling": "Telling {name} about the digging.", "picture": "res://assets/ui/icons/mine.png", "mime": "swing", "tone": "plain"},
+    "built": {"telling": "Telling {name} about the building work.", "picture": "res://assets/ui/icons/build.png", "mime": "hammer", "tone": "plain"},
+    "placed": {"telling": "Telling {name} about the {thing} they set up.", "picture": "thing", "mime": "hammer", "tone": "plain"},
+    "caught": {"telling": "Telling {name} about the {thing} they caught.", "picture": "thing", "mime": "this_big", "tone": "plain"},
+    "caught_big": {"telling": "Telling {name} about the big {thing} they caught.", "picture": "thing", "mime": "this_bigger", "tone": "glad"},
+    "harvested": {"telling": "Telling {name} about the {thing} they picked.", "picture": "thing", "mime": "pull", "tone": "plain"},
+    "bedroom_good": {"telling": "Telling {name} how fine their bedroom is.", "picture": "thing", "mime": "sleep", "tone": "glad"},
+    "bedroom_bad": {"telling": "Grumbling to {name} about their bedroom.", "picture": "thing", "mime": "arms_crossed", "tone": "sour"},
+    "bedroom": {"telling": "Telling {name} about their bed.", "picture": "thing", "mime": "sleep", "tone": "plain"},
+    "no_bed": {"telling": "Telling {name} they have no bed of their own.", "picture": "res://assets/ui/icons/rest.png", "mime": "arms_crossed", "tone": "sour"},
+    "meal": {"telling": "Telling {name} about the {thing} they ate.", "picture": "thing", "mime": "belly", "tone": "plain"},
+    "taste_love": {"telling": "Telling {name} how they love the {thing}.", "picture": "thing", "mime": "talk", "tone": "glad"},
+    "taste_like": {"telling": "Telling {name} how they like the {thing}.", "picture": "thing", "mime": "talk", "tone": "plain"},
+    "taste_dislike": {"telling": "Grumbling to {name} about the {thing}.", "picture": "thing", "mime": "arms_crossed", "tone": "sour"},
+    "weather": {"telling": "Talking with {name} about the {weather}.", "picture": "weather", "mime": "point_up", "tone": "plain"},
+    "small_talk": {"telling": "Chatting with {name} about nothing much.", "picture": "", "mime": "talk", "tone": "plain"}
+  },
+  "weather": {
+    "base:weather:clear": {"words": "clear sky", "picture": "res://assets/ui/icons/weather_clear.png", "tone": "glad"},
+    "base:weather:overcast": {"words": "grey sky", "picture": "res://assets/ui/icons/weather_overcast.png", "tone": "plain"},
+    "base:weather:foggy": {"words": "fog", "picture": "res://assets/ui/icons/weather_foggy.png", "tone": "plain"},
+    "base:weather:rain": {"words": "rain", "picture": "res://assets/ui/icons/weather_rain.png", "tone": "plain"},
+    "base:weather:snow": {"words": "snow", "picture": "res://assets/ui/icons/weather_snow.png", "tone": "plain"},
+    "base:weather:storm": {"words": "storm", "picture": "res://assets/ui/icons/weather_storm.png", "tone": "sour"}
+  },
+  "complaint_pictures": {
+    "default": "res://assets/ui/icons/mood_unhappy.png",
+    "hungry": "res://assets/ui/icons/food.png",
+    "famished": "res://assets/ui/icons/food.png",
+    "same_food": "res://assets/ui/icons/food.png",
+    "dining_seat_only": "res://assets/ui/icons/food.png",
+    "dining_table_only": "res://assets/ui/icons/food.png",
+    "dining_neither": "res://assets/ui/icons/food.png",
+    "injured": "res://assets/ui/icons/health.png",
+    "cold": "res://assets/ui/icons/thermometer.png",
+    "chilly": "res://assets/ui/icons/thermometer.png",
+    "hot": "res://assets/ui/icons/thermometer.png"
+  }
+}

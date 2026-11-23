@@ -9,7 +9,8 @@ extends SceneTree
 ## afresh. A line is kept as codes (its topic, and the taste a room's thought names) and
 ## worded when read, the same after a load. Every thought a dwarf can have has its lines.
 ## The page's journal is SettlementPanelTest's; validating the section is SaveManagerRoundTripTest's.
-const THOUGHTS := ["bedroom", "recreation_together", "recreation_alone", "grilled_alone", "grilled_together", "quiet_hour", "hungry", "famished", "injured", "dining_seat_only",
+const THOUGHTS := ["bedroom", "hello", "chat", "recreation_together", "recreation_alone", "grilled_alone", "grilled_together", "quiet_hour", "hungry", "famished",
+	"same_food", "well_fed", "rich_table", "injured", "dining_seat_only",
 	"dining_table_only", "dining_neither", "cold", "chilly", "hot", "slept_horrid", "slept_pleasant", "slept_beautiful",
 	"ate_horrid", "ate_pleasant", "ate_beautiful", "played_horrid", "played_pleasant", "played_beautiful"]
 ## A found taste's lines, by its kind (doc 41 "Tastes").

@@ -102,6 +102,16 @@ const TAG_TONES := {
 	"blocked": [Color("c8664a"), Color("da8166"), Color("9f4b33"), Color("3a160c"), Color("fff1e8")],
 }
 
+# A dwarf's speech bubble by its tone (doc 41, "Company"): the face, the lit top, the skirt and
+# the outline. Plain is pale stone, as a keycap; glad has a hay skirt and a warm brown edge; sour
+# is greyer and darker. The tail under it is BUBBLE_TAIL cells wide and tall.
+const BUBBLE_TONES := {
+	"plain": [KEYCAP_FACE, KEYCAP_TOP, KEYCAP_SKIRT, KEYCAP_OUTLINE],
+	"glad": [Color("f1e4c1"), Color("fbf3db"), Color("d0a852"), Color("3d2e10")],
+	"sour": [Color("c8c4b8"), Color("d5d1c6"), Color("8d8779"), KEYCAP_OUTLINE],
+}
+const BUBBLE_TAIL := Vector2i(7, 4)
+
 static var _shared_theme: Theme
 static var _faces: Dictionary = {}   # role -> Font
 static var _icon_tiles: Dictionary = {}
@@ -110,6 +120,7 @@ static var _window_frames: Dictionary = {}
 static var _toast_frames: Dictionary = {}
 static var _family_themes: Dictionary = {}
 static var _banners: Dictionary = {}
+static var _bubble_art: Dictionary = {}
 
 
 static func style(bg: Color, border: Color, border_width: int, radius: int,
@@ -732,6 +743,48 @@ static func banner_texture(family: Color, w: int, h: int, cell: int = CARD_CELL)
 		art.resize(w * cell, h * cell, Image.INTERPOLATE_NEAREST)
 		_banners[key] = cell_texture(art)
 	return _banners[key]
+
+
+## A speech bubble's body (doc 41, "Company"; drawn by DwarfIndicators): a pale slab in voxel
+## cells, `cell` pixels a cell, in its tone's colours. The tones are "plain", "glad" and "sour"
+## (BUBBLE_TONES); any other is plain. The picture sits inside its content margins.
+static func bubble_style(tone: String, cell: int) -> StyleBoxTexture:
+	var key := "bubble_%s_%d" % [tone, cell]
+	if not _cell_styles.has(key):
+		var look: Array = BUBBLE_TONES.get(tone, BUBBLE_TONES.plain)
+		var art := cell_slab(8, 8, look[0], look[1], look[2], look[3], 1, 1)
+		_cell_styles[key] = _cell_box(art, cell, [3, 3, 3, 3], [cell * 2 + 1, cell * 2, cell * 2 + 1, cell * 2 + 1])
+	return _cell_styles[key]
+
+
+## The bubble's tail in the same cells and tone, stepping down to a point. Its top row is open
+## and lies over the middle of the body's bottom edge, so the body and the tail read as one shape.
+static func bubble_tail(tone: String, cell: int) -> Texture2D:
+	var key := "tail_%s_%d" % [tone, cell]
+	if not _bubble_art.has(key):
+		var look: Array = BUBBLE_TONES.get(tone, BUBBLE_TONES.plain)
+		var art := Image.create(BUBBLE_TAIL.x, BUBBLE_TAIL.y, false, Image.FORMAT_RGBA8)
+		art.fill(Color.TRANSPARENT)
+		var middle := BUBBLE_TAIL.x / 2
+		for y in range(BUBBLE_TAIL.y):
+			for x in range(BUBBLE_TAIL.x):
+				var off := absi(x - middle)
+				if off == middle - y: art.set_pixel(x, y, look[3])
+				elif off < middle - y: art.set_pixel(x, y, look[2])
+		art.resize(BUBBLE_TAIL.x * cell, BUBBLE_TAIL.y * cell, Image.INTERPOLATE_NEAREST)
+		_bubble_art[key] = cell_texture(art)
+	return _bubble_art[key]
+
+
+## Three dots in the keycap's ink, for a bubble with no picture to show.
+static func bubble_dots() -> Texture2D:
+	if not _bubble_art.has("dots"):
+		var art := Image.create(14, 14, false, Image.FORMAT_RGBA8)
+		art.fill(Color.TRANSPARENT)
+		for x0: int in [1, 6, 11]:
+			art.fill_rect(Rect2i(x0, 6, 2, 2), KEYCAP_INK)
+		_bubble_art["dots"] = cell_texture(art)
+	return _bubble_art["dots"]
 
 
 ## Cell art as a texture that always draws nearest, whatever its control's filter, so its

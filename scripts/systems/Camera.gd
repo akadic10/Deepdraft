@@ -446,6 +446,13 @@ func focus_world_position(world_position: Vector3, distance: float = 100.0) -> v
 	_target_zoom = clampf(distance, _zoom_min, _zoom_max)
 	if spring_arm: spring_arm.spring_length = _target_zoom
 
+## Looks at a spot from one side: the camera stands in the flat direction `from` of it.
+func focus_from(world_position: Vector3, from: Vector2, distance: float) -> void:
+	focus_world_position(world_position, distance)
+	_orbit_y = rad_to_deg(atan2(from.x, from.y))
+	if arm_node != null: arm_node.rotation_degrees.y = _orbit_y
+
+
 func save_section_key() -> String:
 	return "camera"
 

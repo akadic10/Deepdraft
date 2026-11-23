@@ -3,6 +3,7 @@ extends RefCounted
 ## Incremental, discovered-air-only shell. Geometry is presentation; the real
 ## terrain keeps collision, support and shadow ownership.
 const SIDES := [Vector3i.LEFT,Vector3i.RIGHT,Vector3i.FORWARD,Vector3i.BACK]
+const WaterPalette := preload("res://scripts/components/WaterPalette.gd")
 
 func arrays() -> Array:
 	return [PackedVector3Array(),PackedVector3Array(),PackedColorArray(),PackedInt32Array()]
@@ -43,8 +44,7 @@ func append_water(cell: Vector3i, level: int, data: Array) -> void:
 	if amount<WaterManager.standing_depth: return
 	var top := minf(key.y+amount,level+1.0)
 	if floori(top-.00001)!=cell.y: return
-	var palette: Dictionary = WorldGenerator.water_profile.rendering
-	var color := Color(palette.surface_color).darkened(float(palette.depth_shading)*clampf(amount/6,0,1))
+	var color := WaterPalette.tone(WorldGenerator.water_profile.rendering,amount)
 	_quad(data,Vector3(cell.x,top,cell.z),Vector3(cell.x+1,top,cell.z),
 		Vector3(cell.x+1,top,cell.z+1),Vector3(cell.x,top,cell.z+1),color)
 

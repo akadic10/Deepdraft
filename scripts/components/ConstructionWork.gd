@@ -427,6 +427,8 @@ func commit_staged_build(dwarf_id: int) -> bool:
 	controller.commit_block(self)
 	cells.erase(target)
 	work_progress.erase(target)
+	var builder: DwarfAgent = TaskManager.get_agent(dwarf_id)
+	if builder != null: builder.note_deed("built")
 	return true
 
 ## Keep the same lease and stance while another supported block is reachable.

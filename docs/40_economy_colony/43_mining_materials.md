@@ -143,7 +143,7 @@ doc 41, "The profession path"). See
 | Tool | Benefit |
 |---|---|
 | Stone pick (every Worker's, implicit) | Single-block mining at the plain pace; needs nothing |
-| Copper pick (live) | The Miner's own: a Blacksmith hammers it from a copper bar and a log, a dwarf collects it to become a Miner, and digging takes 20% less time, before the Miner's levels |
+| Copper pick (live) | The Miner's own: a Blacksmith hammers it from a copper bar and a log, a dwarf collects it to become a Miner, and digging takes 20% less time with a pick of Standard make (15 to 35% by its quality, doc 44), before the Miner's levels |
 | Iron pickaxe (planned) | Modest chance to remove **2 voxels total** when completing a block; the next crafted upgrade |
 | Steel or another advanced metal (planned) | More frequent double breaks, with an occasional **3-voxel total** break |
 
@@ -430,6 +430,11 @@ The Stonehearth plateau pattern comes before any visual detail:
 Plains vary only 0–2 blocks locally; foothills step in **8-block shelves**;
 mountains step in **12-block shelves**. If a later idea fights this rule, this rule wins.
 
+The shelves and their cliffs stay, and **cliff passes** join them (owner, 2026-11-21: keep the
+shelves and add passes, not rolling or natural terrain). A dwarf climbs one block and every
+cliff is 8 or 12, so a few clefts cut through each cliff are the only natural ground that
+leads from one shelf to the next. The rules are in "Cliff passes" below.
+
 Lowland is not allowed to appear as an embedded island inside foothills. Lowland macro cells
 must connect to the true lowland basin or a map-edge lowland mass; disconnected lowland cells
 are promoted to valley/foothill before heightmap expansion. Settlement location is
@@ -519,11 +524,15 @@ legacy generator or migration layer is retained.
    diagonals). Check connected dry lowland area and water containment. Detail
    remains within three-column boundary strips; wide lowland/water cores retain
    the accepted macro connectivity. Macro validation budgets the lost flat area.
-6. Build dry connected caves from `data/world_gen/caves.json`, using the final
+6. Carve the river (`RiverLayout`, "Water bodies" below), then cut the cliff passes
+   (`PassLayout`, "Cliff passes" below). Both write the height map after validation
+   and before the caves, so cave shells, ore cover and every later reader take a
+   channel or a cleft as natural ground.
+7. Build dry connected caves from `data/world_gen/caves.json`, using the final
    detailed heights and water maps for shell/containment checks. Cache immutable
    air spans and optional soil-floor patches; surface heights and shores are not
    changed. See §Cave discovery.
-7. Publish the maps (`is_maps_ready()` and the `maps_ready` signal). Build visible
+8. Publish the maps (`is_maps_ready()` and the `maps_ready` signal). Build visible
    tile ranges and generation metrics afterward, then emit `world_complete`. Grass
    and dirt need no separate pass: `WorldBlockFill` places them on demand.
 
@@ -547,12 +556,99 @@ live volumes belong to `WaterManager` ([doc 33](../30_simulation_systems/33_wate
 **River generation — live 2026-10-10 (doc 105):** after macro validation and edge detail,
 `RiverLayout` chooses a downhill connection from an upper rock-face spring to the
 main lake. It preserves Y115 summit columns, cuts authoritative channels, adds
-quiet pools and starts shallow river reaches with a hydraulic gradient. Caves
-are placed afterwards, respecting the resulting water buffers. The dry stone on
+quiet pools and starts shallow river reaches with a hydraulic gradient. The cliff
+passes and then the caves are placed afterwards, respecting the resulting water buffers. The dry stone on
 the lakebed drains only excess above its fixed threshold. Stored water is finite;
 mining/solid edits can divert it or cause flooding. `waterline_map` is immutable
 seed data, not a live water-level query. Terrain meshes draw actual beds;
 `WaterRenderer` supplies changing surfaces and cascades.
+
+### Cliff passes
+
+**Live 2026-11-22.** `PassLayout` cuts clefts through the cliffs so the shelves can be walked
+between, from `data/world_gen/passes.json`. It runs after the river and before the caves, and
+is seeded like the rest (Hard Rule 8). A world has 30 to 62 passes (160 seeds; the owner's
+Torvik seed has 51).
+
+**A cleft's shape.**
+- **The floor** is three columns wide (`floor_width`) and level across. It starts one block
+  above the lower shelf at the cliff's line and rises one block a column into the upper shelf,
+  ending one block below it: seven columns long in an 8-block cliff, eleven in a 12-block one.
+  A 3-wide door stands in it, with rock or earth on both sides.
+- **The walls.** The column on each side of the floor is cut down to four to six blocks above
+  the floor beside it (`wall_rise_min`, `wall_rise_spread`), wherever that is lower than the
+  shelf, so the walls lean back a step near the mouth. Past that column the shelf is whole.
+- **The mouth.** In front of the cleft the lower shelf's ledges are levelled, nine columns
+  wide and four deep (`mouth_width`, `mouth_depth`), so the way in is open.
+- **The landing.** At the cleft's head, the two rows of the upper shelf it comes out onto
+  (`landing_depth`), as wide as the floor and its two walls. The landing is not cut. It is
+  kept as part of the pass so that nothing grows across the way out: a wide trunk or a boulder
+  there would close a floor three columns wide.
+- **Its blocks.** A cleft is only heights in the height map; its blocks are the layers of that
+  ground. In earth (the foothill shelves) the treads and the leaning walls' tops are grass:
+  `WorldBlockFill` gives pass columns a grass cap of their own, where a ledge is bare earth.
+  In rock they are the rock of their height. A wall shows its layers and never a seam, since
+  ore and coal keep their burial depth from the cut ground.
+
+**Where one may be.** Each 32-column plate edge where a dry shelf meets the next one up takes
+one place at most, tried from the middle of the edge outwards with the mouth kept inside the
+edge. A place fits when:
+- the cliff is straight for nine columns to each side (`straight_run`): the upper shelf whole
+  for the cleft's length and four columns more (`shelf_beyond`), and the lower shelf level for
+  five columns past its ledges;
+- no water or bank lies within six columns of its ground (`water_distance`; the banks are
+  `water_bank_columns`, which hold the river's channel too), and its ground stays clear of the
+  spring cave's reach (`SpringCaveLayout.reach`);
+- its ground is ten columns or more from the world's edge (`edge_distance`);
+- the upper shelf is not the summit, which stays whole and is reached by ladder;
+- both its ends stand in a walking area.
+
+**Walking areas.** The dry ground is sorted into walking areas: columns joined by a dwarf's
+step, one block up or down between neighbours. An area under 400 columns
+(`min_area_columns`) is a ledge patch and does not count.
+
+**How many.** A cliff is every place between the same two walking areas. Its places are put in
+the order they follow each other along it (two places are neighbours when their plate edges
+share a plate corner; a cliff the river or a lake breaks is walked a stretch at a time), and
+one in twelve is cut (`one_in`), evenly spread from a seeded start, rounded up and never fewer
+than one.
+
+**What it joins.** The passes join the walking areas into one web, the summit aside. A seed
+that cannot do so is kept, not thrown away: in 4 of 160 seeds one pocket of lowland that water
+cuts off (404 to 1,094 columns) stays apart. `pass_layout.left` names such areas, and the
+generator prints the count when a world is made.
+
+**Who reads a pass.**
+- `WorldGenerator.pass_layout` holds the result: `passes` (each with `base`, `out`, `along`,
+  `low`, `up`, and the walk's two ends `foot` and `head`), `columns`, and the counts `places`,
+  `areas` and `apart`. `is_pass_column(x, z)` is true for a cleft's floor, its leaning walls,
+  its levelled mouth and its landing; `nearest_pass` finds one from a spot. The World build
+  window shows the counts.
+- **Nothing grows in a pass.** The world brings up no tree (`SurfaceFloraSpawner._footprint_ok`),
+  no stone, bush, flower or reed (`SurfaceDetailPlacement.candidate`, which keeps its clear ring
+  out too) and no woodland food (`WoodlandCrops.open_ground`) on a pass column. A new kind of
+  wild plant must ask `is_pass_column` as these do. Trees do grow beside a pass, and from a low
+  camera their crowns can hide one in woodland; the rule is about the way, not the view.
+- **Walking.** A cleft is ground like any other: routes, work searches and ladders are
+  unchanged ([doc 32](../30_simulation_systems/32_navigation_3d.md)). Its treads are one column
+  deep, so a rabbit climbs it and a deer or a wolf cannot
+  ([doc 45](45_wildlife.md)).
+- **Saves.** The passes changed the ground a seed makes, and the caves with it, so the save
+  schema went to 3 on the day they came ([doc 12](../10_core_foundation/12_world_grid.md)).
+- **DEV.** Development → Locate pass takes the camera to the nearest pass, then the next.
+
+**Its cost.** About 50 ms of the 4.6 s the maps take on the owner's machine: sorting the
+ground into walking areas reads every column once, on worker threads, and finding the places
+is the rest.
+
+`PassLayoutTest` holds all of this: the same seed cuts the same clefts, each has this shape and
+stands clear of water, the edge and the summit, a dwarf's route climbs every one both ways,
+nothing grows in one, and it counts the seeds that leave an area apart (it fails above one
+seed in ten). `-- --count=160` looks at more seeds than its usual 40.
+
+**Not built, each waiting for its feature:** visitors and invaders that walk in from the map's
+edge ([doc 51](../50_world_events/51_visitors.md)), the trade road, wider and deeper treads
+for larger walkers, and a pass onto the summit.
 
 ### Seed and noise
 
@@ -778,7 +874,7 @@ material volume. It describes the generated world before player edits.
 ### Generation Order Summary
 
 Seed/profile → validated macro layout → height/domain/water column maps →
-protected edge detail → final column validation → dry caves → maps ready →
+protected edge detail → final column validation → river → cliff passes → dry caves → maps ready →
 visible tile ranges → generation metrics; blocks are then read on demand. See Stage A/B above for the
 actual ordering; the former noise-shaped compass layout has been removed.
 

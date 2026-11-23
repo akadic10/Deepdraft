@@ -123,6 +123,7 @@ func _update_text() -> void:
 	var valley_surface: Dictionary = surface_by_domain.get("valley", {})
 	var heights: Dictionary = metrics.get("heights", {})
 	var water: Dictionary = metrics.get("water", {})
+	var passes: Dictionary = metrics.get("passes", {})
 	var macro: Dictionary = metrics.get("macro", {})
 	var macro_counts: Dictionary = macro.get("macro", {})
 	var finished: Dictionary = macro.get("finished", {})
@@ -185,6 +186,12 @@ func _update_text() -> void:
 			str(water.get("tarn_center", Vector2i.ZERO)),
 			water.get("tarn_depth_max", 0),
 			water.get("bank_columns", 0),
+		],
+		"cliff passes: %d of %d places  walking areas %d  apart %d" % [
+			passes.get("cut", 0),
+			passes.get("places", 0),
+			passes.get("areas", 0),
+			passes.get("apart", 0),
 		],
 		"layout: %s  attempts %d  fallback %s" % [
 			macro.get("profile_id", "pending"),

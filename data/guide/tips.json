@@ -1,0 +1,55 @@
+{
+  "_note": "The tips (doc 23, \"Tips\"; doc 319), read by GuideTips: a short word at the moment a player needs it, shown once for each player as a toast, with a ring on the dock round the button it names. Write the cheap facts first, the goods last: a condition that fails ends the check. A tip is due when every `when` condition holds and no `unless` condition does, for hold_seconds without a break. A condition is a fact (the same facts as first_steps.json, FirstStepRules.FACTS), with a key where the fact needs one, and `min` (default 1) and `max` (then `min` defaults to 0, so {\"max\": 0} asks for none). points: the dock button and menu entry the ring circles; the first one's picture goes on the toast. Tips are quiet while the first steps card shows, unless quiet_while_steps is false; urgent skips the wait before the first tip and the gap between tips; ring false shows the toast without the ring. The system looks every check_seconds, and every slow_check_seconds once the colony is fast_days old, and stops with every tip seen. A tip seen is kept in user://tips.cfg, and the Interface setting Tips switches them off.",
+  "settings": {"check_seconds": 1.0, "slow_check_seconds": 5.0, "fast_days": 4, "start_after_seconds": 60, "min_gap_seconds": 120, "tip_seconds": 12.0, "ring_seconds": 20.0},
+  "tips": [
+    {
+      "id": "drag_zone",
+      "text": "A storage zone is a box. Hold the button and drag to make it bigger. Undo takes the last one back.",
+      "urgent": true,
+      "ring": false,
+      "quiet_while_steps": false,
+      "hold_seconds": 0,
+      "when": [{"fact": "small_zones", "min": 2}],
+      "points": [{"dock": "zones", "entry": "storage_zone"}]
+    },
+    {
+      "id": "loose_goods",
+      "text": "Goods are lying on the ground. Dwarves carry them to a storage area. Open Zones, pick Storage and drag a box.",
+      "hold_seconds": 20,
+      "when": [{"fact": "stores", "max": 0}, {"fact": "loose", "min": 4}],
+      "points": [{"dock": "zones", "entry": "storage_zone"}]
+    },
+    {
+      "id": "storage_full",
+      "text": "Your storage is full. A zone holds one good to a tile, so drag a bigger box or make another zone.",
+      "hold_seconds": 30,
+      "when": [{"fact": "stores", "min": 1}, {"fact": "room", "max": 0}, {"fact": "loose", "min": 4}],
+      "points": [{"dock": "zones", "entry": "storage_zone"}]
+    },
+    {
+      "id": "idle_dwarves",
+      "text": "Your dwarves are waiting for orders. Open Orders and mark some work: trees to chop, stone to gather, rock to mine.",
+      "hold_seconds": 60,
+      "when": [{"fact": "idle", "min": 3}],
+      "points": [{"dock": "orders"}]
+    },
+    {
+      "id": "dark_camp",
+      "text": "It is night and the camp has no fire. A campfire gives light and warmth. Open Craft, pick Rudimentary and order one.",
+      "hold_seconds": 20,
+      "when": [{"fact": "night", "min": 1}],
+      "unless": [
+        {"fact": "installed", "key": "base:furniture:campfire", "min": 1},
+        {"fact": "installed", "key": "base:furniture:hearth", "min": 1}
+      ],
+      "points": [{"dock": "craft", "entry": "rudimentary"}]
+    },
+    {
+      "id": "no_food",
+      "text": "There is no food in the camp. Dwarves forage when they are hungry, but a store lasts. Open Orders, pick Harvest plants and mark ripe bushes and apple trees.",
+      "hold_seconds": 30,
+      "when": [{"fact": "age_days", "min": 1}, {"fact": "tagged", "key": "food", "max": 0}],
+      "points": [{"dock": "orders", "entry": "harvest_plants"}]
+    }
+  ]
+}

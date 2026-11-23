@@ -1,5 +1,22 @@
 # 23 — User Interface
 
+**First steps (2026-11-22, 319):** a new colony has a card on the left edge listing its first
+eight steps (plant the flag, chop a tree, gather stone, make a storage area, make a crude
+workbench, light a campfire, make a log bed, dig), each ticked by what the colony has. The
+step to do now says how and shows the pictures of the buttons to press, and a ring breathes
+round the next button on the dock. A new world starts the flag tool by itself, a dwarf says
+each step done, and a one-tile storage zone is said out loud. See "First steps".
+
+**Tips (2026-11-22, 319):** six short words, each shown once to a player when they are stuck
+(dwarves waiting for orders, goods with nowhere to go, a camp with no fire or no food, a
+storage zone made one tile at a time), as a toast with the ring on the dock round the button it
+names. Settings → Interface → Tips switches them off. See "Tips".
+
+**How to play (2026-11-22, 319):** the game menu and the title screen have a How to play… page: a
+tab for each topic (the first day, getting about, orders, storage, crafting, rooms, food, dwarves)
+and, for the open one, its rows, each a picture, a title and a line, some with the keys that do
+it. Its words, pictures and keys are data. See "How to play".
+
 **The room window and room types (2026-11-12):** the window measures a plain room only
 against a type it has begun (a bed, a dining table, a food shelf), shows a room holding none of
 them what it could be, reads a food room's warmth as keeping instead of comfort, and has a
@@ -134,7 +151,8 @@ icons, respects terrain/slices/loading, and fades them at distant zooms.
   reads "Collecting food" and a meal in hand "Has a meal"; exhaustion clears once the
   dwarf settles into sleep, and a bed search reports no bed only after falling back to
   ground rest.
-- **Display** (`DwarfNeedIndicators`, layer 19): needs and terrain occlusion are re-read four
+- **Display** (`DwarfIndicators`, layer 19; it was `DwarfNeedIndicators` until it took the
+  speech bubbles on 2026-11-21): needs and terrain occlusion are re-read four
   times a second, also while paused. A badge pulses when its concern changes, fades when
   it resolves and never takes a click. Hidden slices, off-screen heads and heads behind
   terrain (the slice-aware picking ray, or X-ray's visible faces while X-ray is on) hide
@@ -145,6 +163,23 @@ icons, respects terrain/slices/loading, and fades them at distant zooms.
   for rest, a red heart for health, and the mood scale's Unhappy face for mood. The
   character sheet and the compact panel show the same pictures. `dwarf_indicators.json`
   names them and the tile's `family`; UIRegistry loads every picture it names.
+- **Speech bubbles** (2026-11-21, doc 315; doc 41, "Company"): while a dwarf has the turn in a
+  chat, the same layer draws a small bubble over its head with a tail down to it and the
+  topic's picture inside: the good it made, a log, the rain, its bed. One `_place()` gives the
+  badge and the bubble the point over the head, the sight test and the zoom fade, so a bubble
+  hides and fades as a badge does.
+  - It reads `DwarfAgent.speech()` each frame: `{}` while silent, else `turn` (a new number
+    for each thing said), `picture` (a res:// path) and `tone`.
+  - It swells for a moment at each new thing said, and fades when the dwarf falls silent.
+  - A picture is trimmed to what is drawn in it, so a good reads at 1080 lines. No picture, or
+    a path with no file behind it, shows three dots.
+  - The tone is the bubble's edge: plain pale stone, glad with a warm skirt, sour greyer and
+    darker (`UITheme.BUBBLE_TONES`). A complaint is sour, so two dwarves grumbling under a
+    thermometer point at a cold bedroom.
+  - With a need badge showing, the bubble stands clear above it.
+  - Sizes and times are the `bubble` block in `dwarf_indicators.json`. Like a badge, a bubble
+    keeps its size on screen: far out, bubbles three blocks apart touch.
+  - A hello has no bubble. `layer.speech_source` can be set to feed it in a test.
 
 **Optional mining guide (2026-10-17, 208; dotted lines 2026-10-26; Construction
 2026-10-28):** Mine blocks no
@@ -292,18 +327,38 @@ eating. Hungry dwarves unable to find reachable food raise a warning in Events, 
 harvesting/storage-access guidance, until they eat (see "Toasts and the event log"). The
 food and dining rules are in doc 41.
 
+**The diet's row (2026-11-22):** under Food's bar the sheet shows the kinds of food the dwarf
+has eaten in the last three days (doc 41, "A balanced diet").
+- **A tile for each kind:** fruit, vegetables, fish and mushrooms, small Hearthblock pictures
+  (`food_fruit`, `food_vegetables`, `food_fish`, `food_mushrooms` in `assets/ui/icons/`, named
+  by `food.diet.kinds` in `task_config.json`). A kind eaten is lit and one gone without is
+  dim; hover says when ("Fish · eaten 5 hours ago", "Vegetables · not eaten in the last 3
+  days").
+- **The diet's line** beside them: the step that holds, "Well fed" or "A rich table" in moss
+  and "The same food every day" in rust, or else the count ("2 kinds of food in the last 3
+  days"). Hover says what the row is about.
+- A food's own picture is its crate, which looks alike for every food at this size, so the
+  kinds have tiles of their own.
+- The step's thought is on the Mood tab like any other, with "now" for its hours and what it
+  does to work.
+
 **Development menu (2026-10-12):** Development is its own dock entry at the far
-right, after Menu. It opens directly with no parent/back link. Its nine actions
+right, after Menu. It opens directly with no parent/back link. Its ten actions
 are Block inspector, World Build, Cave explorer, Dwarf tools, Water tools,
-Arrival status, Item stamper, Remove objects and Time & weather (the stamper replaced Spawn
-Drops, Spawn Furniture and Spawn Bushes on 2026-10-25; Remove objects came on 2026-10-30).
+Arrival status, Locate pass, Item stamper, Remove objects and Time & weather (the stamper replaced Spawn
+Drops, Spawn Furniture and Spawn Bushes on 2026-10-25; Remove objects came on 2026-10-30;
+Locate pass on 2026-11-22).
 Since 2026-10-27 each shows a Hearthblock
 picture on the DEV tile (`dev_*` in `assets/ui/icons/`), and the dock's Development
 button sits on that tile too. The pictures are a stone block under a glass, a cut of the
 world, a cave mouth traced in the explorer's highlight, an elder dwarf with a cog, a
-waterfall with a sluice gate, the deer's head beside a tally board, a stamp, a pine coming
+waterfall with a sluice gate, the deer's head beside a tally board, a cleft in a cliff with
+Locate's pin at its foot, a stamp, a pine coming
 apart into cubes inside a red outline, and an hourglass by a rain cloud. The last panel
 owns +1 Hour, +1 Season and weather cycling; the player clock shows facts only.
+Locate pass takes the camera to the nearest cliff pass (doc 43, "Cliff passes"), facing its
+mouth with the slice off, then to the next nearest on each press until every pass has had its
+turn. It is the one locator here: a pass is a few columns in a world of a million.
 Block Inspector moved here in 130; World Build and time/weather tests in 140.
 All 15 cycling locator commands and their runtime handlers/state
 have been removed. Normal click inspection and Locate/Follow remain available.
@@ -518,8 +573,8 @@ descriptions scroll independently of the fixed wood, quantity, Queue and Place
 controls. Live stock changes preserve focused icons, order rows and scrolling.
 Planned professions retain their preview without recipe/order tabs or actions.
 Rudimentary uses Workshops, Lighting, Access, Dining and Starter tools (owner,
-2026-11-02: log furniture is the Carpenter's and the hearth the Stonemason's, doc 44). The Ranger's page lists their workbench, the drying rack, under Workshops and
-dried fish under Food (owner, 2026-11-01). The Carpenter's and the Stonemason's pages
+2026-11-02: log furniture is the Carpenter's and the hearth the Stonemason's, doc 44). The Ranger's page lists their workbenches, the drying rack and the mushroom rack (doc 316), under Workshops and
+dried fish and dried mushrooms under Food (owner, 2026-11-01). The Carpenter's and the Stonemason's pages
 (doc 293) are laid out as Rudimentary, each with its career's own bench under Workshops. Under the queue, DRYING lists each batch drying on
 the page's workshops ("Drying Rack · 2 trout · about 14 hours left"), since an order is done
 once its fish hang (doc 44). A workshop's window names the career that crafts there ("Any
@@ -606,8 +661,8 @@ removed on 2026-10-22; the tool rack and the raw materials crate brought it back
 Contents share a persistent capacity readout: occupied cells and total goods.
 Players can select whole categories, individual items, or mixtures; partial
 categories show a dash. Accept all goods and Clear all filters act immediately.
-Contents groups totals by item/material in alphabetical order, preserving wood
-variants and counting all units in produce crates. It has no Allow/Disallow
+Contents groups totals by item and make in alphabetical order, preserving wood
+variants and quality tiers and counting all units in produce crates. It has no Allow/Disallow
 buttons. Goods excluded by the filters remain listed with Awaiting relocation;
 dwarves move them only after reserving accepting storage with room. Zone removal,
 native window dragging and world-input isolation remain. The filter model is
@@ -808,7 +863,10 @@ flocks (doc 111; wildlife rules in [45](../40_economy_colony/45_wildlife.md)).
 autumn crop, including too young, out of season, ready, worker progress and
 picked states. **Harvest berries / Cancel harvest** keeps the tree standing.
 **Orders → Harvest plants** accepts ripe junipers and shrubs in one rectangle;
-live counts, Cancel orders, Undo and View work across both owners. Apple trees
+live counts, Cancel orders, Undo and View work across both owners. Woodland food that is up
+(morels, penny buns, wild garlic; doc 42) joins the same rectangle, and its window reads "Up ·
+day 2 of 3" or "Up until spring ends" with one action, **Harvest**. It is never offered Move,
+Uproot or Clear. Apple trees
 (252) use the same rows and tools; their action is **Gather apples**, named by
 `fruit_harvest.action_label`.
 
@@ -847,7 +905,7 @@ layer 19, never a pick target.
 | Order | Marker |
 |---|---|
 | Fell a tree | Chop trees |
-| Harvest a fruit tree or a bush | Harvest plants |
+| Harvest a fruit tree, a bush or woodland food | Harvest plants |
 | Clear a boulder or gather scree | Clear stones |
 | Clear a bush, flower or reed | Clear plants |
 | Uproot a bush or flower (the object panel's action) | Uproot: the bush lifted out with its roots, beside a brass arrow |
@@ -906,12 +964,20 @@ window's shape:
 - **The board.** The chosen design's board, on the pine board, shows:
   - its picture;
   - its facts as stone chips (footprint, wall mounted, seats, planting area);
-  - its appeal once installed: the chosen wood's, or the range across its woods;
+  - its appeal once installed: the chosen wood's, or the range across its woods. For a design
+    that carries quality it is the appeal of the piece Place would take: of each wood the
+    best made that is ready, and a Standard one's where none is (doc 318);
   - for a door or the log gate, its hit points once installed on a shield chip, the same
     way: "150–180" across the woods (2026-10-31, doc 62);
   - its description and its placement note;
   - its wood as pictures with counts: Any first, the chosen one ringed. A click sets the
-    wood to place;
+    wood to place. A wood's count adds its qualities together;
+  - for a design that carries quality, with pieces ready: "QUALITY · the best made is placed
+    first", the design's picture on each tier's tile, lowest first, with how many are ready
+    and the tier's word. It follows the chosen wood, or every wood under Any. It is not a
+    choice. Small screens have no room for the row, so there the appeal chip's hover names
+    the tiers ready. The window's height counts the row for every such design, in stock or
+    not, so it does not change when the first one is made;
   - three numbers with words: ready to place, on their way (planned placements awaiting
     delivery) and being crafted (the Worker crafting queue).
 - **Actions.** Place item (the family block) under the board, with a line on how to get
@@ -1059,6 +1125,12 @@ from the dock in the Place window's shape and sizes:
   - its description;
   - what it is made of, as material pictures with counts, when it comes in more than one
     material (furniture of different woods);
+  - for a good that carries quality, its qualities under "QUALITY": the good's own picture on
+    each tier's tile, lowest first, with how many the colony has of it and the tier's word
+    under it. Only the tiers the colony has are shown. A good keeps one tile in the list
+    whatever its tiers: a tile for every tier is what cluttered Stonehearth's inventory
+    (doc 318). The row's tiles step 76 px apart at 1920 × 1080 so "Masterwork" stays on one
+    line; small screens drop the words and name a tier on hover;
   - where it is, each number with its word: stored, loose, carried, equipped; then
     available, reserved and disallowed. The Total is Stored + Loose + Carried + Equipped.
     Reserved is a subset, and Available excludes goods assigned to hauling or placement.
@@ -1146,6 +1218,9 @@ scripts in `scripts/ui/` share the work:
   - Pictures sit on the window's family tile, with a hay ring on the selected one and the
     name on hover. `board` gives captions the pine board's dark ink. `set_tile_size()`,
     `gap`, `caption_size`, `heading_size` and `state_size` size it.
+  - An item may name its tile's own colour (`tile`), which replaces the family's in every
+    look, the dimmed one too. A good's quality does: see "A tier's tile" below.
+    `caption_gap()` gives the gap that keeps a row's longest name on one line.
   - An unchanged refresh keeps its nodes. One that changes only looks (counts, marks,
     dimming, the ring, hover text, pictures or hiding) restyles the same tiles, so focus,
     hover and scroll stay put while stock moves. A rebuild (other groups or items) gives
@@ -1408,7 +1483,9 @@ switching menus preserves the actual production queue and chosen Worker recipe.
   - tags for what it needs: the workshop ("✓ A crude workbench" once one is installed,
     busy or not, else "Needs a crude workbench"), and who makes it: Any Worker on
     Rudimentary, else the section's career ("✓ A Ranger · Grunbur", "✓ 2 Rangers", or
-    "Needs a Ranger" while the colony has none, when the order waits too).
+    "Needs a Ranger" while the colony has none, when the order waits too). A good that
+    carries quality names who would make it and how well ("✓ Durin · Fine", "✓ 2 Blacksmiths
+    · Standard"): the best of its trade (doc 31, "The best crafter").
 - **Orders.** Make ‹ n › now or Keep ‹ n › in stock, and one Queue button in the family
   block. Place · n ready opens placement for finished furniture; other goods say how many
   the stores hold.
@@ -1445,7 +1522,8 @@ button, or from Colony Dwarves' Details card. `DwarfInspectorPanel.gd` reads
     thoughts. The concept's day's work line is left out on purpose, to
     keep the sheet lean (owner, 2026-10-23). Rest reads "Rested by the fire" in place of
     Awake for two game hours after a fish grilled at the campfire (doc 290), and the doing
-    line says "Grilling a fish by the campfire".
+    line says "Grilling a fish by the campfire". Under Food's bar is the diet's row ("The
+    diet's row", above).
   - Mood shows each thought as a card with its hours left and value: what weighs on them
     on the left, what lifts their spirits on the right, strongest first. Under the cards
     are the face, word and line, and the five-step scale with a marker.
@@ -1716,12 +1794,14 @@ the main scene since 2026-10-25), not in a colony.
     name ("Your colony" before it has one), its date and hour ("Autumn, day 8 · Year 1 ·
     02:14") and "Saved 1 day ago · Quick save", or the name of a named save ("Saved 2 days
     ago · Before the flood"), with **Continue**, the family block, focused so Enter resumes;
-  - **New game, Load game…, Settings… and Exit game,** the game menu's own buttons. Without
-    a save there is no board: New game is the family block and has focus;
+  - **New game, Load game…, How to play… and Settings…, and Exit game,** the game menu's own
+    buttons; How to play… and Settings… share a row, so the column still fits 1280×720 beside a
+    save (and on a screen too short for it the column rises just far enough for its last line to
+    show). Without a save there is no board: New game is the family block and has focus;
   - "Enter continues", or "Enter starts a new colony" without a save.
 - **Nothing asks first,** as no colony runs: New game starts at once, a Load slot loads at
   once, and Exit game and the window's close button quit at once.
-- **Load game… and Settings…** are the game menu's own pages, opened on their own
+- **Load game…, How to play… and Settings…** are the game menu's own pages, opened on their own
   (`GameMenu.open_page`). Back, ✕ or Esc close them, back to the title. The Load page reads
   "Choose a save to play." Saves can be deleted there too, and back on the title the board
   shows the newest save left, or goes when none is.
@@ -1780,8 +1860,8 @@ colony is saved, loaded, started anew and left.
   saved ("Last saved 3 days ago", moss when just saved, "Not saved yet" for a new
   colony, or once every save of it was deleted: the tag gives its newest save still on
   disk), then Resume (the family block), Save game and Save as… side by side (one row, so
-  the menu still fits 1280×720), Load game…, New game…, Settings…, Quit to main menu… and
-  Exit game….
+  the menu still fits 1280×720), Load game…, New game…, How to play… and Settings… side by
+  side (for the same reason), Quit to main menu… and Exit game….
   - **Save game** saves and the menu stays; the tag reads "Saving…", then "Last saved
     just now". An autosave under way as the menu opens reads the same, and when it ends the
     menu gives its buttons back (2026-11-09: it heard only the player's saves and stayed on
@@ -2092,6 +2172,31 @@ HUD's titles in the same face, and today's sizes made even).
   - that the clock holds one width as its minutes change;
   - that every character in the scripts' strings and the data's words is in a shipped face.
 
+### A tier's tile
+
+A good's quality is shown by the colour of its picture tile (doc 318; the owner's pick of four
+ways, 2026-11-22: "I like D"). Poor is worn grey, Standard keeps the tile of the window it sits
+in, Fine is green, Masterwork violet and Legendary gold. The colours are `tile` in
+`data/items/quality.json`, read through `ItemQuality.tile(tier)`: no script types one.
+- **Where:** the storage window's Contents, the Inventory board's "QUALITY" row, the selected
+  good's panel (`data.tile` from `ItemDropManager.get_explorer_data`, and from
+  `FurnitureWindow` for an installed piece), the Equipment tab's tool, the DEV stamper,
+  Place's "QUALITY" row and the room window's Overview and Appeal tabs. A new window that shows a good with a make passes
+  `ItemQuality.tile(ItemQuality.tier_of(make))` as the item's `tile`.
+- **The word is always near.** A good's name leads with its tier's word wherever the name is
+  shown, on hover included, and a row that shows tiers side by side names each under its
+  tile. A Standard good has no word. So the colour is never the only sign: for the common
+  kinds of red-green colour blindness Poor on the dwarf sheet's tile and Fine on
+  Inventory's and Place's are near (doc 318, "The mark's sheets").
+- **No dimmed tile beside a tier.** A dimmed tile means a good the colony lacks or a store
+  refuses. Poor's grey is close to it, so a grid that shows tiers dims nothing.
+- **The room's Appeal tab has two sets of colours.** Its word scale is violet, grey, orange and
+  yellow for Horrid to Beautiful, and the tier tiles under it are grey, green, violet and gold
+  for other things. The scale is a bar and the tiers are tiles; if they read as one in play,
+  the Appeal tab's rows can go back to the family tile and keep the tier in the name.
+- A crafter's line of what it makes is in hay on the Profession tab, under its level: "Makes
+  Standard tools · Fine at level 4", for a trade whose goods carry quality.
+
 ### Names are sentence case
 
 The owner's rule (2026-11-15): every name the game shows takes one capital, on its first
@@ -2216,7 +2321,9 @@ its window, "Stamp an item", in the DEV family's colour.
   - a search box that keeps the items whose name or id holds what is typed, and says when
     nothing does. Enter picks the first match;
   - the chosen item on the pine board: its name, id, picture and description, its wood as
-    pictures for furniture (Pine first), and the amount (−, +, 5, 10 and 20);
+    pictures for furniture (Pine first), its quality as five tiles on the tiers' colours for
+    a good that carries quality (Standard first chosen; doc 318), and the amount (−, +, 5, 10
+    and 20). The stamp checks nothing against who could make that tier;
   - Stamp starts stamping. The tool bar then names the item, says what each stamp put down,
     and has Done.
 - **Stamping:**
@@ -2394,13 +2501,16 @@ rock is clickable through rock. Selection opens the **room window**
     - **Temperature**, for a plain room on its way to no type: its temperature, its heating
       and how long food keeps, as facts with no goal to miss;
   - a goal too long for its row wraps onto a second line (it was cut short with "…");
-  - In this room: the furniture as pictures with counts, doors included.
+  - In this room: the furniture as pictures with counts, doors included. A design keeps one
+    tile, and its pieces that are not of Standard make stand beside it on their tier's tile,
+    lowest first (doc 318).
 - **Appeal** (see "Room appeal"):
   - first, "Appeal 4.5 · Plain" over the word scale, a segment per word in its tint with
     a mark at the room's appeal, and what a stay leaves ("A plain room leaves no thought.
     At 8 it is Pleasant.", or "…a good thought: +8 happiness for a while.");
   - What it holds: each part with its picture, its name and what it adds or takes, largest
-    first ("2 × +3" when a part repeats);
+    first ("2 × +3" when a part repeats). A piece's picture sits on its tier's tile, and its
+    name leads with the tier ("Fine oak plank dining table +4");
   - Its appeal: what it holds together, and the room size ("121 floor tiles · counts 53%")
     with what that leaves.
 - **Details:** volume, doors, floor level, heat units and °C, and seasonal influence.
@@ -2595,8 +2705,8 @@ The concepts (`sheet_*.png`) and the built view (`*_built_*.png`) are in
 | Craft | Eight profession entries with Hearthblock icons; live Rudimentary, Ranger, Carpenter and Stonemason pages, and explicitly marked previews for the other four |
 | Colony | Its page: the settlement at a glance, with Dwarves, Labor, Settlement flag and planned Trade as entries |
 | Inventory | Colony supplies with real thumbnails, live physical counts, Locate and Inspect storage |
-| Menu | The game menu (also Esc): Resume, Save game, Load game…, New game…, Settings… and Exit game… |
-| Development | Block inspector, World Build, Cave explorer, Dwarf tools, Water tools, Arrival status, Item stamper, Time & weather |
+| Menu | The game menu (also Esc): Resume, Save game, Load game…, New game…, How to play…, Settings… and Exit game… |
+| Development | Block inspector, World Build, Cave explorer, Dwarf tools, Water tools, Arrival status, Locate pass, Item stamper, Remove objects, Time & weather |
 
 Animal pasture explains its planned state without dispatching tools.
 Labor opens the roster's real Work view; Trade retains a clearly marked preview.
@@ -2719,7 +2829,7 @@ matched by the key's place on the keyboard, so they sit in the same place on eve
 
 | Panel | Contents |
 |---|---|
-| Place | **39 entries** from `data/ui/place_catalog.json`. Storage: Tool rack, Raw materials crate, Finished goods pallet, Food shelf. Dining: Plank dining table, Log stool, Stone stool, Plank bench. Food: Drying rack. Recreation: Board-game table. Lighting: Log torch, Campfire. Room furnishings: Settlement flag, Log door (2 wide), Log door (3 wide), Double log door (4 wide), Rudimentary hearth, Log bed. Workshops: Crude workbench, Carpenter's bench, Mason's bench. Access: Ladder section, Log fence post, Log gate. Water: Wet stone, Dry stone. Plants: blueberry, elderberry and wild-strawberry bushes, their three cuttings, four tree seeds and three wildflower shapes. Click an available tile to begin placing immediately; a dwarf fetches the packed item and installs it. Installed pieces retain **📤 Uninstall**. Crafting shows an unavailable dash until production exists. |
+| Place | **42 entries** from `data/ui/place_catalog.json`. Storage: Tool rack, Raw materials crate, Finished goods pallet, Food shelf. Dining: Plank dining table, Log stool, Stone stool, Plank bench. Food: Drying rack, Mushroom rack. Recreation: Board-game table. Lighting: Log torch, Campfire. Room furnishings: Settlement flag, Log door (2 wide), Log door (3 wide), Double log door (4 wide), Rudimentary hearth, Log bed. Workshops: Crude workbench, Carpenter's bench, Mason's bench, Basic smelter, Anvil stone. Access: Ladder section, Log fence post, Log gate. Water: Wet stone, Dry stone. Plants: blueberry, elderberry and wild-strawberry bushes, their three cuttings, four tree seeds and three wildflower shapes. Click an available tile to begin placing immediately; a dwarf fetches the packed item and installs it. Installed pieces retain **📤 Uninstall**. Crafting shows an unavailable dash until production exists. |
 
 Action menus open 8 px above their dock button and keep clear of the compact panel and
 the time and view controls (see "Sizes, states and menus" under "Floating Dock"). Place
@@ -2789,6 +2899,11 @@ Over a cell it refuses, the tool bar says "Can't store here" and why, as Fishing
 do (since 2026-11-16): "Too near the world's edge", "Storage can't stand in water",
 "Furniture stands here", "Nobody has found this place", "A field is here", "A fishing spot is
 here", "A dwarf can't stand here" (`StockpileDesignationController.cell_reason`).
+
+A click takes one tile, and zones never merge, so a player who has not found the drag makes a
+zone of one tile with each click (a first-time player made twenty). After such a click the tool
+bar says "That zone is one tile. Hold the button and drag a box to cover more ground."
+(`order_feedback`, since 2026-11-22, doc 319).
 
 ### The zone tool
 
@@ -2901,9 +3016,11 @@ Stonehearth's stockpile filter. Its band names the zone ("Storage Zone 2").
     `tmp/ui_review_20261023/stonehearth/15_supply_shelf*`): each type accepts only certain
     goods, and its filter lists only those; it may keep one chosen good, named in its title;
     and it shows its capacity ("Used 9 / 12").
-- **Contents:** the same grouped pictures, one per good and material, with their counts
+- **Contents:** the same grouped pictures, one per good and make, with their counts
   and a "!" on goods awaiting relocation; the name on hover. A click on a good opens its
-  category in the filter.
+  category in the filter. A good of a quality sits on its tier's tile. Goods are listed by
+  name; a good that carries quality is listed by the good, then its tier, lowest first, then
+  its wood, so its tiles read as a ladder (a tile shows its tier and not its wood).
 - **Keeping** (2026-10-29, doc 282; the owner picked it from three concepts: words, bars and
   chips): above the pictures on Contents, for a store that takes food
   (`StorageKeeping.gd`).
@@ -3006,6 +3123,130 @@ Live 2026-11-14 (doc 309). **Zones → Farming** lays out a field for Farmers to
     ground"); else "No Farmer yet: a dwarf becomes one by collecting a copper hoe, which a
     Blacksmith makes." or that Farmers need Farm allowed in Labor;
   - Remove field: its plants go with it, and the tilled soil stays.
+
+## First steps
+
+A new player is guided at first and then left alone (doc 319; the owner's ask of 2026-11-22, after
+an 11-year-old's first game: no idea what to do, and twenty one-tile storage zones). Three parts:
+`FirstSteps` (`scripts/systems/FirstSteps.gd`, a scene system beside the other controllers, not an
+autoload) reads the colony and decides; `FirstStepsCard` draws the list; `GuideRing` circles the
+button to press. Tips that arrive when needed and a How to play book are the plan's next steps and
+are not built.
+
+- **The steps are data,** `data/guide/first_steps.json` (its `_note` is the reference). A step is
+  done when any of its `done_when` conditions holds: a fact about the colony and the least value
+  it must reach. The facts are listed in `FirstStepRules.FACTS` (pure; the same rules run on
+  stand-ins in `FirstStepsTest`) and answered by `GuideFacts` from the live colony: the flag, a
+  tool being on, open tasks of a type, goods by id or by item tag, furniture standing or planned,
+  craft orders, and the biggest storage zone. A step is never done by pressing a button, so one
+  done early ticks itself and nothing can lock. To add, remove or reword a step, edit the JSON.
+- **The card** is a toast-frame slab on the left edge, a third of the way down, in the settlement
+  family, on its own layer (21: above the dock, under the windows, so a window opened to follow a
+  step covers it). Header: "First steps", the count ("3 of 8"), a fold key and ✕. The steps are
+  marks and lines, a done step moss-ticked and muted, the ones to come dim; the step to do now is
+  open: its line, its `how` in a few words, the pictures of the buttons to press (the dock's
+  button, then its menu's entry), and Show me where the step has a place. Folded, it keeps the
+  header and the step to do. Sizes go by screen height as the toasts do: large from 1300 px
+  (400 px wide), medium to 650 (330), small below (270). It shows nothing of its own: `FirstSteps`
+  hands it a view (`view()`: its words, its steps, whether it is folded or finished) and the
+  card answers with `show_me_requested`, `fold_requested` and `hide_requested`.
+- **The ring** is a hay outline with the dock's cut corners that breathes round the button to
+  press. `DockUI.guide_button(dock_id, entry_id)` says which: the entry's tile on the Orders and
+  Zones shelf, or its button in a menu (Craft's Rudimentary, Colony's flag), while that is on
+  screen, else the dock's own button. A step's `points` say what to ring, the first whose `when`
+  holds: the crafting steps ring Craft while nothing is made, nothing while a dwarf makes it,
+  Place once it is, and nothing while Place's tool is on or a dwarf sets it up (the card says
+  which). The ring is put away once its button is pressed, so the player clicks in the world.
+  Windows have no ring of their own.
+- **Show me** takes the camera to the nearest tree or loose stone to the flag
+  (`SurfaceFloraSpawner.get_trees`, `SurfaceDetailManager.nearest_for_tool`), or to the flag.
+- **A dwarf says each step done:** an event line (`first_step_<id>` in `event_log.json`,
+  `first_steps_done` for the last) with the step's picture, said by a dwarf of the colony, who
+  Locate follows in Events. The founding has its own toast, so planting the flag has no line.
+- **When it shows:** for `max_age_days` after the founding (4, about 48 minutes at normal
+  speed), until the eight are done, and while Settings → Interface → **First steps** is Show
+  (`VideoSettings`, default on). ✕ and finishing the last step set it to Hide, for every later
+  colony; the card's finish stays twelve seconds first. A colony older than that, or done when it
+  loaded, shows nothing, and nothing is said on loading what it had done.
+- **Progress** is kept in `user://first_steps.cfg` under the settlement's name, founding day and
+  world seed, never in the save (so no save ends), and a step done stays done after its evidence
+  is used up.
+- **The flag tool starts by itself** in a new world, three seconds after the maps are ready, with
+  the tool bar's "Click where your camp should stand". Not while a save loads and not without a
+  screen. Esc ends it, and it is not offered again.
+- **Not built:** names under the dock's icons while the card shows. The card's pictures of the
+  buttons and the ring do that work without moving the dock.
+
+## Tips
+
+A tip is a short word at the moment a player is stuck, shown once to each player (doc 319, step 2;
+the plan's step 1 is "First steps" above). `GuideTips` (`scripts/systems/GuideTips.gd`, a scene
+system beside `FirstSteps`) reads `data/guide/tips.json` (its `_note` is the reference), asks
+`GuideFacts` the colony's facts once a second, and shows a tip when its moment has lasted.
+- **The six:** `drag_zone` (two zones of one tile: "A storage zone is a box. Hold the button and drag
+  to make it bigger. Undo takes the last one back."), `loose_goods` (goods on the ground, no store),
+  `storage_full` (goods on the ground, every store full: a zone holds one good to a tile),
+  `idle_dwarves` (three idle for a minute), `dark_camp` (night, no campfire or hearth) and
+  `no_food` (a day old, no food of any kind).
+- **How a tip shows:** a toast in the hay band (`DockUI.show_tip`, `ToastStack.show_tip`: wrapped to
+  the toast's width, 12 s), with the picture of the first button its `points` name, and the ring
+  (`GuideRing.aim`) round that button for 20 s, the tip's Show me. The ring is put away once the
+  button is pressed. A tip with `ring` false (the one-tile zone: the Storage tool is already in
+  hand) has no ring. A tip is never in Events and never in the save.
+- **When:** every `when` fact holds and no `unless` fact does, without a break, for `hold_seconds`.
+  A condition is a fact with `min` (default 1) and `max` (then `min` defaults to 0, so `max` 0 asks
+  for none). One tip at a time: not before 60 s of the colony's life, and 120 s between two; an
+  `urgent` tip skips both. Tips are quiet while the First steps card shows, unless a tip says
+  `quiet_while_steps` is false. The times count the system's own ticks, not game time.
+- **Once for each player,** kept in `user://tips.cfg`, for every colony. Settings → Interface →
+  **Tips** (Show or Hide, default Show; `VideoSettings`) switches them off, and deleting the file
+  brings every tip back.
+- **To add a tip,** add it to the JSON. A condition on something the facts do not yet answer is a
+  new fact: one line in `GuideFacts` and its name in `FirstStepRules.FACTS` (the test checks the
+  data against that list).
+
+## How to play
+
+The game menu and the title screen open a How to play page (doc 319, step 3; the owner's ask of
+2026-11-22, after a first-time player had no idea what to do). It is the guide's third part, after
+the First steps card and the tips: pages to read again whenever the player wishes, with nothing to
+do on them.
+- **Reached** by How to play… on the game menu's page, beside Settings… in one row, and by
+  How to play… on the title screen, beside Settings… under Load game… The title opens it on its
+  own, as it does Load game… and Settings… (`GameMenu.open_page("how_to_play")`), and Back, ✕ or Esc
+  close it, back to the title. From the game menu, Back and Esc return to the menu page, as on
+  Settings ("The game menu", Esc's order).
+- **The page** (`scripts/ui/HowToPlayPanel.gd`, built, sized and focused by `GameMenu` as Settings
+  is) has a tab for each topic across the top, as Settings' sections are: eight topics are two rows
+  of four, and any number is laid out in as even rows as the page's width allows. Under the tabs
+  stands the open topic's intro, then in the inset its rows. A row is a picture on its family tile,
+  a title, a line or two and, for some, key lines: what each does on the left, its keycaps at the
+  right. The inset is as tall as the tallest topic, so switching tabs never resizes the window,
+  and it scrolls where the screen leaves less room, which short screens do. The topic last open is
+  open again on the next visit.
+- **The topics,** in the data's order: First day (the First steps card's eight steps once more,
+  with why each is worth doing, and how to hide the card and bring it back), Getting about (the
+  camera, clicking to see, pause and speed, the slice, the views, Events and Inventory), Orders,
+  Storage, Crafting (Craft, Rudimentary, the crude workbench, Place, Blacksmiths, the copper trades
+  and Rangers), Rooms, Food and Dwarves. Only what the game does today is written; Trade, animal
+  pasture, hunting and the Brewer are planned, so they are not described.
+- **The words, pictures and keys are data,** `data/ui/how_to_play.json` (its `_note` is the
+  reference), read through `UIRegistry.get_how_to_play()` as the key list is (`controls.json`).
+  - A row's picture is named one way: a dock button (`dock`), an entry of its menu (`entry`), a
+    button of `time_slice.json` (`time`: the clock, the slice, the views), a good or a piece of
+    furniture (`item`, `furniture`, through `Pictures.gd`), or a picture's path with its family
+    (`icon`).
+  - A key line is shaped like a key list entry: input actions, whose keys come from the input map
+    through `DockIconButton.key_text` as the Controls tab's do, and the mouse's words that tab
+    already has ("Right drag", "Wheel"). No key is typed.
+  - A claim in a row comes from a design doc or the data, and where there was doubt, less is said.
+- **Sizes** go by the screen's height as the menu's and Settings' do (large from 1300 px, small
+  below 650), text from the type scale: the page is 1056, 720 and 600 px wide and a row's picture
+  72, 56 and 44 px. The words are measured before they are laid out (`Font.get_multiline_string_size`),
+  so the page knows its height and its scrollbar room before layout, as Settings' rows do.
+- **To add or change a topic or a row** is an edit to the JSON. `HowToPlayTest` fails when a
+  picture does not resolve, a key is not an input action or one of the Controls tab's mouse words,
+  a title is too long for its tab or a line too long to read.
 
 ## Toasts and the event log
 
@@ -3152,7 +3393,10 @@ dimmed while the career is planned. The career map is the Professions window
 - **Fit (2026-10-31, doc 41 "Stats").** Each tile wears a tag at its top right corner with the
   dwarf's fit for that profession: moss from Good, hay at Average, rust below. The tile's
   hover names it ("Good fit for Runbrin"), and the appointment card shows the fit with the
-  two stats' pictures: "Average fit · Strength, then Toughness".
+  two stats' pictures: "Average fit · Strength, then Toughness". For a trade whose goods carry
+  quality the card says under it how well this dwarf makes them, or would ("Makes Standard
+  tools · Fine at level 3", "Would make Poor tools · Standard at level 2"; doc 318), and the
+  fit's hover says that fit and level together decide it.
 - **The appointment card.** Requirements; for a tool career, the starter tool with its
   available stock and maker (Worker · crude workbench), then the collection message and
   Cancel promotion, or why it waits, each in its own words (no spare tool: TOOL REQUIRED and
@@ -3175,7 +3419,11 @@ dimmed while the career is planned. The career map is the Professions window
 ### Equipment and promotion feedback — live (2026-10-09)
 
 The character sheet's **Equipment** tab shows the actual owned tool, picture, tier,
-materials and benefit. Carpenter's iron saw and Miner's iron pickaxe are clearly
+materials and benefit. Since 2026-11-22 (doc 318) the tool's name leads with its quality
+("Fine pine copper pick"), its picture sits on its tier's tile, and the line under its name
+works out what this tool gives from its make, after the tier of its metal ("Copper · 25% less
+digging time", "Copper · No work-speed bonus" for a Standard saw). The benefit under it says
+what the tool is for and states no number. A Worker's plain tools read "Basic". Carpenter's iron saw and Miner's iron pickaxe are clearly
 marked planned/not craftable, with their future maker and assignment flow. Colony
 Dwarves' Details card opens the sheet. Completed specialist
 promotions play a short chime through the existing Work audio controls, including
@@ -3186,7 +3434,11 @@ Request/cancel/demotion/load are silent (doc 102).
 profession's `equipment_preview` in professions.json; `DwarfEquipmentPanel` draws it.
 The tab is read-only: a planned upgrade stays text, never an item id or an equip action,
 until its goods and recipe exist. While a promotion is pending it shows the collection
-message.
+message. When a better-made tool of the dwarf's kind lies free it says so in the same place
+("A better tool is free: Fine pine copper pick. This dwarf fetches it between jobs."), and
+while the dwarf fetches it, "Fetching a better tool: Fine pine copper pick." (doc 41,
+"Swapping up"). On the career map a swap reads FETCHING A BETTER TOOL on the dwarf's own
+trade, and its button "Leave the better tool for now", which only puts the swap off.
 
 ### Historical extended labor proposal (not implemented)
 

@@ -146,7 +146,9 @@ func _said(line: Dictionary) -> String:
 	var words := _words_for(_code(topic))
 	if words.is_empty(): return ""
 	var thing := _thing(topic)
-	var fill := {"thing": Tastes.named(thing)} if not thing.is_empty() else {}
+	# A line may name what its thought names: {thing} for a found taste, {name} for who a chat was with.
+	var fill: Dictionary = (line.get("fields", {}) as Dictionary).duplicate()
+	if not thing.is_empty(): fill.thing = Tastes.named(thing)
 	return String(words[posmod(("%d:%d:%s" % [int(line.speaker), int(line.day), topic]).hash(), words.size())]).format(fill)
 
 

@@ -81,7 +81,7 @@ static func run(tree: SceneTree, saves: Node) -> String:
 	for mode in ["write","stage","installed"]:
 		for generation in [1,2]:
 			var good:=Store.new()
-			good.schema_version=2
+			good.schema_version=saves.SAVE_SCHEMA_VERSION
 			good.directory=directory; good.paths=paths; good.catalogs=catalogs.duplicate(true)
 			good.snapshot=canonical.duplicate(true); good.snapshot.clock.day=generation
 			var task:=WorkerThreadPool.add_task(good.run)
@@ -91,7 +91,7 @@ static func run(tree: SceneTree, saves: Node) -> String:
 		var primary:=FileAccess.get_file_as_bytes(paths.primary)
 		var backup:=FileAccess.get_file_as_bytes(paths.backup)
 		var fault:=FaultStore.new()
-		fault.schema_version=2
+		fault.schema_version=saves.SAVE_SCHEMA_VERSION
 		fault.directory=directory; fault.paths=paths; fault.catalogs=catalogs.duplicate(true)
 		fault.snapshot=canonical.duplicate(true); fault.snapshot.clock.day=3
 		fault.fail_write=mode=="write"
@@ -106,7 +106,7 @@ static func run(tree: SceneTree, saves: Node) -> String:
 	# deleting first gave up the filesystem's safe replace, so a power cut could leave both empty
 	# (the project review, 2026-11-09).
 	var replace:=FaultStore.new()
-	replace.schema_version=2
+	replace.schema_version=saves.SAVE_SCHEMA_VERSION
 	replace.directory=directory; replace.paths=paths; replace.catalogs=catalogs.duplicate(true)
 	replace.snapshot=canonical.duplicate(true); replace.snapshot.clock.day=4
 	var replace_task:=WorkerThreadPool.add_task(replace.run)

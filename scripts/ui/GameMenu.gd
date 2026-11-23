@@ -8,7 +8,7 @@ extends CanvasLayer
 ##   so the player's own pause and speed are never touched.
 ## - The menu page, titled with the settlement's name once it is founded: the colony's date,
 ##   when it was last saved, then Resume, Save game and Save as… side by side, Load game…, New
-##   game…, Settings…, Quit to main menu… and Exit game….
+##   game…, How to play… and Settings… side by side, Quit to main menu… and Exit game….
 ## - The Save as… page: a name for the save, chosen so typing replaces it, then the player's
 ##   named saves, each with Replace.
 ## - The Load page: the quick save and the autosave, each with its settlement's name, its date
@@ -16,12 +16,14 @@ extends CanvasLayer
 ##   scrolls. Every save has Load and Delete; Open folder shows the named saves' folder.
 ## - The Settings page (SettingsPanel): Audio, Video and Controls as tabs across the top.
 ##   AmbientAudio and VideoSettings keep the preferences; Controls is the key list.
+## - The How to play page (HowToPlayPanel): a tab for each topic across the top, and the open
+##   topic's rows, each a picture, a title and a line, from data/ui/how_to_play.json.
 ## - Load, Replace, Delete, New game, Quit to main menu and Exit ask first, in a question in
 ##   front of the menu; Load, New game, Quit and Exit say how long ago the colony was last
 ##   saved. Closing the game's window asks as Exit does.
 ## - Esc steps back: a question, then a page, then the menu itself.
-## - The title screen opens the Load and Settings pages on their own (open_page): Back, ✕ or
-##   Esc close them, and a slot loads without asking, as no colony runs yet.
+## - The title screen opens the Load, How to play and Settings pages on their own (open_page):
+##   Back, ✕ or Esc close them, and a slot loads without asking, as no colony runs yet.
 signal closed
 
 # Text sizes come from the type scale (doc 23, "Type").
@@ -40,6 +42,7 @@ const SIZES := {
 ## The room the frame's band and margins take, with a little screen around the frame.
 const FRAME_ROOM := 120.0
 const Settings = preload("res://scripts/ui/SettingsPanel.gd")
+const HowToPlay = preload("res://scripts/ui/HowToPlayPanel.gd")
 const SaveName = preload("res://scripts/components/SaveName.gd")
 const NOTES := {"quick": "Written by Save game.", "auto": "Written every five minutes while you play."}
 const MONTHS := ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
@@ -85,6 +88,7 @@ var _save_list: VBoxContainer
 var _save_back: Button
 var _save_hint: Label
 var _settings: Settings
+var _how_to_play: HowToPlay
 var _veil: ColorRect
 var _ask_frame: PanelContainer
 var _ask_title: Label
@@ -120,8 +124,8 @@ func open() -> void:
 	_show_page("menu")
 
 
-## The title screen's Load game… and Settings… (doc 23): the menu opens on that page alone,
-## and Back, ✕ or Esc close it again.
+## The title screen's Load game…, How to play… and Settings… (doc 23): the menu opens on that
+## page alone, and Back, ✕ or Esc close it again.
 func open_page(page: String) -> void:
 	if _open or saves.is_loading(): return
 	_open = true
@@ -236,19 +240,23 @@ func _build() -> void:
 	_menu.add_child(_saved)
 	_saved_label = _label(false, UITheme.CARD_TEXT)
 	_saved.add_child(_saved_label)
-	# Save game and Save as… share a row, so the menu still fits a 1280 × 720 screen.
+	# Save game and Save as… share a row, and so do How to play… and Settings…, so the menu still
+	# fits a 1280 × 720 screen.
 	var saving := HBoxContainer.new()
+	var reading := HBoxContainer.new()
 	for entry: Array in [["resume", "Resume"], ["save", "Save game"], ["save_as", "Save as…"], ["load", "Load game…"],
-			["new_game", "New game…"], ["settings", "Settings…"], ["quit_to_title", "Quit to main menu…"], ["exit", "Exit game…"]]:
+			["new_game", "New game…"], ["how_to_play", "How to play…"], ["settings", "Settings…"],
+			["quit_to_title", "Quit to main menu…"], ["exit", "Exit game…"]]:
 		var button := Button.new()
 		button.text = entry[1]
 		UITheme.apply_hearth_button(button, entry[0] == "resume")
 		button.pressed.connect(_choose.bind(String(entry[0])))
 		_buttons[entry[0]] = button
-		if entry[0] in ["save", "save_as"]:
+		var shared: HBoxContainer = saving if entry[0] in ["save", "save_as"] else (reading if entry[0] in ["how_to_play", "settings"] else null)
+		if shared != null:
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			saving.add_child(button)
-			if saving.get_parent() == null: _menu.add_child(saving)
+			shared.add_child(button)
+			if shared.get_parent() == null: _menu.add_child(shared)
 		else:
 			_menu.add_child(button)
 	_menu_hint = _label(false, UITheme.HEARTH_MUTED)
@@ -276,6 +284,9 @@ func _build() -> void:
 	_settings = Settings.new()
 	_settings.back_requested.connect(_back)
 	pages.add_child(_settings)
+	_how_to_play = HowToPlay.new()
+	_how_to_play.back_requested.connect(_back)
+	pages.add_child(_how_to_play)
 	# The question stands in front of the menu, with a veil over it.
 	_veil = _dim(0.45)
 	_veil.visible = false
@@ -432,12 +443,15 @@ func _show_page(page: String) -> void:
 	_load.visible = page == "load"
 	_save_as.visible = page == "save_as"
 	_settings.visible = page == "settings"
-	_title.text = {"menu": _menu_title(), "load": "Load a colony", "save_as": "Save as…", "settings": "Settings"}[page]
+	_how_to_play.visible = page == "how_to_play"
+	_title.text = {"menu": _menu_title(), "load": "Load a colony", "save_as": "Save as…", "settings": "Settings",
+		"how_to_play": "How to play"}[page]
 	if page == "load":
 		_load_intro.text = "Choose a save to play." if not _title_page.is_empty() else "Choose a save. Your colony goes back to that moment."
 		_show_slots()
 	if page == "save_as": _show_save_as()
 	if page == "settings": _settings.show_section(_settings.section)
+	if page == "how_to_play": _how_to_play.show_topic(_how_to_play.topic)
 	_refresh()
 	_frame.reset_size()
 	_page_focus().grab_focus.call_deferred()
@@ -672,6 +686,7 @@ func _choose(id: String) -> void:
 		"save_as": _show_page("save_as")
 		"load": _show_page("load")
 		"new_game": _ask("new_game")
+		"how_to_play": _show_page("how_to_play")
 		"settings": _show_page("settings")
 		"quit_to_title": _ask("quit_to_title")
 		"exit": _ask("exit")
@@ -909,6 +924,7 @@ func _apply_size() -> void:
 	_menu.custom_minimum_size.x = float(s.menu)
 	_menu.add_theme_constant_override("separation", s.gap)
 	_buttons.save.get_parent().add_theme_constant_override("separation", s.gap)
+	_buttons.settings.get_parent().add_theme_constant_override("separation", s.gap)
 	_date.add_theme_font_size_override("font_size", s.date)
 	_time.add_theme_font_size_override("font_size", s.body)
 	_saved_label.add_theme_font_size_override("font_size", s.note)
@@ -936,15 +952,17 @@ func _apply_size() -> void:
 	_ask_body.custom_minimum_size.x = float(s.ask) - 36.0
 	_ask_body.add_theme_font_size_override("font_size", s.type.heading)
 	_settings.apply_size(key, height - FRAME_ROOM)
+	_how_to_play.apply_size(key, height - FRAME_ROOM)
 	if _open and _page == "load": _show_slots()
 	if _open and _page == "save_as": _fit_list(_save_as, _save_scroll, _save_list)
 
 
 ## Where keyboard focus goes on each page: Resume, Back on Load, the name on Save as…, the
-## open section's first control in Settings.
+## open section's first control in Settings, the open topic's tab on How to play.
 func _page_focus() -> Control:
 	match _page:
 		"load": return _back_button
 		"save_as": return _name_field
 		"settings": return _settings.first_focus()
+		"how_to_play": return _how_to_play.first_focus()
 	return _buttons.resume

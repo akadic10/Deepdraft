@@ -57,6 +57,7 @@ var noise_domain: FastNoiseLite
 var lake_columns: Dictionary = {}
 var tarn_columns: Dictionary = {}
 var water_bank_columns: Dictionary = {}
+var pass_columns: Dictionary = {}
 
 # Shelf bands from the layout profile's shelf_tops (apply_shelf_bands):
 # rank 0 lowland, ranks 1-3 foothill shelves, ranks 4-9 mountain shelves.
@@ -105,6 +106,7 @@ func bind_layers() -> void:
 	lake_columns = generator.lake_columns
 	tarn_columns = generator.tarn_columns
 	water_bank_columns = generator.water_bank_columns
+	pass_columns = generator.pass_columns
 
 
 ## Autoloads are resolved at run time so this script also compiles inside
@@ -276,6 +278,8 @@ func generate_block_id(x: int, y: int, z: int, apply_resource_detail: bool = tru
 
 	if _is_foothill_shelf_height(surf_y) and y >= foothill_shelf_min_y and y <= foothill_shelf_max_y:
 		var foothill_shelf_block := _foothill_shelf_block_id(y)
+		# A cliff pass keeps the shelf's grass on its treads and leaning walls, where a ledge is bare earth.
+		if y == surf_y and pass_columns.has(index): foothill_shelf_block = id_grass
 		return _apply_resource_veins(x, y, z, surf_y, foothill_shelf_block) if apply_resource_detail else foothill_shelf_block
 
 	if _is_mountain_shelf_height(surf_y) and y >= LOWLAND_SHELF_MIN_Y and y < mountain_min:

@@ -23,6 +23,13 @@ var elapsed_usec := 0
 var accumulator_usec := 0
 var elapsed: float:
 	get: return float(elapsed_usec)/1000000.0
+## The same clock as the eye should see it. `elapsed` moves a whole tick at a time, ten
+## times a second; this adds the part of the tick that has passed, so what is drawn on
+## the water moves every frame. Presentation only: nothing simulated reads it.
+var smooth_elapsed: float:
+	get:
+		var open_usec := roundi(float(_config.simulation.tick_seconds)*1000000.0) if _tick_open else 0
+		return float(elapsed_usec+accumulator_usec-open_usec)/1000000.0
 var revision := 0
 var last_step_usec := 0
 ## Cells the last advance() or step() ran; telemetry only, never saved.

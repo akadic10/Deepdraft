@@ -85,12 +85,12 @@ func _run() -> void:
 	quit(0 if failures.is_empty() else 1)
 
 
-## Its filter lists the seventeen foods dwarves eat (the seven vegetables since doc 309), and
-## narrowing it names the one it keeps.
+## Its filter lists the twenty-one foods dwarves eat (the seven vegetables since doc 309, the three
+## woodland foods and dried mushrooms since doc 316), and narrowing it names the one it keeps.
 func _kinds(shelf) -> void:
 	var allowed: Array = shelf.allowed_keys()
-	_expect(allowed.size() == 17 and APPLE in allowed and JUNIPER in allowed and TROUT in allowed and DRIED in allowed
-		and "base:item:turnip" in allowed, "its filter lists the seventeen foods: %s" % [allowed])
+	_expect(allowed.size() == 21 and APPLE in allowed and JUNIPER in allowed and TROUT in allowed and DRIED in allowed
+		and "base:item:turnip" in allowed and "base:item:penny_bun" in allowed, "its filter lists the twenty-one foods: %s" % [allowed])
 	for key: String in [HOPS, GRAPE, HELMET, PIG_TAIL, STONE, PINE]:
 		_expect(not key in allowed and not shelf.accepts_key(key), "it refuses %s" % key)
 	for key: String in allowed:

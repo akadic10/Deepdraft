@@ -1,0 +1,338 @@
+{
+ "sources": [
+  {
+   "kind": "a dwarf talking in a chat: a man saying \"blah\" over and over, as if describing something",
+   "author": "unfa",
+   "id": "165539",
+   "title": "15 seconds of \"blah blah blah\"",
+   "description": "The uploader's description: \"It's a short recording I made for an animation my friend was working on. It's a male voice sayin multiple \"blah\" as he were describing something with emphazis. Recorded (as a 48khz/16bit PCM), denoised, normalized and converted to FLAC using Audacity. Used mics were front stereo XYs from Zoom H2 connected via USB.\". Upstream processing the uploader states: denoised and normalized in Audacity.",
+   "page": "https://freesound.org/people/unfa/sounds/165539/",
+   "download": "https://cdn.freesound.org/previews/165/165539_1038806-hq.mp3",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "license_on_page": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)",
+   "uploaded": "September 20th, 2012",
+   "retrieved": "2026-11-21",
+   "original": "Flac (.flac), 48 kHz, 16 bit, Stereo; downloading it needs a Freesound login",
+   "download_sha256": "2c8bc9eb7ede404e51fe5bb2f65f7c7ee4b25bbd3d407b705fcaee0d2ee64593",
+   "rate": 48000,
+   "channels": 2,
+   "seconds": 16.165041666666667,
+   "preview": "Public HQ MP3 preview, not the original lossless upload.",
+   "master": "blah_blah.wav",
+   "master_sha256": "3cc1c3d5596add4e0d979e67b2fdacd514de2fd978e381aff42946b1bf8ceab0",
+   "master_rate": 24000,
+   "master_channels": 1,
+   "master_encoding": "PCM_16",
+   "master_linear_gain": 0.8286544301624097,
+   "source_channel_correlation": 0.9842336625589699,
+   "selected_channel": "left microphone (the stronger of two that differ)",
+   "master_conversion": "Complete HQ MP3 preview decoded in floating point; channel: left microphone (the stronger of two that differ). 48000 to 24000 Hz with a normalized 256-tap rational-phase Kaiser-windowed sinc, radius 128, beta 8.6, cutoff 10800 Hz, reflect-padded. Full-master peak normalized to 0.8 before PCM16 encoding. Original speed and pitch retained.",
+   "decoder": "soundfile 0.14.0 / libsndfile 1.2.2"
+  },
+  {
+   "kind": "a hello in passing: a man saying \"hey\"",
+   "author": "Sadiquecat",
+   "id": "818146",
+   "title": "Sadiquecat MKE600 - Greetings - Hey",
+   "description": "The uploader's description: \"Check out the pack : https://freesound.org/people/Sadiquecat/packs/44017/ Subject : A mid 20s dude saying generic lines in a MKE-600 microphone. Date YMD : 2025 July 29 Location : Indoors France. Inside a \"DIY sound booth\" which is just a blanket fort with blankets and micstands. Hardware : Tascam FR-AV2 in 32bit 192khz. Sennheiser MKE600 P48, no HPF. A pop filter. Speaking roughly 3cm to the tip of the microphone. Weather : Processing : Trimmed and normalised in Audacity. Notes : Tips : Impulse response of the booth https://freesound.org/people/Sadiquecat/sounds/817801/ Other voice acting packs : https://freesound.org/people/Sadiquecat/packs/43317/ https://freesound.org/people/Sadiquecat/packs/43999/ https://freesound.org/people/Sadiquecat/packs/41496/ Attribution is greatly appreciated but not required. Recommendation : X sound by Sadiquecat on Freesound.org in CC0 licence. Hope you enjoy :) PS: Id love to hear how you use this sound, feel free to link your creations or share how/why you listen to this :)\". Upstream processing the uploader states: trimmed and normalised in Audacity.",
+   "page": "https://freesound.org/people/Sadiquecat/sounds/818146/",
+   "download": "https://cdn.freesound.org/previews/818/818146_5287430-hq.mp3",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "license_on_page": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)",
+   "uploaded": "August 1st, 2025",
+   "retrieved": "2026-11-21",
+   "original": "Wave (.wav), 192 kHz, 24 bit, Mono; downloading it needs a Freesound login",
+   "download_sha256": "85b2771cbbe52d95b068ab124385ac202fe88584fb2b2155389870a94f2d48a9",
+   "rate": 48000,
+   "channels": 1,
+   "seconds": 0.43952083333333336,
+   "preview": "Public HQ MP3 preview, not the original lossless upload.",
+   "master": "hey.wav",
+   "master_sha256": "9731aed1362c35285b6a0c7908f1d4c6f54cc6fb6ac04daf713c12db99b66cbc",
+   "master_rate": 24000,
+   "master_channels": 1,
+   "master_encoding": "PCM_16",
+   "master_linear_gain": 1.3562258773990035,
+   "source_channel_correlation": null,
+   "selected_channel": "original mono",
+   "master_conversion": "Complete HQ MP3 preview decoded in floating point; channel: original mono. 48000 to 24000 Hz with a normalized 256-tap rational-phase Kaiser-windowed sinc, radius 128, beta 8.6, cutoff 10800 Hz, reflect-padded. Full-master peak normalized to 0.8 before PCM16 encoding. Original speed and pitch retained.",
+   "decoder": "soundfile 0.14.0 / libsndfile 1.2.2"
+  },
+  {
+   "kind": "a hello in passing: a man saying \"hello\"",
+   "author": "Sadiquecat",
+   "id": "818145",
+   "title": "Sadiquecat MKE600 - Greetings - Hello",
+   "description": "The uploader's description: \"Check out the pack : https://freesound.org/people/Sadiquecat/packs/44017/ Subject : A mid 20s dude saying generic lines in a MKE-600 microphone. Date YMD : 2025 July 29 Location : Indoors France. Inside a \"DIY sound booth\" which is just a blanket fort with blankets and micstands. Hardware : Tascam FR-AV2 in 32bit 192khz. Sennheiser MKE600 P48, no HPF. A pop filter. Speaking roughly 3cm to the tip of the microphone. Weather : Processing : Trimmed and normalised in Audacity. Notes : Tips : Impulse response of the booth https://freesound.org/people/Sadiquecat/sounds/817801/ Other voice acting packs : https://freesound.org/people/Sadiquecat/packs/43317/ https://freesound.org/people/Sadiquecat/packs/43999/ https://freesound.org/people/Sadiquecat/packs/41496/ Attribution is greatly appreciated but not required. Recommendation : X sound by Sadiquecat on Freesound.org in CC0 licence. Hope you enjoy :) PS: Id love to hear how you use this sound, feel free to link your creations or share how/why you listen to this :)\". Upstream processing the uploader states: trimmed and normalised in Audacity.",
+   "page": "https://freesound.org/people/Sadiquecat/sounds/818145/",
+   "download": "https://cdn.freesound.org/previews/818/818145_5287430-hq.mp3",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "license_on_page": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)",
+   "uploaded": "August 1st, 2025",
+   "retrieved": "2026-11-21",
+   "original": "Wave (.wav), 192 kHz, 24 bit, Mono; downloading it needs a Freesound login",
+   "download_sha256": "060180d4025afad990ad0e1f8edffcb742d5bb8e9ab54eee1a309b51011d2a84",
+   "rate": 48000,
+   "channels": 1,
+   "seconds": 0.6323333333333333,
+   "preview": "Public HQ MP3 preview, not the original lossless upload.",
+   "master": "hello.wav",
+   "master_sha256": "27a925c2700668dbb7f81c0866fbabbdc94d2711270426351583374886907cb3",
+   "master_rate": 24000,
+   "master_channels": 1,
+   "master_encoding": "PCM_16",
+   "master_linear_gain": 2.25706639846308,
+   "source_channel_correlation": null,
+   "selected_channel": "original mono",
+   "master_conversion": "Complete HQ MP3 preview decoded in floating point; channel: original mono. 48000 to 24000 Hz with a normalized 256-tap rational-phase Kaiser-windowed sinc, radius 128, beta 8.6, cutoff 10800 Hz, reflect-padded. Full-master peak normalized to 0.8 before PCM16 encoding. Original speed and pitch retained.",
+   "decoder": "soundfile 0.14.0 / libsndfile 1.2.2"
+  },
+  {
+   "kind": "a hello in passing: a man saying \"yo\"",
+   "author": "Sadiquecat",
+   "id": "818149",
+   "title": "Sadiquecat MKE600 - Greetings - Yo",
+   "description": "The uploader's description: \"Check out the pack : https://freesound.org/people/Sadiquecat/packs/44017/ Subject : A mid 20s dude saying generic lines in a MKE-600 microphone. Date YMD : 2025 July 29 Location : Indoors France. Inside a \"DIY sound booth\" which is just a blanket fort with blankets and micstands. Hardware : Tascam FR-AV2 in 32bit 192khz. Sennheiser MKE600 P48, no HPF. A pop filter. Speaking roughly 3cm to the tip of the microphone. Weather : Processing : Trimmed and normalised in Audacity. Notes : Tips : Impulse response of the booth https://freesound.org/people/Sadiquecat/sounds/817801/ Other voice acting packs : https://freesound.org/people/Sadiquecat/packs/43317/ https://freesound.org/people/Sadiquecat/packs/43999/ https://freesound.org/people/Sadiquecat/packs/41496/ Attribution is greatly appreciated but not required. Recommendation : X sound by Sadiquecat on Freesound.org in CC0 licence. Hope you enjoy :) PS: Id love to hear how you use this sound, feel free to link your creations or share how/why you listen to this :)\". Upstream processing the uploader states: trimmed and normalised in Audacity.",
+   "page": "https://freesound.org/people/Sadiquecat/sounds/818149/",
+   "download": "https://cdn.freesound.org/previews/818/818149_5287430-hq.mp3",
+   "license": "CC0-1.0",
+   "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+   "license_on_page": "Creative Commons 0 (http://creativecommons.org/publicdomain/zero/1.0/)",
+   "uploaded": "August 1st, 2025",
+   "retrieved": "2026-11-21",
+   "original": "Wave (.wav), 192 kHz, 24 bit, Mono; downloading it needs a Freesound login",
+   "download_sha256": "44597d3cd674bfc3d762657aa3c139e2b9be6d35adf0d77aeb56eae346a6ee7f",
+   "rate": 48000,
+   "channels": 1,
+   "seconds": 0.3960416666666667,
+   "preview": "Public HQ MP3 preview, not the original lossless upload.",
+   "master": "yo.wav",
+   "master_sha256": "417309ac3a7483167cee24553cd54e14a3e5c742e181e0246a6c75ec058e9724",
+   "master_rate": 24000,
+   "master_channels": 1,
+   "master_encoding": "PCM_16",
+   "master_linear_gain": 1.5124507477544957,
+   "source_channel_correlation": null,
+   "selected_channel": "original mono",
+   "master_conversion": "Complete HQ MP3 preview decoded in floating point; channel: original mono. 48000 to 24000 Hz with a normalized 256-tap rational-phase Kaiser-windowed sinc, radius 128, beta 8.6, cutoff 10800 Hz, reflect-padded. Full-master peak normalized to 0.8 before PCM16 encoding. Original speed and pitch retained.",
+   "decoder": "soundfile 0.14.0 / libsndfile 1.2.2"
+  }
+ ],
+ "clips": {
+  "chatter_01": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    0.18,
+    0.85
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_01.wav"
+  },
+  "chatter_02": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    0.865,
+    1.372
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_02.wav"
+  },
+  "chatter_03": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    1.375,
+    1.88
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_03.wav"
+  },
+  "chatter_04": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    1.88,
+    2.29
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_04.wav"
+  },
+  "chatter_05": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    3.2,
+    3.91
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_05.wav"
+  },
+  "chatter_06": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    4.31,
+    5.41
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_06.wav"
+  },
+  "chatter_07": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    6.17,
+    7.06
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_07.wav"
+  },
+  "chatter_08": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    7.615,
+    8.42
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_08.wav"
+  },
+  "chatter_09": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    9.735,
+    10.66
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_09.wav"
+  },
+  "chatter_10": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    10.825,
+    11.54
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_10.wav"
+  },
+  "chatter_11": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    12.78,
+    13.69
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_11.wav"
+  },
+  "chatter_12": {
+   "master": "blah_blah.wav",
+   "region_seconds": [
+    14.565,
+    15.49
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.035,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/chatter_12.wav"
+  },
+  "hello_01": {
+   "master": "hey.wav",
+   "region_seconds": [
+    0.0,
+    0.4
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.05,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/hello_01.wav"
+  },
+  "hello_02": {
+   "master": "hello.wav",
+   "region_seconds": [
+    0.085,
+    0.53
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.05,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/hello_02.wav"
+  },
+  "hello_03": {
+   "master": "yo.wav",
+   "region_seconds": [
+    0.0,
+    0.385
+   ],
+   "high_pass_hz": 80,
+   "low_pass_hz": 9000,
+   "fade_in_seconds": 0.01,
+   "fade_out_seconds": 0.05,
+   "loud_db": -22.0,
+   "peak_ceiling": 0.6,
+   "output": "assets/audio/dwarves/voice/hello_03.wav"
+  }
+ },
+ "production_script": "tools/generate_voice_audio.py",
+ "processing": "Fifteen clips for the dwarves' voices (doc 41, \"Company\"). Twelve runs of one to five \"blah\"s from one take of a man saying \"blah\" over and over as if describing something, for a dwarf talking in a chat: real speech with no words in it. Each run is cut in the short silences before its first and after its last syllable, so every clip starts and ends as it was spoken. Three greetings by another man, \"hey\", \"hello\" and \"yo\", each one whole take, for two dwarves who pass. The clips are cropped, DC removed, gently high-passed at 80 Hz and low-passed at 9 kHz (zero phase), edge-faded, and set so that the A-weighted level of each clip's loudest eighth of a second is the same, subject to a peak ceiling. No synthesis, time stretching, added reverberation or denoising here; the \"blah\" take was denoised and normalized by its uploader, and the greetings were trimmed and normalised by theirs. The files keep the recordings' speed and pitch. The game changes pitch and speed together at playback, a little for each dwarf (pitch_low to pitch_high in data/audio/work_feedback.json), so that voices differ: a pitch for each dwarf was the plan's recommendation, which the owner took on 2026-11-21 (doc 315)."
+}

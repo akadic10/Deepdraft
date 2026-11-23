@@ -15,6 +15,9 @@ extends Node3D
 const TOOL_ID := "storage_zone"
 const ZONE_WINDOW_ID := "storage_zone_info"
 const ZoneTool = preload("res://scripts/components/ZoneTool.gd")
+const Wording = preload("res://scripts/components/Wording.gd")
+## What a zone's order says of its size ("1 cell", "9 cells").
+const CREATED := {"one": "Stockpile created · {count} cell", "other": "Stockpile created · {count} cells"}
 const COLOR_VALID := Color(0.25, 0.65, 0.90, 0.30)     # fill, blue-cyan (mining zones own yellow)
 const COLOR_VALID_EDGE := Color(0.35, 0.80, 1.00, 0.85)
 const COLOR_ZONE := Color(0.25, 0.65, 0.90, 0.22)      # confirmed zone fill
@@ -27,6 +30,8 @@ var _lost_floors := {}   # zone cells whose floor block was removed this frame
 ## no longer leaves the 📦 button lit until the next dock interaction.
 signal tool_active_changed(active: bool)
 signal order_created(receipt: Dictionary)
+## What a click did that the player may not have meant: the tool bar says it (doc 23).
+signal order_feedback(message: String)
 
 var _dock_ui: Node = null
 var _tool: ZoneTool                  # the drag, its preview and the zones on the ground
@@ -154,7 +159,9 @@ func cell_reason(cell: Vector3i) -> String:
 func _confirm_zone(cells: Array[Vector3i]) -> void:
 	var zone := _create_zone(cells)
 	order_created.emit({"zone_id": zone.zone_id, "source": zone,
-		"message": "Stockpile created · %d cells" % cells.size()})
+		"message": Wording.fill(CREATED, {"count": cells.size()})})
+	# A click takes one tile, which new players mean as a place to start (doc 319).
+	if cells.size() == 1: order_feedback.emit("That zone is one tile. Hold the button and drag a box to cover more ground.")
 
 
 ## What the tool bar shows (doc 23, "The tool bar"): while a zone is dragged, its cells and its

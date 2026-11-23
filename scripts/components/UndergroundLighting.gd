@@ -436,11 +436,15 @@ func _upload() -> void:
 		_table_dirty = false
 
 
-func make_material(source: BaseMaterial3D, glossy: bool = false) -> ShaderMaterial:
+## `shader` swaps in a shader of the caller's own built on the same lighting include
+## (water); the material is lit, kept and updated like any other.
+func make_material(source: BaseMaterial3D, glossy: bool = false, shader: Shader = null) -> ShaderMaterial:
 	var id := "%d:%s" % [source.get_instance_id(), glossy]
 	if _material_cache.has(id): return _material_cache[id]
 	var material := ShaderMaterial.new()
-	material.shader = CLOSED_SHADER if source.cull_mode==BaseMaterial3D.CULL_BACK else SHADER
+	var closed := source.cull_mode==BaseMaterial3D.CULL_BACK
+	material.shader = shader if shader != null else (CLOSED_SHADER if closed else SHADER)
+	material.set_meta("underground_closed",closed)
 	material.set_shader_parameter("tint",source.albedo_color)
 	material.set_shader_parameter("vertex_color",source.vertex_color_use_as_albedo)
 	material.set_shader_parameter("surface_roughness", source.roughness if glossy else 1.0)
@@ -465,7 +469,7 @@ func _apply_hearthblock_look(material: ShaderMaterial) -> void:
 	var fill: Dictionary = look.get("underground_fill", {})
 	material.set_shader_parameter("readability_floor", clampf(float(fill.get("readability_floor", readability)), 0, 0.2))
 	material.set_shader_parameter("readability_tint", _look_color(fill.get("tint", []), Color.WHITE))
-	material.set_shader_parameter("view_fill", float(look.get("view_fill", 0.0)) if material.shader == CLOSED_SHADER else 0.0)
+	material.set_shader_parameter("view_fill", float(look.get("view_fill", 0.0)) if material.get_meta("underground_closed",false) else 0.0)
 	material.set_shader_parameter("slice_cap_tint", _look_color(look.get("slice_cap_tint", []), Color.WHITE))
 
 

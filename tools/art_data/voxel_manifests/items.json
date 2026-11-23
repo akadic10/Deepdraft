@@ -3363,6 +3363,390 @@
       "parts": [
         {
           "name": "main",
+          "cells": 408,
+          "visual_triangles": 790,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 268
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.4375,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 112100,
+      "sha256": "eba4939003e4175e0fd27b9d77b45ec24c135ed31338aa58cf5e9f408fb8519f",
+      "path": "assets/models/items/crates/morel_low.glb",
+      "authoring": {
+        "item": "morel_low",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 534,
+          "visual_triangles": 906,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 306
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.5,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 128120,
+      "sha256": "69fd3c931f14ae775a6afdd1232dfde58ec0fd8c2e9c7a9f3d4b1bf2a55b7eb3",
+      "path": "assets/models/items/crates/morel_half.glb",
+      "authoring": {
+        "item": "morel_half",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 690,
+          "visual_triangles": 1074,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 382
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.75,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 153264,
+      "sha256": "88a8f8451987f31fd7e2c975930884258f7baafc780a86084500d3c7a775b172",
+      "path": "assets/models/items/crates/morel_full.glb",
+      "authoring": {
+        "item": "morel_full",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 452,
+          "visual_triangles": 838,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 314
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.4375,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 121524,
+      "sha256": "2896ac061ebdc1e88fc1473fe7208b30635a669c08b787bdf61b82695fd14150",
+      "path": "assets/models/items/crates/penny_bun_low.glb",
+      "authoring": {
+        "item": "penny_bun_low",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 560,
+          "visual_triangles": 904,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 356
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.5625,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 132516,
+      "sha256": "f15ba4de7c1f511f8bdcfda152dfe9f6397e1f668f958b993280ec2ed801b741",
+      "path": "assets/models/items/crates/penny_bun_half.glb",
+      "authoring": {
+        "item": "penny_bun_half",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 692,
+          "visual_triangles": 928,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 356
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.8125,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 135112,
+      "sha256": "7b08cb1445721b60f64bb026a9f4c503ddaf4fd6d45e7a9648b63403815e6fce",
+      "path": "assets/models/items/crates/penny_bun_full.glb",
+      "authoring": {
+        "item": "penny_bun_full",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 416,
+          "visual_triangles": 856,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 386
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.4375,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 130096,
+      "sha256": "0dc213738392c72a5a30f986bcc60229c6ad6f06eb37ed845ca850b68e06b3e9",
+      "path": "assets/models/items/crates/wild_garlic_low.glb",
+      "authoring": {
+        "item": "wild_garlic_low",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 546,
+          "visual_triangles": 1008,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 474
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.625,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 154608,
+      "sha256": "32d18398540482f43dd742bf26b755430b9c57dd317698cb1ca9be50c7976ef7",
+      "path": "assets/models/items/crates/wild_garlic_half.glb",
+      "authoring": {
+        "item": "wild_garlic_half",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 676,
+          "visual_triangles": 1126,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 564
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.875,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 175636,
+      "sha256": "cfe2ce252f03569d00fd78a4efa487ea6031e13e10f6536f355127e9a6fe041d",
+      "path": "assets/models/items/crates/wild_garlic_full.glb",
+      "authoring": {
+        "item": "wild_garlic_full",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 394,
+          "visual_triangles": 810,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 314
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.4375,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 118504,
+      "sha256": "7452edb6717651b14da0633883c4a21053c4ea65f70f0668ee08938836f47e94",
+      "path": "assets/models/items/crates/dried_mushrooms_low.glb",
+      "authoring": {
+        "item": "dried_mushrooms_low",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 500,
+          "visual_triangles": 888,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 352
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.5,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 130420,
+      "sha256": "a05e9fef5ba468a25e2bdec5fc1e38834a6dbf5e3e48217a6dfe612fa5ea0254",
+      "path": "assets/models/items/crates/dried_mushrooms_half.glb",
+      "authoring": {
+        "item": "dried_mushrooms_half",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 632,
+          "visual_triangles": 1060,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 434
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.3125
+          ],
+          "max": [
+            0.375,
+            0.75,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 156548,
+      "sha256": "27ebcd73fc1b1f3be409a0357405c87cbe3aa87db9000c93027a569ccbb11920",
+      "path": "assets/models/items/crates/dried_mushrooms_full.glb",
+      "authoring": {
+        "item": "dried_mushrooms_full",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
           "cells": 456,
           "visual_triangles": 758,
           "occlusion": true,

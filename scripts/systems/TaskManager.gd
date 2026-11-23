@@ -147,6 +147,15 @@ func get_task(task_id: int) -> Task:
 	return _tasks.get(task_id)
 
 
+## How many tasks of a type still have work left: waiting, taken, under way or blocked, not
+## finished, failed or cancelled. The first steps read it to know an order was given (doc 319).
+func open_count(type: int) -> int:
+	var count := 0
+	for task: Task in _tasks.values():
+		if task.type == type and task.status < Task.Status.COMPLETED: count += 1
+	return count
+
+
 ## Storage hauling is a soft claim: player placement may take precedence.
 ## Only live HAUL pulls qualify, never crafting, fetching or another plan.
 ## Called on catalog/placement wakes, not by the scheduling loop.

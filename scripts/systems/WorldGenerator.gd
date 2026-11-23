@@ -6,6 +6,8 @@ const Caves = preload("res://scripts/components/CaveLayout.gd")
 const JsonData = preload("res://scripts/registries/JsonData.gd")
 const BlockFill = preload("res://scripts/components/WorldBlockFill.gd")
 const Metrics = preload("res://scripts/components/WorldGenerationMetrics.gd")
+const Passes = preload("res://scripts/components/PassLayout.gd")
+const SpringCave = preload("res://scripts/components/SpringCaveLayout.gd")
 
 var _cave_profile: Dictionary = {}
 var _cave_layout: Dictionary = {"systems": [], "columns": {}, "soil": {}}:
@@ -29,7 +31,8 @@ var spring_cave: Dictionary = {}
 ##   1. Build resource, surface and moisture noise
 ##   2. Generate validated seeded macro geography and expand all column maps
 ##   3. Roughen cliff faces / shores and validate finished terrain
-##   4. Build caves, tile ranges and generation metrics
+##   4. Carve the river, then cut the cliff passes
+##   5. Build caves, tile ranges and generation metrics
 
 # -- World dimensions ----------------------------------------------------------
 # WorldData owns the size (1 block = 0.5 m: a 512 m x 512 m x 64 m world).
@@ -175,10 +178,45 @@ func _build_river() -> void:
 	print("WorldGenerator: spring %s; river %d columns, %d falls." % [river_layout.spring, river_layout.columns.size(), river_layout.falls.size()])
 
 
+## Cliff passes (doc 43): clefts that let the shelves be walked between.
+var pass_layout: Dictionary = {}    # PassLayout's result; empty until the passes are cut
+var pass_columns: Dictionary = {}   # column index -> true: a cleft's floor, leaning walls, levelled mouth and landing
+var pass_profile: Dictionary = {}
+
+func load_pass_profile() -> Dictionary:
+	return JsonData.read_dict("res://data/world_gen/passes.json")
+
+## Cut after the river and before the caves, so cave shells and ore cover read a cleft as natural ground.
+func _build_passes() -> void:
+	var reserved := Rect2i() if river_layout.is_empty() else SpringCave.reach(river_layout, water_profile.spring_cave)
+	pass_layout = Passes.new().cut(world_seed, _macro_layout, heightmap, waterline_map, water_bank_columns, pass_profile, _mountain_max, reserved)
+	pass_columns.clear()
+	for index: int in pass_layout.columns:
+		pass_columns[index] = true
+		domain_map[index] = _domain_for_macro_shelf_height(heightmap[index])
+		domain_n_map[index] = _domain_value_for_height(heightmap[index])
+	print("WorldGenerator: %d cliff passes from %d places; %d walking areas, %d left apart." % [
+		pass_layout.passes.size(), pass_layout.places, pass_layout.areas, pass_layout.apart])
+
+
+## Whether a column is part of a cliff pass: nothing grows there (doc 43).
+func is_pass_column(wx: int, wz: int) -> bool:
+	return pass_columns.has(wx * WORLD_SIZE_Z + wz)
+
+
+## The cliff pass nearest to `from` whose `base` is not in `skip`, or {} when there is none.
+func nearest_pass(from: Vector3, skip: Dictionary = {}) -> Dictionary:
+	var nearest: Dictionary = {}
+	for cleft: Dictionary in pass_layout.get("passes", []):
+		if skip.has(cleft.base): continue
+		if nearest.is_empty() or Vector3(cleft.foot).distance_squared_to(from) < Vector3(nearest.foot).distance_squared_to(from): nearest = cleft
+	return nearest
+
+
 func _build_cave_maps() -> void:
 	spring_cave = {}
 	if not river_layout.is_empty():
-		spring_cave = preload("res://scripts/components/SpringCaveLayout.gd").build(world_seed,river_layout,heightmap,water_profile.spring_cave)
+		spring_cave = SpringCave.build(world_seed,river_layout,heightmap,water_profile.spring_cave)
 		# Form a continuous natural rock ledge where a rough cliff or a nearby
 		# river bend had cut away its support. These are generated solid blocks,
 		# not invisible navigation supports. Preserve the three-cell stream.
@@ -306,6 +344,7 @@ func generate(new_seed: int = 0) -> void:
 	_cache_block_ids()
 	_layout_profile = load_macro_layout_profile()
 	water_profile = load_water_profile()
+	pass_profile = load_pass_profile()
 	river_layout = {}
 	var profile_errors := LayoutValidator.profile_errors(_layout_profile)
 	if not profile_errors.is_empty():
@@ -349,6 +388,8 @@ func _reset_generation_state() -> void:
 	_generation_metrics.clear()
 	_cave_layout = {"systems": [], "columns": {}, "soil": {}}
 	spring_cave = {}
+	pass_layout = {}
+	pass_columns.clear()
 	_domain_counts.clear()
 	lake_columns.clear()
 	tarn_columns.clear()
@@ -554,6 +595,7 @@ func _generate_threaded() -> void:
 		call_deferred("_deferred_emit_world_complete")
 		return
 	_run_timed_map_phase("river", Callable(self, "_build_river"))
+	_run_timed_map_phase("passes", Callable(self, "_build_passes"))
 	_recount_domain_counts()
 	_run_timed_map_phase("caves", Callable(self, "_build_cave_maps"))
 	_maps_ready_msec = Time.get_ticks_msec()

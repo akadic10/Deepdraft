@@ -133,13 +133,13 @@ func _wall_around(cell: Vector3i, id: int) -> void:
 func _tick() -> void:
 	zone.update_leases()
 	tasks._run_scheduler()
-	var was_topup: bool=worker._work_execution._handling_fruit_topup
+	var was_topup: bool=worker._work_execution._handling_gather
 	var was_lifted: bool=worker._work_execution._handling_lifted
 	worker._process(.05)
 	if was_topup and not was_lifted and worker._work_execution._handling_lifted: topups+=1
 	_expect(_total()==expected_units,"goods conserved through every pickup/contact/delivery frame")
 	_expect(worker._carried_entries.size()<=1,"fruit load stays one physical basket")
-	if "--capture" in OS.get_cmdline_user_args() and expected_units==22 and worker._work_execution._handling_fruit_topup:
+	if "--capture" in OS.get_cmdline_user_args() and expected_units==22 and worker._work_execution._handling_gather:
 		var label := "after_contact" if worker._work_execution._handling_lifted else "before_contact"
 		if not captured.has(label):
 			captured[label]=true
@@ -166,7 +166,7 @@ func _delivered(count: int) -> bool:
 
 func _topup_contact(after: bool) -> bool:
 	for i in 1800:
-		if worker._work_execution._handling_fruit_topup and bool(worker._work_execution._handling_lifted)==after: return true
+		if worker._work_execution._handling_gather and bool(worker._work_execution._handling_lifted)==after: return true
 		await _tick()
 	return false
 

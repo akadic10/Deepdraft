@@ -13,6 +13,9 @@ a separate seasonal queue; spawning, harvesting, growth and transplanting stay
 immediate, so a new or just-picked plant can show the new season before its
 neighbours. The night schedule and queue rules are in doc 13 (`WorldClock`).
 
+**Woodland food (2026-11-21, doc 316):** morels, penny buns and wild garlic come up near old
+trees by the season and the rain, are picked once and are gone. See "Woodland food".
+
 **Fields (2026-11-14, doc 309):** a Farmer with a copper hoe grows seven vegetables on fields,
 farming zones laid out with Zones → Farming. See "Fields".
 
@@ -156,6 +159,80 @@ get picked by the farmer." Live since 2026-11-14 (doc 309).
   keep rots, as Events says (see Spoilage), and the player sizes the field. There is no Keep.
 - **An orchard** is a field whose plan rests in every season: nothing is hoed, and its Farmers
   only pick what stands in it.
+
+## Woodland food
+
+**Kinds of food (2026-11-22):** every food here is of one kind for the dwarves' diet: the
+fruits are fruit, the field crops and wild garlic are vegetables, the fish and dried fish are
+fish, and morels, penny buns and dried mushrooms are mushrooms (`food.kind` in `items.json`).
+A new food needs its kind. What the kinds do is in doc 41, "A balanced diet".
+
+Live 2026-11-21 (doc 316). From the owner: "I want some more wild food variety the dwarves can
+use, I am thinking of mushrooms in the fall. Spring also has no wild foragables for Dwarves".
+Three wild crops come up near old trees and go again. They are the one food that can't be
+moved, planted or sown: more old trees near home mean more of it.
+
+| Plant | Season | Comes up | Near | Stands | A picking gives | Keeps at 20°C |
+|---|---|---|---|---|---|---|
+| Morels | Spring | The season's first day, and the day after any day of rain or storm | Old oaks and pines | 3 days | 4 morels | 3 days |
+| Penny buns | Autumn | The same | Old oaks and pines | 3 days | 4 penny buns | 3 days |
+| Wild garlic | Spring | The season's first day | Old oaks | Until spring ends | 8 wild garlic | 4 days |
+
+- **Where.** Each time a crop comes up, about a third of the old (mature or ancient) trees of
+  its kinds carry it (`share`), chosen afresh, so it stands elsewhere each time. A plant takes
+  one tile within five of its tree's trunk (`reach`): level ground of grass, dirt or soil
+  with open air over it and nothing standing on it, never tilled soil and never a tile that
+  holds another plant or a stone. A tree with no such tile in six tries carries none that day.
+  The owner's rule (2026-11-21): "mushrooms should spawn elsewhere near trees that season",
+  with no moss or other mark between times.
+- **No chance.** Which trees and which tiles is a hash of the world seed, the day and the tree,
+  tried against the world as it stands that day (`WoodlandCrops.come_up`). What came up is
+  saved, so a load never chooses again.
+- **Trees the colony grows count** from the year after the year they were sown
+  (`planted_wait_years`), once mature: "players can plant trees that might host mushrooms the
+  following year" (owner). Felling a tree takes nothing that already stands; it is one tree
+  fewer for the next time.
+- **A day of rain or storm** is any day whose weather was wet at some hour (`wet` in the
+  weather's `temperature`, as a field's damp soil reads it). Winter has none. Autumn has rain
+  or a storm on 22% of its days and spring on 24%, so a season brings five or six comings-up.
+- **One picking, and it is gone.** Orders → Harvest plants and the plant's own window mark it;
+  any dwarf picks it by hand in 3 seconds, the goods land where it stood, and the plant is
+  gone. A famished dwarf may pick one as it picks a ripe bush, and a Farmer picks those inside
+  a field without an order. It is never cleared, moved or uprooted; a block built on its tile,
+  or the ground dug from under it, takes it without goods.
+- **Gone by itself** after its days (`stand_days`), or when its season ends. Wild garlic stands
+  the whole spring. A dwarf on its way to a plant that goes is released (Hard Rule 12).
+- **Events** says when a crop comes up, and Locate goes to the plant nearest the dwarves:
+  "Penny buns are up after the rain.", "Morels are up in the woods." (a season's first day),
+  "Wild garlic is up near the oaks."
+- **Its window** shows "Up · day 2 of 3" or "Up until spring ends", and what the picking gives.
+- **As food** each is one portion like any other. Morels and penny buns are mushrooms, with a
+  serving of their own; wild garlic is a leaf.
+- **Dried for winter** (step 2, doc 44, "Mushroom rack"): a Ranger sets four morels or four
+  penny buns on a mushroom rack, its own second workbench, for a day and takes down four dried
+  mushrooms, which keep 30 days. A coming-up near a low site is about 28 mushrooms that keep
+  three days, so a colony that wants them all dried sets up several racks. Wild garlic is
+  not dried.
+- **How much.** In the owner's Torvik world (one seed) 500 penny bun plants came up on
+  autumn's first day, and 481 morels and 337 wild garlic on spring's. Four of the penny buns
+  and two of the morels stood within 64 blocks of the colony, which is on high ground among
+  pines with no oak near, so no wild garlic. Before woodland food, picking everything within
+  64 blocks of a site once gave 21 portions in spring and 47 in autumn on low ground, and 3
+  and 36 above Y43, where no bush grows.
+- **What it costs** (the same save, the owner's camera, 3840 × 2160): 4.13 ms a frame in
+  summer, 4.35 ms in spring with all 818 plants standing and 4.12 ms with them taken away. A
+  coming-up takes about 20 ms, once, at midnight.
+- **No collision** (Hard Rule 5). The garlic carpet reaches three or four cells past its tile.
+- **Saves:** `surface_details.woodland` keeps the standing plants (id, kind, tile, the day each
+  came up) and whether the day has been wet. An order on one saves with the other plants'.
+- **For agents:**
+  - the plants are `data/flora/woodland_plants.json`, loaded by `SurfaceDetailRegistry` as kind
+    `woodland`; `SurfaceDetailManager` owns their records, visuals, orders and picking, and
+    `scripts/components/WoodlandCrops.gd` when and where they come up and go;
+  - a record made by the day is erased when it goes (`forget`), never kept as a removed one;
+  - the world's wild trees are read once while the world loads (75 ms in Torvik), from the
+    generator and not from the trees drawn so far, so the camera never decides what comes up;
+  - `WoodlandFoodTest` covers the hosts, the tiles, the days, picking both ways and a save.
 
 ## Fields
 
@@ -365,7 +442,8 @@ spoil += speed / (24 × keeps_days) each game hour
 - **Keeping time** is item data: `food.keeps_days` in `items.json`, the days a food
   lasts at 20°C under a roof. Wild strawberry 2, elderberry 2, blueberry 4, apple 15,
   juniper berry 40; each fresh fish 2 and dried fish 30 (doc 289); radish 5, kale 6, cabbage 8,
-  carrot 12, turnip 15, pumpkin 30 and onion 40 (doc 309). The rest is
+  carrot 12, turnip 15, pumpkin 30 and onion 40 (doc 309); morel 3, penny bun 3, wild
+  garlic 4 and dried mushrooms 30 (doc 316). The rest is
   `food.spoilage` in `task_config.json`.
 - **Rotting.** At 1 the units nobody has claimed are gone. Units claimed for a meal or a haul,
   and food in hand, stay until used; food put down rots at the next hour if due (Hard Rule

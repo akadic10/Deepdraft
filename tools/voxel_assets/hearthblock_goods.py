@@ -399,7 +399,88 @@ def kale(v, c, level):
     if level == 2: lay(v, bunch(), (0, y + 3, -3), 'z', 1)
 
 
-VEGETABLES = dict(radish=radishes, carrot=carrots, turnip=turnips, cabbage=cabbages, onion=onions, pumpkin=pumpkins, kale=kale)
+# ── Woodland food (doc 316): what is picked near old trees ───────────────────────
+# Laid as the vegetables are, to be told from above by pattern as well as colour: mushrooms lie
+# on their sides, so a pale stem shows beside every cap.
+def penny_buns(v, c, level):
+    """Fat penny buns lying two abreast, head to tail: a pale stem, the cap's pale underside, its
+    brown dome two cells thick and a lit crown. A half crate carries a button on them, a full one
+    a third mushroom across the top."""
+    y = [2, 4, 6][level]
+    bed(v, y, c['dark'])
+    cep = {}
+    for a in (0, 1):
+        for b in (1, 2): cep[a, 0, b] = c['stem_shade']; cep[a, 1, b] = c['stem']
+    for b in range(4):
+        for u in range(3 if b in (0, 3) else 4):                   # the cap stands on its edge, its corners off
+            if u < 3: cep[2, u, b] = c['pore']
+            cep[3, u, b] = cep[4, u, b] = c['light']
+    for b in (1, 2):
+        for u in (1, 2): cep[5, u, b] = c['cap_light']             # the dome's crown
+    lay(v, cep, (-4, y, -3), 'z', 1); lay(v, cep, (0, y, 2), 'z', -1)
+    if level >= 1: lay(v, ball(c['light'], c['pore'], c['cap_light']), (0, y + 2, -1))
+    if level == 2: lay(v, cep, (-3, y + 3, -2), 'x', 1)
+
+
+def morels(v, c, level):
+    """Morels lying in two rows, head to tail: a thin pale stem and a long honey cap that ends in a
+    point, pitted dark all over. A half crate carries one more across them, a full one two."""
+    y = [2, 4, 6][level]
+    bed(v, y, c['dark'])
+    morel = {(a, u, 1): c['stem_shade' if u == 0 else 'stem'] for a in (0, 1) for u in (0, 1)}
+    for a in (2, 3, 4, 5):
+        for b in (0, 1, 2):
+            morel[a, 0, b] = c['light']
+            morel[a, 1, b] = c['dark'] if (a + b) % 2 == 0 else c['light']   # its pits
+    morel[6, 0, 1] = c['light']; morel[6, 1, 1] = c['ridge']       # the point
+    morel[3, 1, 1] = c['ridge']
+    lay(v, morel, (-4, y, -3), 'x', 1); lay(v, morel, (3, y, 0), 'x', -1)
+    if level >= 1: lay(v, morel, (-1, y + 2, -3), 'z', 1)
+    if level == 2: lay(v, morel, (2, y + 2, 2), 'z', -1); lay(v, morel, (-3, y + 4, -1), 'x', 1)
+
+
+def wild_garlic(v, c, level):
+    """Bunches of wild garlic, pale stalks together at one end and broad leaves lying in stripes,
+    a white flower head on each."""
+    y = [2, 4, 6][level]
+    bed(v, y, c['dark'])
+    bunch = {}
+    for a in range(2, 8):
+        for b in ((-1, 0) if a == 7 else (-2, -1, 0, 1)): bunch[a, 0, b] = c['light'] if b in (-2, 0) else c['leaf_light']
+    for a in (0, 1):
+        for b in (-1, 0): bunch[a, 0, b] = c['bulb']               # the stalks, pulled together
+    for a, b in ((3, -1), (4, 1), (6, -2)): bunch[a, 1, b] = c['leaf_light']   # a blade or two stands up
+    for a, b in ((5, 0), (4, 0), (6, 0), (5, -1), (5, 1)): bunch[a, 1, b] = c['flower']   # a head of white stars
+    lay(v, bunch, (-4, y, 0)); lay(v, bunch, (3, y + 2, 0), 'x', -1)   # two bunches, head to foot
+    if level >= 1: lay(v, bunch, (-4, y + 4, 0))
+    if level == 2: lay(v, bunch, (0, y + 6, -3), 'z', 1)
+
+
+def dried_mushrooms(v, c, level):
+    """Dried mushrooms off the mushroom rack (doc 316, step 2), both kinds in one heap: shrunken
+    penny buns, a tan stem and a dark cap, and small morels, pitted. Smaller and darker than the
+    fresh ones, and more of them to a crate."""
+    y = [2, 4, 6][level]
+    bed(v, y, c['dark'])
+    bun = {(0, 0, 1): c['stem'], (1, 0, 1): c['stem']}
+    for b in (0, 1, 2):
+        bun[2, 0, b] = c['cap_dark']; bun[3, 0, b] = c['light']
+        if b == 1: bun[2, 1, b] = c['cap_dark']; bun[3, 1, b] = c['light']   # the cap's crown
+    morel = {(0, 0, 0): c['stem']}
+    for a in (1, 2, 3):
+        for b in (0, 1):
+            morel[a, 0, b] = c['morel']
+            morel[a, 1, b] = c['morel_pit'] if (a + b) % 2 else c['morel']
+    lay(v, bun, (-4, y, -3), 'x', 1); lay(v, morel, (3, y, -3), 'x', -1)
+    lay(v, morel, (-4, y, 1), 'x', 1); lay(v, bun, (3, y, 0), 'x', -1)
+    if level >= 1: lay(v, bun, (-1, y + 2, -2), 'z', 1)
+    if level == 2:
+        lay(v, morel, (-4, y + 2, -2), 'z', 1); lay(v, morel, (2, y + 2, 1), 'z', -1)
+        lay(v, bun, (-2, y + 4, -1), 'x', 1)
+
+
+VEGETABLES = dict(radish=radishes, carrot=carrots, turnip=turnips, cabbage=cabbages, onion=onions, pumpkin=pumpkins, kale=kale,
+                  penny_bun=penny_buns, morel=morels, wild_garlic=wild_garlic, dried_mushrooms=dried_mushrooms)
 
 
 # ── Log torches: the one piece of furniture kept 24 to a crate ───────────────────

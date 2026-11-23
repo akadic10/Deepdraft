@@ -1,7 +1,8 @@
 extends VBoxContainer
 
 ## The character sheet's Equipment tab (doc 261): the tool the dwarf has, on the people
-## tile, with its tier, materials and benefit, then the upgrade path. Read-only: planned
+## tile or its quality's (doc 318), with its tier, what its make does to its work, its
+## materials and benefit, then the upgrade path. Read-only: planned
 ## upgrades are deliberately not item IDs or active equip actions until those physical
 ## goods and recipes exist.
 const HAY := UITheme.HAY
@@ -12,6 +13,7 @@ var _tool_name: Label
 var _tool_details: Label
 var _benefit: Label
 var _icon: TextureRect
+var _frame: PanelContainer
 var _upgrade_name: Label
 var _upgrade_status: Label
 var _upgrade_description: Label
@@ -37,7 +39,8 @@ func _ready() -> void:
 	_icon.custom_minimum_size = Vector2(64, 64)
 	_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	row.add_child(UITheme.framed_picture(_icon))
+	_frame = UITheme.framed_picture(_icon)
+	row.add_child(_frame)
 	var identity := VBoxContainer.new()
 	identity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	identity.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -64,7 +67,12 @@ func show_equipment(details: Dictionary) -> void:
 	if details == _shown: return
 	_shown = details.duplicate(true)
 	_tool_name.text = String(details.get("name", "Basic work tools"))
-	_tool_details.text = "%s\n%s" % [details.get("tier", "Standard"), details.get("materials", "")]
+	var effect := String(details.get("effect", ""))
+	_tool_details.text = "%s\n%s" % [String(details.get("tier", "Basic")) + (" · " + effect if not effect.is_empty() else ""), details.get("materials", "")]
+	# The tool's tile takes its quality's colour, as its tile does in every window (doc 318).
+	var tile: Color = ItemQuality.tile(String(details.get("quality", "")))
+	if tile.a > 0.0: _frame.add_theme_stylebox_override("panel", UITheme.icon_tile_style(tile))
+	else: _frame.remove_theme_stylebox_override("panel")
 	_benefit.text = String(details.get("benefit", ""))
 	var path := String(details.get("icon", ""))
 	_icon.texture = load(path) if not path.is_empty() and ResourceLoader.exists(path) else null

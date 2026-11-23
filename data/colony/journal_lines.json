@@ -31,6 +31,17 @@
       "Beat myself twice. It still counts.",
       "Played both sides. Both sides cheated."
     ],
+    "hello": [
+      "Half the hall waved at me today. I waved back at most of it.",
+      "Got a nod and a hello on the stairs. Small things.",
+      "Somebody wished me good morning. It was nearly evening."
+    ],
+    "chat": [
+      "A good natter with {name}. Nothing was decided.",
+      "Stopped for a word with {name} and stayed for a hundred.",
+      "{name} talked and I nodded. We both enjoyed it.",
+      "Put the world to rights with {name}. It is still crooked."
+    ],
     "hungry": [
       "My stomach growls louder than the picks.",
       "I keep thinking about berries. Any berries."
@@ -38,6 +49,19 @@
     "famished": [
       "I would eat the bark off a log.",
       "Hollow as a worked-out seam."
+    ],
+    "same_food": [
+      "The same supper again. My jaw knows the way by itself.",
+      "Three days of one dish. I would trade my pick for something else on the plate.",
+      "I dream of a meal I have not already eaten nine times."
+    ],
+    "well_fed": [
+      "A bit of this, a bit of that. My belly has stopped complaining.",
+      "Something different at every meal. A dwarf could get used to this."
+    ],
+    "rich_table": [
+      "A table with everything on it. I had to loosen my belt.",
+      "We eat like kings under this mountain."
     ],
     "injured": [
       "Bruised from beard to boots.",

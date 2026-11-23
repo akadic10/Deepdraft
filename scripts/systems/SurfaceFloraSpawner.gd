@@ -639,7 +639,7 @@ func _footprint_for(pl: Dictionary, stage_name: String) -> int:
 	return int(fp.get(stage_name, 1))
 
 
-## True if the footprint columns are solid ground, dry, and flat enough.
+## True if the footprint columns are solid ground, dry, flat enough and outside every cliff pass.
 func _footprint_ok(pl: Dictionary, wx: int, wz: int, footprint: int, ground_y: int) -> bool:
 	var max_slope := int(pl.get("max_surface_slope", 1))
 	var min_y := int(pl.get("min_surface_y", 0))
@@ -649,7 +649,7 @@ func _footprint_ok(pl: Dictionary, wx: int, wz: int, footprint: int, ground_y: i
 			var sx := wx + ddx
 			var sz := wz + ddz
 			var sy := WorldGenerator.get_surface_y(sx, sz)
-			if sy < min_y:
+			if sy < min_y or WorldGenerator.is_pass_column(sx, sz):
 				return false
 			if absi(sy - ground_y) > max_slope:
 				return false

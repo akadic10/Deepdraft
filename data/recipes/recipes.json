@@ -247,6 +247,27 @@
       "material_group": "wood"
     },
     {
+      "id": "base:recipe:mushroom_rack",
+      "display_name": "Mushroom rack",
+      "output_plural": "mushroom racks",
+      "description": "A thick forked trunk with four pointed stubs: the Ranger's second workbench. Mushrooms set on the points dry into food that keeps a season. Rangers make it at the crude workbench; it is then installed through Place.",
+      "flavour": "What the rain gave, the wind keeps.",
+      "purpose": "Rangers dry morels or penny buns on it, four of a kind at a time, into dried mushrooms that keep about thirty days.",
+      "category": "Workshops",
+      "ingredient_tag": "timber",
+      "default_ingredients": [
+        "base:item:pine_log"
+      ],
+      "ingredient_count": 2,
+      "work_seconds": 12,
+      "workshop": "base:furniture:crude_workbench",
+      "output": "base:item:mushroom_rack",
+      "output_count": 1,
+      "furniture": "base:furniture:mushroom_rack",
+      "section": "ranger",
+      "material_group": "wood"
+    },
+    {
       "id": "base:recipe:carpenter_bench",
       "display_name": "Carpenter's bench",
       "output_plural": "carpenter's benches",
@@ -736,6 +757,35 @@
       "catch_log": "dried"
     },
     {
+      "id": "base:recipe:dried_mushrooms",
+      "display_name": "Dried mushrooms",
+      "output_plural": "dried mushrooms",
+      "description": "Morels or penny buns set on the mushroom rack's points until the air has dried them: a day on the rack, then a Ranger takes them down. Dried mushrooms keep about thirty days, longer kept cool, where fresh ones keep three.",
+      "flavour": "Light as bark, and welcome as bread in midwinter.",
+      "purpose": "Keeps the woods' mushrooms for winter. Four mushrooms of one kind dry on the rack together for a day.",
+      "category": "Food",
+      "ingredient_tag": "mushroom",
+      "ingredient_words": {
+        "noun": "mushroom",
+        "units": "mushrooms",
+        "same": "A batch is four mushrooms of one kind.",
+        "pick": "Click a mushroom to allow it.",
+        "carrying": "Carrying mushrooms to the rack"
+      },
+      "default_ingredients": [
+        "base:item:morel",
+        "base:item:penny_bun"
+      ],
+      "ingredient_count": 4,
+      "work_seconds": 12,
+      "workshop": "base:furniture:mushroom_rack",
+      "batch_hours": 24,
+      "collect_seconds": 4,
+      "output": "base:item:dried_mushrooms",
+      "output_count": 4,
+      "section": "ranger"
+    },
+    {
       "id": "base:recipe:basic_smelter",
       "display_name": "Basic smelter",
       "output_plural": "basic smelters",
@@ -858,8 +908,8 @@
       "output_plural": "copper picks",
       "description": "A copper bar hammered into a pick's head and bound to a log haft. Blacksmiths hammer it on the anvil stone.",
       "flavour": "Stone breaks stone. Copper breaks it faster.",
-      "purpose": "Required to promote a Miner. The dwarf collects and equips this pick, and digs with it in a fifth less time than a Worker with a stone pick.",
-      "purpose_short": "Promotes a Miner. Digs 20% faster.",
+      "purpose": "Required to promote a Miner. The dwarf collects and equips this pick, and digs with it in less time than a Worker with a stone pick: a fifth less for a pick of Standard make, and more or less by how well it was made.",
+      "purpose_short": "Promotes a Miner. Digs 15 to 35% faster, by its quality.",
       "category": "Tools",
       "ingredient_tag": "copper_bar",
       "ingredient_words": {
@@ -904,7 +954,7 @@
       "output_plural": "copper saws",
       "description": "A copper bar hammered thin, its edge filed into teeth, and set in a long log handle bound with cord: a saw that cuts as it is drawn back. Blacksmiths hammer it on the anvil stone.",
       "flavour": "Push, and it buckles. Pull, and it sings.",
-      "purpose": "Required to promote a Carpenter. The dwarf collects and equips this saw.",
+      "purpose": "Required to promote a Carpenter. The dwarf collects and equips this saw. A well-made saw shortens their crafting, and a poor one lengthens it.",
       "purpose_short": "Promotes a Carpenter.",
       "category": "Tools",
       "ingredient_tag": "copper_bar",
@@ -950,7 +1000,7 @@
       "output_plural": "copper chisels",
       "description": "A copper bar hammered to a square edge, with a hammerstone maul on a log haft to drive it. Blacksmiths hammer it on the anvil stone.",
       "flavour": "The stone decides where it breaks, unless you ask it firmly.",
-      "purpose": "Required to promote a Stonemason. The dwarf collects and equips this chisel.",
+      "purpose": "Required to promote a Stonemason. The dwarf collects and equips this chisel. A well-made chisel shortens their crafting, and a poor one lengthens it.",
       "purpose_short": "Promotes a Stonemason.",
       "category": "Tools",
       "ingredient_tag": "copper_bar",
@@ -996,7 +1046,7 @@
       "output_plural": "copper hoes",
       "description": "A copper bar hammered into a broad blade and bound to a log haft for the colony's first fields. Blacksmiths hammer it on the anvil stone.",
       "flavour": "Even a soft blade wakes the soil.",
-      "purpose": "Required to promote a Farmer. The dwarf collects and equips this hoe.",
+      "purpose": "Required to promote a Farmer. The dwarf collects and equips this hoe. A well-made hoe shortens their field work, and a poor one lengthens it.",
       "purpose_short": "Promotes a Farmer.",
       "category": "Tools",
       "ingredient_tag": "copper_bar",
@@ -1112,12 +1162,12 @@
       "id": "ranger",
       "display_name": "Ranger",
       "planned": false,
-      "description": "Food from the wild, and the Ranger's own workbench: the drying rack now, more with hunting.",
+      "description": "Food from the wild, and the Ranger's own workbenches: a rack for fish and one for mushrooms now, more with hunting.",
       "later": [
         "WITH HUNTING",
         "Hunting supplies, animal goods and more workbenches, such as a rack for drying hides into leather, join this page when hunting comes."
       ],
-      "hint": "Rangers make these: their drying rack at the crude workbench, then dried fish on it. Promote a Ranger with a Ranger's kit."
+      "hint": "Rangers make these: their two racks at the crude workbench, then dried fish and dried mushrooms on them. Promote a Ranger with a Ranger's kit."
     },
     {
       "id": "miner",

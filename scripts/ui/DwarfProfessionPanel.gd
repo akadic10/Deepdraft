@@ -41,6 +41,7 @@ var _status: Label
 var _fit_row: HBoxContainer
 var _fit_icons: Array[TextureRect] = []
 var _fit_text: Label
+var _quality_text: Label   # what the dwarf's work is or would be worth in the chosen trade (doc 318)
 var _experience: Label
 var _progress: ProgressBar
 var _promote: Button
@@ -148,7 +149,7 @@ func _ready() -> void:
 	_fit_row = HBoxContainer.new()
 	_fit_row.add_theme_constant_override("separation", 4)
 	_fit_row.mouse_filter = Control.MOUSE_FILTER_PASS
-	_fit_row.tooltip_text = "The main stat counts twice, the second once. Stats change how well the work goes, never who may take it."
+	_fit_row.tooltip_text = "The main stat counts twice, the second once. Stats change how well the work goes, never who may take it. In a trade whose goods carry quality, fit and level together decide how well they are made."
 	column.add_child(_fit_row)
 	for i in range(2):
 		var icon := TextureRect.new()
@@ -161,6 +162,7 @@ func _ready() -> void:
 	_fit_text = _label(_fit_row, "", MEDIUM.body, UITheme.CATALOG_INK)
 	_fit_text.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_fit_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quality_text = _label(column, "", MEDIUM.body, UITheme.CATALOG_INK)
 	column.add_child(HSeparator.new())
 	_label(column, "REQUIREMENTS", MEDIUM.small, UITheme.CATALOG_MUTED)
 	_requirements = _label(column, "", MEDIUM.body, UITheme.CATALOG_INK)
@@ -353,7 +355,8 @@ func refresh() -> void:
 	_description.text = entry.summary
 	_appointment.text = title if _compact else "%s\n%s" % [_agent.dwarf_name, title]
 	_status.text = "CURRENT PROFESSION" if current else "AVAILABLE" if enabled else "PLANNED PROFESSION"
-	if selected_pending: _status.text = "COLLECTING TOOL"
+	var swapping: bool = pending and _agent.get_equipment().swapping()   # a better tool of the trade it has (doc 318)
+	if selected_pending: _status.text = "FETCHING A BETTER TOOL" if swapping else "COLLECTING TOOL"
 	# Each kind of wait in its own words: a dwarf on a ladder read "TOOL REQUIRED" with a tool to hand.
 	elif not wait.is_empty(): _status.text = {"sleeping": "RESTING", "ladder": "ON A LADDER"}.get(wait, "TOOL REQUIRED")
 	_requirements.text = entry.availability
@@ -367,6 +370,9 @@ func refresh() -> void:
 			_fit_icons[i].texture = load(String(stat.get("icon", "")))
 			names.append(String(stat.get("display_name", "")))
 		_fit_text.text = "%s fit · %s, then %s" % [DwarfAssets.stat_word(fit), names[0], names[1]]
+	# In a trade whose goods carry quality, fit and level say how well the dwarf makes them (doc 318).
+	_quality_text.text = ItemQuality.work_line(_selected, _agent.stats, _agent.profession_experience, current)
+	_quality_text.visible = not _quality_text.text.is_empty()
 	var starter_tool := String(entry.get("starter_tool", ""))
 	var crafting := get_tree().get_first_node_in_group("crafting_manager")
 	var stock: Dictionary = Inventory.snapshot(crafting.items, crafting.furniture) if crafting != null and is_instance_valid(crafting.items) else {}
@@ -407,7 +413,7 @@ func refresh() -> void:
 		if not enabled: _rewards.text = "FUTURE CAREER\nThis role can be explored here, but cannot be assigned yet."
 	_promote.disabled = (current and not pending) or not enabled or not blocked.is_empty() or not _agent in director.get_roster()
 	_promote.text = "Current profession" if current else "Not yet available" if not enabled else "Return to Worker" if _selected == PREFIX + "worker" else ("Resume %s · Lv %d" % [title, level] if count > 0 else "Promote to " + title)
-	if selected_pending or (current and pending): _promote.text = "Cancel promotion"
+	if selected_pending or (current and pending): _promote.text = "Leave the better tool for now" if swapping else "Cancel promotion"
 	elif not wait.is_empty(): _promote.text = {"sleeping": "Dwarf is sleeping", "ladder": "Waiting for solid ground"}.get(wait, "Waiting for tool")
 	_feedback.text = _agent.get_equipment().message
 	_feedback.visible = not _feedback.text.is_empty()

@@ -22,6 +22,9 @@ var _seat_check_revision := -1
 var _focus_fire_id := -1
 var _relax_hands: Array[Vector3] = []
 var _relax_elapsed := 0.0
+## The chat this dwarf is part of (DwarfSocial.Chat; doc 41, "Company"): it walks over
+## ("to_chat"), talks on its feet ("chatting") or talks from its seat ("sitting"). cancel() leaves it.
+var chat: RefCounted
 
 func _init(owner: DwarfAgent) -> void:
 	agent = owner
@@ -29,7 +32,7 @@ func _init(owner: DwarfAgent) -> void:
 	_rng.seed = hash([WorldGenerator.world_seed, agent.dwarf_id, "leisure"])
 
 func owns_walk() -> bool:
-	return state in ["strolling","to_seat","leaving_room","stepping_up"]
+	return state in ["strolling","to_seat","leaving_room","stepping_up","to_chat"]
 
 func active() -> bool:
 	return home.x >= 0
@@ -37,6 +40,9 @@ func active() -> bool:
 func cancel() -> void:
 	var walking := owns_walk()
 	state = "waiting" # Clear before stop_walking emits its synchronous callback.
+	var talk := chat
+	chat = null
+	if talk != null: talk.leave(agent)
 	_release_seat()
 	home = Vector3i(-1,-1,-1)
 	goal = home
@@ -88,7 +94,15 @@ func tick(delta: float) -> bool:
 	if state in ["to_seat","sitting","standing_up"] and not _seat_valid():
 		cancel()
 		return true
-	if TaskManager.planning_held(agent.dwarf_id) and Privacy.allowed(agent.current_cell(),agent.dwarf_id): return true
+	# A chat on its feet talks on while a job is planned for one of the two.
+	if state == "chatting":
+		elapsed += delta
+		if chat == null: _pause()
+		else: _talk_standing(delta)
+		return true
+	if TaskManager.planning_held(agent.dwarf_id) and Privacy.allowed(agent.current_cell(),agent.dwarf_id):
+		if chat != null and state == "sitting": _talk_seated()
+		return true
 	if home.x < 0:
 		home = agent.current_cell()
 		timer = _range("start_delay_min_seconds","start_delay_max_seconds")
@@ -120,7 +134,10 @@ func tick(delta: float) -> bool:
 		var step := delta / maxf(.05,float(config.get("seat_transition_seconds",.5)))
 		_sitting_blend = move_toward(_sitting_blend,0.0 if state=="standing_up" else 1.0,step)
 		_relax_elapsed += delta
-		_pose()
+		if chat != null and state == "sitting":
+			_talk_seated()
+			timer = maxf(timer,1.0)   # the two sit until the talk ends
+		else: _pose()
 		timer -= delta
 		if state=="sitting" and timer <= 0: state = "standing_up"
 		if state=="standing_up" and _sitting_blend <= 0:
@@ -134,6 +151,8 @@ func tick(delta: float) -> bool:
 		return true
 	timer -= delta
 	if timer > 0: return true
+	# Company first: another idle dwarf near enough to walk over to (DwarfSocial).
+	if agent.social != null and agent.social.start_chat(agent): return true
 	if _rng.randf() < float(config.get("seat_chance",.6)):
 		_furniture = agent.get_tree().get_first_node_in_group("furniture_controller")
 		if is_instance_valid(_furniture):
@@ -191,11 +210,12 @@ func _step_up() -> bool:
 func _local(cell: Vector3i) -> bool:
 	return cell.y == home.y and Vector2(cell.x-home.x,cell.z-home.z).length() <= float(config.get("home_radius",9))
 
-func _uncrowded(cell: Vector3i) -> bool:
+## `company`: the dwarf this one is walking over to talk to, who may stand nearer than the spacing.
+func _uncrowded(cell: Vector3i, company: DwarfAgent = null) -> bool:
 	var point := Vector3(cell)+Vector3(.5,1,.5)
 	var spacing := float(config.get("spacing",2.4))
 	for other: DwarfAgent in TaskManager.get_agents():
-		if other == agent or not is_instance_valid(other): continue
+		if other == agent or other == company or not is_instance_valid(other): continue
 		if point.distance_to(other.global_position) < spacing: return false
 		if other.get_idle_behavior() != null and other.get_idle_behavior().goal.x >= 0:
 			if Vector3(cell-other.get_idle_behavior().goal).length() < spacing: return false
@@ -263,6 +283,16 @@ func _seat_valid() -> bool:
 func walk_finished(success: bool) -> void:
 	if state=="leaving_room": return
 	if not owns_walk(): return
+	if state=="to_chat":
+		if success and chat != null and agent.current_cell() == goal:
+			state = "chatting"
+			chat.arrived()
+		else:
+			var talk := chat
+			chat = null
+			if talk != null: talk.leave(agent)
+			_pause()
+		return
 	if success and state=="to_seat" and _seat_valid():
 		state = "sitting"
 		_sitting_blend = 0.0
@@ -312,13 +342,101 @@ func _pose() -> void:
 		agent.get_head().position = (base+_vector(pose.get("head",pose.body))+Vector3(0,sin(elapsed*1.8)*.012,0))*settle
 		agent.get_head().position.z += lean*.9   # the head leads the lean
 		var look := 0.0
-		var fire = _furniture.get_installed(_focus_fire_id)
+		# In a chat the head turns to the other dwarf instead (talk_overlay), not to the fire as well.
+		var fire = _furniture.get_installed(_focus_fire_id) if chat == null else null
 		if fire != null and not fire.flagged_uninstall and is_instance_valid(fire.node):
 			var direction: Vector3 = fire.node.global_position-seat.node.global_position
 			look = clampf(wrapf(atan2(direction.x,direction.z)-agent.rotation.y,-PI,PI),-PI*.25,PI*.25)
 		agent.get_head().rotation.y = (look+sin(elapsed*.7+agent._bob_phase)*.025)*settle
 
+# ── Company (doc 41, "Company") ───────────────────────────────────────────────
+
+## Standing where it is, neither walking nor seated: a dwarf another may walk up to.
+func standing_still() -> bool:
+	return state == "waiting" and not agent.is_walking()
+
+## Settled on a seat with its meal done: a dwarf that may talk from where it sits.
+func seated() -> bool:
+	return state == "sitting" and seat != null and _sitting_blend >= 1.0 and is_instance_valid(seat.node)
+
+## Where the dwarf's head is for a chat: over its seat when it sits, else where it stands.
+func chat_spot() -> Vector3:
+	return seat.node.global_position if seated() else agent.global_position
+
+## A place to stand and talk with `other`: `apart` blocks off it (heads are two blocks wide, so
+## three leaves a block between them for the hands), the nearest to here that this dwarf may stop
+## on, with a clear level line from here to it and from it to `other`. (-1,-1,-1) if none.
+func chat_stop(other: DwarfAgent, apart: int) -> Vector3i:
+	var from := agent.current_cell()
+	var at := other.current_cell()
+	var best := Vector3i(-1,-1,-1)
+	var nearest := INF
+	for x in range(-apart,apart+1):
+		for z in range(-apart,apart+1):
+			if maxi(absi(x),absi(z)) != apart: continue
+			var cell := at+Vector3i(x,0,z)
+			var cost := Vector3(cell-from).length_squared()
+			if cost >= nearest or not _clear_stop(cell) or not _uncrowded(cell,other): continue
+			if cell != from and (not Privacy.segment(from,cell,agent.dwarf_id) or not NavGrid.line_walkable_flat(from,cell)): continue
+			if not NavGrid.line_walkable_flat(cell,at): continue
+			best = cell
+			nearest = cost
+	return best
+
+## This dwarf had the idea: it walks to `stop` and the talk begins when it arrives.
+func go_to_chat(talk: RefCounted, stop: Vector3i) -> void:
+	chat = talk
+	# A dwarf whose leisure had not begun (the DEV button) begins it here, or the next tick would.
+	if home.x < 0: home = agent.current_cell()
+	goal = stop
+	if stop == agent.current_cell():
+		state = "chatting"
+		agent.blend_pose()
+		talk.arrived()
+		return
+	state = "to_chat"
+	agent.walk_nearby(stop)
+
+## Another dwarf is coming over, or the two sit near each other: this one waits and turns to it.
+func join_chat(talk: RefCounted) -> void:
+	chat = talk
+	if state == "sitting": return
+	if home.x < 0: home = agent.current_cell()
+	goal = agent.current_cell()
+	state = "chatting"
+	agent.blend_pose()
+
+## The chat has ended, and not by this dwarf's own leaving: it idles on where it is.
+func chat_over() -> void:
+	chat = null
+	if state == "sitting": return
+	var walking := state == "to_chat"
+	state = "waiting" # Clear before stop_walking emits its synchronous callback.
+	if walking: agent.stop_walking()
+	agent.blend_pose()
+	_pause()
+
+## On its feet: it turns to the other dwarf and holds the chat's pose over a quiet stand.
+func _talk_standing(delta: float) -> void:
+	var toward: Vector3 = chat.partner_of(agent).global_position-agent.global_position
+	if Vector2(toward.x,toward.z).length_squared() > .01:
+		agent.rotation.y = lerp_angle(agent.rotation.y,atan2(toward.x,toward.z),minf(1.0,delta*8.0))
+	agent.stand_still_pose()
+	agent.talk_overlay(chat.pose_of(agent))
+
+## On its seat: the seated pose, with the head turned to the other dwarf and the hands talking.
+func _talk_seated() -> void:
+	_pose()
+	agent.talk_overlay(chat.pose_of(agent))
+
+## What the dwarf is saying in a chat, for the bubble over its head (DwarfAgent.speech).
+func speech() -> Dictionary:
+	return chat.speech_of(agent) if chat != null else {}
+
 func describe() -> Dictionary:
+	if chat != null:
+		var lines: Dictionary = chat.describe(agent)
+		return {"activity":lines.activity, "explanation":lines.explanation, "destination":goal if state=="to_chat" else Vector3i(-1,-1,-1)}
 	match state:
 		"stepping_up": return {"activity":"Stepping up", "explanation":"Climbing onto nearby ground; available for work.", "destination":goal}
 		"leaving_room": return {"activity":"Leaving bedroom", "explanation":"Giving the bedroom its privacy; available for work.", "destination":goal}

@@ -1,0 +1,192 @@
+{
+  "_note": "The How to play page (doc 23, \"How to play\"; doc 319 step 3), read by HowToPlayPanel through UIRegistry: a tab for each topic across the top, and for the open one its intro and its rows. A row is a picture on its family tile, a short title, a line or two, and optionally a list of keys. Only what the game does today belongs here. A row's picture is named one way: dock (a dock button by id), entry ([dock button, entry of its menu]), time (a button of data/ui/time_slice.json: the clock, the slice and the views), item or furniture (by id, through Pictures.gd), or icon (a picture's path, with its family: work, settlement, people or system). A row's keys are entries as in controls.json: label, then actions (input actions; their keys come from the input map, a list of actions is shown side by side) and keys (the mouse, in words), joined by \"or\" unless the entry gives another word. The page, the tabs and the sizes are in HowToPlayPanel.",
+  "topics": [
+    {
+      "id": "first_day",
+      "title": "First day",
+      "intro": "Eight things to do on your first day. The First steps card on the left ticks each one off as you do it.",
+      "rows": [
+        {"picture": {"entry": ["colony", "flag"]}, "title": "Plant the flag",
+          "text": "Click the ground where your camp should stand and give it a name. Your dwarves arrive with the flag."},
+        {"picture": {"entry": ["orders", "chop"]}, "title": "Chop a tree",
+          "text": "Logs are the start of everything: the workbench, the campfire, the bed. Pick Chop trees under Orders and click a tree."},
+        {"picture": {"entry": ["orders", "clear_stones"]}, "title": "Gather some stone",
+          "text": "Stone is for building. Pick Clear stones under Orders and click a boulder or a loose stone."},
+        {"picture": {"entry": ["zones", "storage_zone"]}, "title": "Make a storage area",
+          "text": "Dwarves carry loose goods to a storage zone. Pick Storage under Zones, then hold the button and drag a box over flat ground."},
+        {"picture": {"furniture": "base:furniture:crude_workbench"}, "title": "Make a crude workbench",
+          "text": "Open Craft, pick Rudimentary and order one. When it is made, open Place and put it down. Most of the camp's goods are made at it."},
+        {"picture": {"furniture": "base:furniture:campfire"}, "title": "Light a campfire",
+          "text": "Order a campfire at the workbench and place it. It gives light, and a dwarf lights it at dusk."},
+        {"picture": {"furniture": "base:furniture:log_bed"}, "title": "Make a log bed",
+          "text": "Dwarves sleep better in a bed than on the ground. A bed takes four logs."},
+        {"picture": {"entry": ["orders", "mine"]}, "title": "Dig into the rock",
+          "text": "Pick Mine blocks under Orders and drag a box over rock. Under the ground there are caves and ore to find."},
+        {"picture": {"dock": "system"}, "title": "Hide the card, bring it back",
+          "text": "The card's ✕ hides it. Menu, then Settings, then Interface, then First steps shows it again."}
+      ]
+    },
+    {
+      "id": "getting_about",
+      "title": "Getting about",
+      "intro": "Look around, slow time down, and cut the world open to see inside it.",
+      "rows": [
+        {"picture": {"icon": "res://assets/ui/icons/locate.png", "family": "system"}, "title": "Look around",
+          "text": "The camera goes where you point it.",
+          "keys": [
+            {"label": "Turn and tilt", "keys": ["Right drag"]},
+            {"label": "Pan", "keys": ["Middle drag"]},
+            {"label": "Zoom to the pointer", "keys": ["Wheel"]},
+            {"label": "Move", "actions": [["camera_forward", "camera_left", "camera_back", "camera_right"]], "keys": ["Arrow keys"]}
+          ]},
+        {"picture": {"icon": "res://assets/ui/icons/character_sheet.png", "family": "people"}, "title": "Click to see",
+          "text": "Click a dwarf, a tree, a piece of furniture or a block to see what it is and what you can do with it. Esc closes a window or finishes a tool.",
+          "keys": [
+            {"label": "Select", "keys": ["Click"]},
+            {"label": "Close or finish", "actions": ["ui_cancel"]}
+          ]},
+        {"picture": {"time": "pause"}, "title": "Pause and speed",
+          "text": "Pause whenever you want to think, and run time at normal or double speed.",
+          "keys": [
+            {"label": "Pause or resume", "actions": ["time_pause"]},
+            {"label": "Normal speed", "actions": ["time_normal"]},
+            {"label": "Fast speed", "actions": ["time_fast"]}
+          ]},
+        {"picture": {"time": "slice"}, "title": "Slice",
+          "text": "Slice cuts the world open at one level, so you can see inside tunnels and rooms. Raise or lower the level to look deeper.",
+          "keys": [
+            {"label": "Slice on or off", "actions": ["slice_toggle"]},
+            {"label": "Raise or lower 4 levels", "actions": ["slice_cell_up", "slice_cell_down"], "joined": "/"},
+            {"label": "Raise or lower 1 level", "actions": ["slice_single_up", "slice_single_down"], "joined": "/"}
+          ]},
+        {"picture": {"time": "appeal"}, "title": "Views",
+          "text": "Appeal shows how pleasant each room is, Temperature how warm, and X-ray the tunnels and rooms you have found.",
+          "keys": [
+            {"label": "Appeal", "actions": ["view_appeal"]},
+            {"label": "Temperature", "actions": ["view_temperature"]},
+            {"label": "X-ray", "actions": ["view_xray"]}
+          ]},
+        {"picture": {"dock": "events"}, "title": "Events",
+          "text": "The bell lists what has happened, and turns rust while something needs you. Locate takes the camera there."},
+        {"picture": {"dock": "stocks"}, "title": "Inventory",
+          "text": "Everything your colony has and where it lies. Locate takes the camera to it."}
+      ]
+    },
+    {
+      "id": "orders",
+      "title": "Orders",
+      "intro": "Orders tell your dwarves what to do. Pick a tool, then click or drag in the world.",
+      "rows": [
+        {"picture": {"entry": ["orders", "mine"]}, "title": "Mine blocks",
+          "text": "Drag a box over rock or earth to mark it. Dwarves dig out what is marked. Hold Ctrl and drag to unmark."},
+        {"picture": {"entry": ["orders", "chop"]}, "title": "Chop trees",
+          "text": "Click a tree, or drag over an area. A dwarf fells each marked tree, and the logs wait to be carried to storage."},
+        {"picture": {"entry": ["orders", "clear_stones"]}, "title": "Clear stones",
+          "text": "Click or drag over boulders and loose stones. Dwarves break them up and keep the rough stone."},
+        {"picture": {"entry": ["orders", "harvest_plants"]}, "title": "Harvest plants",
+          "text": "Click or drag over ripe berry bushes, apple trees and junipers, and over wild food in the woods. A bush or a tree stays and bears again in its season."},
+        {"picture": {"entry": ["orders", "clear_shrubs"]}, "title": "Clear plants",
+          "text": "Click or drag over shrubs, flowers and reeds to clear them for good, to make room."},
+        {"picture": {"entry": ["orders", "cancel"]}, "title": "Cancel orders",
+          "text": "Click or drag over marked work to cancel it. Or take back the newest order, whichever tool made it.",
+          "keys": [
+            {"label": "Take back the newest order", "actions": ["tool_undo"]},
+            {"label": "Finish the tool", "actions": ["ui_cancel"]}
+          ]}
+      ]
+    },
+    {
+      "id": "storage",
+      "title": "Storage",
+      "intro": "Dwarves carry loose goods to storage and fetch them from it when they are needed.",
+      "rows": [
+        {"picture": {"entry": ["zones", "storage_zone"]}, "title": "Draw a storage zone",
+          "text": "Pick Storage under Zones, then hold the button and drag a box over flat ground. A click takes only one tile, and zones never join, so drag."},
+        {"picture": {"entry": ["zones", "storage_zone"]}, "title": "Choose what it holds",
+          "text": "Click a zone to open it. Its filter says which goods it takes, and its priority, 1 to 5, says where goods go first: 1 is filled first."},
+        {"picture": {"furniture": "base:furniture:raw_materials_crate"}, "title": "Crates, pallets and racks",
+          "text": "A Carpenter makes storage furniture. A raw materials crate keeps stone, ore and soil, a finished goods pallet packed furniture, metal goods and planks, and a tool rack tools."},
+        {"picture": {"furniture": "base:furniture:food_shelf"}, "title": "Food shelves",
+          "text": "A food shelf keeps food, a crate of each kind to a place. Food spoils, and cooler places keep it longer."}
+      ]
+    },
+    {
+      "id": "crafting",
+      "title": "Crafting",
+      "intro": "Dwarves make what you order. Your first goods are the camp's, and Workers make them.",
+      "rows": [
+        {"picture": {"dock": "craft"}, "title": "Craft",
+          "text": "Craft has a page for each trade. Pick a good and order it, and a dwarf who can make it takes the job. A trade nobody has yet is dimmed, and its page says how to get one."},
+        {"picture": {"entry": ["craft", "rudimentary"]}, "title": "Rudimentary",
+          "text": "The first camp's goods, made by Workers: light, a way down, a seat, a bed, doors, and the tools of the first two trades."},
+        {"picture": {"furniture": "base:furniture:crude_workbench"}, "title": "The crude workbench",
+          "text": "Workers make it from a log. Most camp goods are made at it, so make it first."},
+        {"picture": {"dock": "place"}, "title": "Place",
+          "text": "Place puts finished pieces where you click, and a number on its button says how many are ready.",
+          "keys": [{"label": "Turn the piece", "actions": ["tool_rotate"]}]},
+        {"picture": {"item": "base:item:stone_hammer"}, "title": "Blacksmiths",
+          "text": "A Worker makes a stone hammer, and a dwarf promoted to Blacksmith collects it. Blacksmiths make a smelter and an anvil stone, melt copper ore into bars and hammer the bars into copper tools."},
+        {"picture": {"item": "base:item:copper_pick"}, "title": "The copper trades",
+          "text": "Copper tools make the other trades: a pick for a Miner, a saw for a Carpenter, a chisel for a Stonemason and a hoe for a Farmer. A Blacksmith makes them from copper bars, and copper is found by digging."},
+        {"picture": {"item": "base:item:ranger_kit"}, "title": "Rangers",
+          "text": "A Worker makes a Ranger's kit at the workbench. Rangers fish, and dry the catch."}
+      ]
+    },
+    {
+      "id": "rooms",
+      "title": "Rooms",
+      "intro": "A room is a space closed in by walls and a door. Dwarves sleep and eat better in a room that is lit, warm and furnished.",
+      "rows": [
+        {"picture": {"dock": "rooms"}, "title": "Rooms tool",
+          "text": "Pick Rooms, then click a room to see what it is, what it lacks and how warm it is."},
+        {"picture": {"furniture": "base:furniture:door_2"}, "title": "Walls and a door",
+          "text": "A room needs walls all round and a door in them. Furniture does not close a room, and neither do fences or gates."},
+        {"picture": {"furniture": "base:furniture:log_bed"}, "title": "A bedroom",
+          "text": "A bed, a light and a door make a bedroom. A bed with an owner makes a personal bedroom, which dwarves like best."},
+        {"picture": {"furniture": "base:furniture:torch"}, "title": "Light",
+          "text": "Torches and campfires give light. A torch hangs on a wall, and a campfire stands on the floor."},
+        {"picture": {"furniture": "base:furniture:hearth"}, "title": "Warmth",
+          "text": "Dwarves sleep badly in a cold room. A lit hearth warms the room around it."},
+        {"picture": {"furniture": "base:furniture:food_shelf"}, "title": "Other rooms",
+          "text": "A table, a seat, a fire, a light and a door make a dining room. A food shelf and a door in a cool room make a pantry, and below freezing a freezer."},
+        {"picture": {"time": "appeal"}, "title": "Appeal",
+          "text": "The Appeal view colours each room by how pleasant it is. What a room holds makes it more pleasant.",
+          "keys": [{"label": "Appeal view", "actions": ["view_appeal"]}]}
+      ]
+    },
+    {
+      "id": "food",
+      "title": "Food",
+      "intro": "Hungry dwarves eat what the colony has stored, and look for food in the wild when there is none. Stock up before winter.",
+      "rows": [
+        {"picture": {"entry": ["orders", "harvest_plants"]}, "title": "Pick wild food",
+          "text": "Berry bushes, apple trees and junipers give fruit, and morels, penny buns and wild garlic come up near old trees. Pick Harvest plants and click or drag over them."},
+        {"picture": {"item": "base:item:dried_fish"}, "title": "Food spoils",
+          "text": "Picked food goes bad, and the warmer it is kept the faster. Cool places keep it, and dried fish and dried mushrooms keep about a month."},
+        {"picture": {"entry": ["zones", "fishing_zone"]}, "title": "Fishing",
+          "text": "Drag a fishing zone along a shore. Only Rangers fish, and a Ranger dries the catch on a drying rack."},
+        {"picture": {"entry": ["zones", "farming_zone"]}, "title": "Farming",
+          "text": "Drag a farming zone over open grass or dirt. Only Farmers work fields, and a Farmer needs a copper hoe from a Blacksmith."},
+        {"picture": {"icon": "res://assets/ui/icons/food.png", "family": "people"}, "title": "A balanced diet",
+          "text": "Dwarves remember what they ate for three days. Fruit, vegetables, fish and mushrooms are four kinds. The same kind alone makes them grumble and work slower, and three or four kinds make them glad."}
+      ]
+    },
+    {
+      "id": "dwarves",
+      "title": "Dwarves",
+      "intro": "Your dwarves choose their own work from what you have ordered. Look after how they feel.",
+      "rows": [
+        {"picture": {"entry": ["colony", "dwarves"]}, "title": "Your dwarves",
+          "text": "Colony, then Dwarves lists everyone and what they are doing. Click a dwarf for its sheet: how it feels, what it likes and what it can do."},
+        {"picture": {"entry": ["colony", "labor"]}, "title": "Labor",
+          "text": "Labor sets what each dwarf may do: haul, gather, mine, build, craft, fish or farm. Untick a box to keep a dwarf from that work."},
+        {"picture": {"dock": "colony"}, "title": "Idle dwarves",
+          "text": "A number on Colony counts the dwarves with nothing to do. Give them orders."},
+        {"picture": {"icon": "res://assets/ui/icons/mood_content.png", "family": "people"}, "title": "Mood",
+          "text": "A warm bed, good food and a pleasant room make a dwarf glad. Cold nights and the same food every day make it grumble. The sheet lists each thought."},
+        {"picture": {"icon": "res://assets/ui/icons/worker.png", "family": "people"}, "title": "Professions",
+          "text": "Everyone starts as a Worker. Choose a trade on a dwarf's Profession tab, and the dwarf collects the trade's tool."}
+      ]
+    }
+  ]
+}

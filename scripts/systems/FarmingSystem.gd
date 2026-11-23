@@ -563,6 +563,7 @@ func _harvest(zone: Dictionary, cell: Vector3i, agent: DwarfAgent) -> void:
 		zone.crate = crate
 		drops.spawn_drop(item, count, (crate.cell as Vector3i) + Vector3i.UP)
 	_award(agent)
+	if is_instance_valid(agent): agent.note_deed("harvested", {"thing": item})
 	if float(crop.get("regrow_days", 0.0)) > 0.0 and String(zone.plan.get(WorldClock.season, REST)) == key:
 		zone.tiles[cell] = {"crop": key, "credit": float(crop.grow_days), "ripe": false, "picked": true, "regrow": 0.0}
 	else:

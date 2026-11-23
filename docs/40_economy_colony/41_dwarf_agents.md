@@ -1,5 +1,57 @@
 # 41 — Dwarf Agents
 
+**2026-11-22 — A balanced diet (doc 316, step 3):** every food is one of four kinds, and a
+dwarf remembers a kind for three days after eating it. One kind alone for three days wears on
+it, three kinds or more lift it, in happiness and in working speed. The owner's pick
+(2026-11-21): "Diet A, but plan on more cooked food later such as bread".
+- **Kinds.** Fruit (the five fruits), vegetables (the seven field crops and wild garlic), fish
+  (the four fresh fish and dried fish) and mushrooms (morels, penny buns and dried
+  mushrooms). A food names its kind in `items.json` (`food.kind`). The kinds themselves,
+  with their names and tiles, are `food.diet.kinds` in `task_config.json`.
+- **Memory.** `DwarfDiet`, owned by the dwarf's `DwarfFoodBehavior`, keeps the game hours
+  since each kind was eaten and forgets a kind after `memory_days` (3).
+- **Steps** (`food.diet.steps`), by how many kinds are remembered:
+
+  | Kinds in three days | Thought | Happiness | Work |
+  |---|---|---|---|
+  | One | "The same food every day" (`same_food`) | −5 | 5% slower |
+  | Two | none | | |
+  | Three | "Well fed" (`well_fed`) | +5 | 5% faster |
+  | Four | "A rich table" (`rich_table`) | +8 | 5% faster |
+
+  - The step that costs happiness waits until the dwarf has been eating for the three days,
+    so one kind is no hardship in a colony's first days. Later it counts at once: fish alone
+    since the fruit was forgotten is already three days of fish.
+  - A step lasts while the kinds remembered stay as they are; it has no hours of its own.
+- **What it does.** The step's points join happiness as a thought. Its `work` multiplies
+  working speed beside hunger's: `DwarfFoodBehavior.work_multiplier()` is hunger's share
+  times the diet's, wherever hunger already slowed work (timed work and foraging).
+- **Dwarves choose for it,** so stocking the kinds is enough. The food search counts a food
+  nearer the longer the dwarf has gone without its kind: `lean_blocks` (16) for a kind not
+  had in three days or never, a third of that after a day, nothing just after eating it. A
+  dwarf therefore takes its kinds in turn and walks up to 16 blocks further for one it has
+  gone without; of kinds side by side it takes the nearer a little more often and never the
+  same twice running. The lean joins the spoil margin below, and stored food still comes
+  before loose food.
+- **Grilling keeps its turn.** A fish to grill comes first (below), but not straight after a
+  meal of fish: then all the food is looked at, and a fresh fish the dwarf ends up with still
+  goes to the fire. With fish alone in the stores it grills fish after fish.
+- **Seen.** Under Food on the character sheet's Overview: a tile for each kind, lit once
+  eaten, with when on hover; and the diet's line, its step in moss or rust or else the count
+  of kinds. The thought is on the Mood tab with its points and what it does to work. The
+  journal has its lines, and an unhappy dwarf grumbles about the same food in a chat.
+- **Saved** with the dwarf's food as `diet`: `eating_hours` and `kinds`, the hours by kind.
+- **Room for cooked food.** A new kind (bread) is a word on its foods and an entry in
+  `food.diet.kinds`. A dish of several kinds names them all in `food.kinds` and counts for
+  each. The steps read by count and are data, so a fifth kind can raise them without code.
+- `DwarfDietTest` holds the rules; `CampfireGrillTest` has grilling's turn at a real fire.
+
+**2026-11-21 — Company (doc 315):** dwarves say hello in passing, idle dwarves walk over and
+chat, and dwarves sitting near each other talk from their seats. A hello leaves +1 for 4 game
+hours and a chat +3 for 8, more from a charming talker, and only the stronger counts. What
+they say shows as a picture in a bubble, a mime of the hands and a mumbling voice. Charisma
+and the Social and Loner traits are live through it. The rules are under "Company".
+
 **2026-11-10 — Dining reach, as the player sees it:** the reach (`food.dining_distance`, 32) is
 how far away a seat or table may be from where the food was taken, as the crow flies. The walk
 there has its own bound (`food.dining_walk_distance`, 64). The reach used to be counted along
@@ -117,7 +169,7 @@ Hungry/famished dwarves lose 5/15 happiness and work 10%/25% slower. No damage o
 death. Serving art, last-meal details and the Events food warning are live; the
 character sheet (doc 23) replaced the planned stage 3 screen.
 Fresh fruit is the first edible content; future meals/meats use the same metadata
-(the item's `food` block in `items.json`: `edible`, `nutrition`, `keeps_days`,
+(the item's `food` block in `items.json`: `edible`, `nutrition`, `kind`, `keeps_days`,
 `serving`). A storage or cooking tag alone never makes an item edible, and one unit is one
 portion, so a meal never empties a crate. Tuning is `food` in `task_config.json`.
 
@@ -127,10 +179,12 @@ portion, so a meal never empties a crate. Tuning is `food` in `task_config.json`
 blocks nearer than a fresh one, so dwarves eat it first unless it is much farther; with
 equal spoil the nearest wins, as before. Stored food still comes before loose food.
 Rotten food a dwarf has claimed or holds is eaten as usual; there is no sickness yet.
+Since 2026-11-22 the diet's lean is taken off the distance as well ("A balanced diet", above).
 - **Search and claims** (`DwarfFoodBehavior`): storage first, then allowed loose food, at
   each source's real withdrawal stands, moving on when a closer source is unreachable. A
   dwarf on a job searches while it keeps working, and leaves the job, dropping any cargo, only
-  once the search has found food with a route to it, or ripe berries if it is famished. A
+  once the search has found food with a route to it, or ripe berries or woodland food that is
+  up (doc 42) if it is famished. A
   failed search gives its reason and retries after `retry_hours` while the dwarf works.
   Several dwarves can claim different portions of one crate. Hunger, the last meal and
   its arrangement save; a portion in hand uses the carried-item save, and claims are
@@ -140,7 +194,8 @@ Rotten food a dwarf has claimed or holds is eaten as usual; there is no sickness
   tired dwarf awake, and hunger never wakes a sleeper.
 - **Grilling** (2026-10-31, doc 290): while a campfire marked `grilling` burns within
   `food.dining_distance` of a hungry dwarf, the meal looks for a fresh fish (`food.grill`)
-  first, then any food. With a fish, `DwarfDining` looks only at that fire: a stool that faces
+  first, then any food; straight after a meal of fish it looks at all the food at once ("A
+  balanced diet", above). With a fish, `DwarfDining` looks only at that fire: a stool that faces
   it, else a place at its side, claimed as a table's place is. There the dwarf grills the fish
   on a stick (`food.grilling.grill_seconds`, `DwarfGrillPose`) and eats it off the stick; the
   meal fills as the raw fish would and adds Rest and a memory (below). No fish, no room at the
@@ -354,7 +409,8 @@ nearby-cover silhouette in doc 24.
 
 ## Idle activity — implemented 2026-10-09
 
-After a short staggered pause, available dwarves stroll on nearby clear ground,
+After a short staggered pause, available dwarves look for company (since 2026-11-21;
+"Company", below), stroll on nearby clear ground,
 look around, or use an unoccupied installed seat (a log or stone stool, or a bench; the
 wooden chair was retired, doc 234). Their local anchor
 stays at the last job/spawn position so successive walks do not become an
@@ -369,7 +425,7 @@ with full dwarf clearance, rechecked while walking. Leisure never climbs a ladde
 roams to find a spot: a dwarf that finds no clear stop in `candidate_attempts` tries
 steps up or waits. A stop avoids storage tiles, door cells, furniture plans, cells
 beside installed furniture, ladders and their approach cells, and other dwarves and
-their chosen stops (`spacing`). Each dwarf's timing comes from its own RNG, seeded from
+their chosen stops (`spacing`; the dwarf it is walking over to talk to excepted). Each dwarf's timing comes from its own RNG, seeded from
 the world seed and its id, so leisure takes nothing from generation or simulation RNG.
 Leisure state, routes, timers and seat claims are never saved; a loaded dwarf starts
 available where it stood.
@@ -410,7 +466,98 @@ sleep, abort, restore and teardown end the rest; so do the seat's removal, lost 
 or access, and seated clearance newly blocked (rechecked with FurnitureSeating's
 placement rules after navigation changes). Removing the fire only stops the head turn.
 The activity reads Looking around, Strolling nearby, Stepping up, Leaving bedroom, Going
-to sit, Sitting or Getting up (doc 99).
+to sit, Sitting or Getting up (doc 99), and in company Going to chat with …, Waiting for …,
+Saying hello to … or Chatting with ….
+
+## Company — implemented 2026-11-21
+
+From the owner (2026-11-21): "I want to implement Dwarves socializing with each other", with a
+hello in passing, idle dwarves who talk about what they did, table talk, "some cartoony bla bla
+noise" and gestures (doc 315). Dwarves meet in three ways, and each leaves a small good
+thought. It is all leisure: nothing is claimed, the dwarves stay in the idle pool, and only the
+thought saves.
+
+- **A hello.** Two awake dwarves within `hello.distance` (3 blocks) on one level (a step up or
+  down counts), with no ground between their heads, greet. Each turns its head to the other for
+  1.2 seconds; a dwarf with free hands raises the one on that side and waves, and a dwarf
+  carrying, working, eating or playing nods. Nobody stops. Never a sleeper or a dwarf on a
+  ladder. The same two greet once in 6 game hours and a dwarf at most once in 20 seconds. It
+  leaves "A friendly hello", +1 for 4 game hours, renewed by the next.
+- **A chat.** When an idle dwarf's wait ends it looks for company before it strolls or sits
+  (`DwarfSocial.start_chat`): the nearest idle dwarf standing within 9 blocks on its level,
+  with a place to stop three blocks off it that a stroll could reach (a straight, level, clear
+  line; no storage tile, doorway, ladder or other's bedroom). Heads are two blocks wide, so
+  three leaves a block between them for the hands. Half the time it goes. It walks over, the
+  other waits and turns, both wave, and they talk for 9 to 15 seconds in turns of 2.5 to 4,
+  facing each other.
+  - Who may: a dwarf with no job and nothing carried, awake, neither hungry nor tired, and not
+    eating, playing or collecting a tool. An Unhappy dwarf may.
+  - A dwarf chats at most once in 2 game hours, and the same two once in 6.
+- **Table talk.** Two dwarves sitting (the idle rest, which a seated meal ends in) on seats
+  that face one fire, or on seats within 4 blocks, each within a head's turn of the other,
+  talk from where they sit. The seats and their claims are untouched, and both sit until the
+  talk ends. There is no roll: sitters talk whenever both are due.
+- **What it gives.** A talk of 6 seconds or more leaves both "Had a chat with Birna" for 8
+  game hours. The points follow the other dwarf's Charisma, one a step from +3 at Average (+1
+  to +5). Only the stronger of the hello and the chat counts. A chat cut short earlier leaves
+  nothing and may be tried again after 20 seconds.
+- **What ends it.** `DwarfIdleBehavior.cancel()` is the one way out, as for every leisure: a
+  job, hunger, sleep, a walk order, a promotion, lost footing, a seat removed. The other dwarf
+  idles on where it is. A planning hold stops the walk over as it stops a stroll; a chat under
+  way talks on through it.
+- **Traits.** Social (`social.keen_trait`) looks for a chat twice as often and takes one point
+  more from each. Loner (`social.shy_trait`) never starts one, takes nothing from a hello and
+  +1 from any chat. These took the place of the crowd counts once planned for the two.
+- **What they talk about.** Each turn has a topic (`DwarfSocial.pick_topic`). None comes twice
+  in one chat, and a deed is told to the same listener once:
+  1. an Unhappy dwarf's worst thought, as a grumble;
+  2. the newest thing it did in the last 12 game hours (`DwarfAgent.deeds`): something made, a
+     tree felled, ore or a gem struck, plain digging, building, a piece set up, a catch (a big
+     one apart) or a harvest;
+  3. itself: its own bed, in the tone of the room as it feels it; its last meal; a taste it
+     has found;
+  4. the weather, and after that nothing much.
+
+  The topic gives the bubble its picture and tone, the hands their mime and the panel its line
+  ("Telling Birna about the copper pick they made."; the listener reads "Listening to
+  Durlok."). Topics, lines, pictures and mimes are `data/dwarves/social.json`.
+- **Deeds** are noted where a unit of work commits (`note_deed`, `note_mined`): mining and
+  felling in `DwarfWorkExecution`, crafting in `WorkerCraftOrder` (a batch when it is taken
+  down, in `CraftingManager`), building in `ConstructionWork`, a piece in
+  `FurnitureGhostComponent`, a catch in `FishingSystem`, a crop in `FarmingSystem` and a bush
+  in `SurfaceDetailManager`. They are kept for talk alone and are not saved: after a load
+  dwarves talk of themselves and the weather until they have done something. Fruit picked from
+  a tree is not noted yet (`00_todo.md`).
+- **Motion** (`DwarfTalkPose`): plain functions of the time and the dwarf, as the idle
+  gestures are. The speaker's hands come up at arm's length and beat with the words, or mime
+  the topic: a swing, a hammer's knock, "this big", a point at the sky, a cheek on folded
+  hands, a hand on the belly, folded arms, a pull. The listener nods, tilts its head and now
+  and then shakes with a laugh. `DwarfBodyRig.talk_overlay` lays the pose over whatever clip
+  wrote the frame, standing or seated, and `begin_frame` takes it off again, so a clip that
+  leaves a part alone never gathers the turn frame after frame.
+- **The bubble.** While a dwarf has the turn, `DwarfAgent.speech()` gives the layer over the
+  heads its picture and tone (doc 23, "Dwarf concern badges"). A hello has none.
+- **The voice.** `WorkFeedback.play_voice`: "chatter" clips one after another while a dwarf
+  has the turn, and a "hello" clip for each greeting, at the dwarf's own pitch
+  (`DwarfSocial.voice_of`: men in the lower half of the range, women in the upper). See doc
+  13, WorkFeedback.
+- **Owner and shape.** One `DwarfSocial` for the colony, owned by `DwarfDirector`, which hands
+  it to every dwarf it spawns or restores (`DwarfAgent.social`) and ticks it. Each frame one
+  dwarf looks round at the others (more at ×2 and ×3), and a sight line is tested only for
+  two that are near and due. A dwarf without one, as in a test's bare fixture, meets nobody.
+  `DwarfSocial.Chat` holds a chat's two dwarves, its phase (gathering, greeting, talking) and
+  its turns; `DwarfIdleBehavior` holds each dwarf's part (`to_chat`, `chatting`, or `sitting`
+  with a chat); `DwarfGreeting` is the hello's overlay.
+- **Saves.** The mood keeps `hello_hours`, and for a chat `chat_hours`, `chat_bonus` and
+  `chat_with` (the other dwarf's name), each written only while it lasts. Who may greet or
+  chat again, the chats under way and the deeds start afresh after a load.
+- **Tuning** is `social` and `mood.company` in `task_config.json`.
+- **DEV.** Development → Dwarf tools → DEV: start a chat sends the selected dwarf, or the
+  first idle one, to the nearest idle dwarf on its level, whatever the waits.
+- **For agents:** a behaviour that needs two live dwarves is checked once in the real scene as
+  well as in `DwarfSocialTest` (`--area dwarves`). The fixture ticks its dwarves by hand and
+  begins their leisure first, which hid a chat that never arrived when started from a dwarf
+  whose leisure had not begun.
 
 ## Lost footing — fixed 2026-10-11
 
@@ -641,16 +788,18 @@ The broader table below remains design material. The live thoughts
 
 | Thought | Points | Lasts |
 |---|---|---|
+| A friendly hello / Had a chat with … (Company) | +1 / +3, or +1 to +5 by the talker's Charisma | 4 / 8 game hours |
 | A board game with a friend / on one's own | +8 / +4 | 12 game hours |
 | Grilled fish with company / by the fire (doc 290) | +8 / +6 | 12 game hours |
 | Hungry / Famished | −5 / −15 | until fed |
+| The same food every day / Well fed / A rich table (A balanced diet) | −5 / +5 / +8 | while the kinds eaten stay as they are |
 | Ate without a table, or standing up / without a proper place | −3 / −8 | 8 game hours |
 | Slept in one's own bedroom | +10 | 24 game hours |
 | Slept in the cold / chilly / in the heat | −20 / −5 / −15 | 24 game hours |
 | Slept, ate or played in a horrid / pleasant / beautiful room | −6 / +4 / +8 | 24 / 8 / 12 game hours |
 
-- Only the stronger board-game thought, the stronger grilled-fish thought, and the strongest
-  sleeping-temperature thought, count.
+- Only the stronger board-game thought, the stronger grilled-fish thought, the stronger of the
+  hello and the chat, and the strongest sleeping-temperature thought, count.
 - **Grilled fish (2026-10-31, doc 290):** a fresh fish grilled and eaten at a burning campfire
   leaves "Grilled fish by the fire", or "Grilled fish with company" when another dwarf grills or
   sits at the same fire (`DwarfMood.record_grill`). The meal's dining outcome is "fire", which
@@ -671,8 +820,8 @@ The broader table below remains design material. The live thoughts
     word appeal.json lacks is rejected.
   - The word is the room as the dwarf feels it: their found tastes move it, and the
     thought names the strongest ("Tastes", below).
-- Each thought carries a stable id: `recreation_together`, `recreation_alone`, `hungry`,
-  `famished`, `dining_seat_only`, `dining_table_only`, `dining_neither`, `bedroom`, `cold`,
+- Each thought carries a stable id: `hello`, `chat`, `recreation_together`, `recreation_alone`, `hungry`,
+  `famished`, `same_food`, `well_fed`, `rich_table`, `dining_seat_only`, `dining_table_only`, `dining_neither`, `bedroom`, `cold`,
   `chilly` and `hot`, and for rooms the activity and the word (`slept_beautiful`,
   `ate_horrid`, `played_pleasant`…). The colony's journal (`ColonyJournal`, doc 23) keys its
   lines by it and notes a thought when it begins, or when its memory comes again.
@@ -691,7 +840,8 @@ The broader table below remains design material. The live thoughts
 - **When Unhappy or Miserable,** the face shows over the dwarf's head
   (`DwarfMood.unhappy()`), naming the strongest bad thought.
 - The character sheet's Mood tab shows each thought with its hours left.
-- Mood has no tantrum or work-speed side effects.
+- Mood has no tantrum or work-speed side effects. Hunger and the diet move working speed
+  themselves, whatever the mood.
 
 `mood` does not drain over time — it is the running sum of all active thought effects. Each thought has a **magnitude** (positive or negative delta applied instantly) and a **duration** after which the effect expires and mood recalculates.
 
@@ -772,7 +922,8 @@ Two visual representations are maintained per dwarf:
 
 **Runtime status (2026-10-05):** generation, storage and inspection of trait IDs
 are implemented; applying their `effects` is not. Since 2026-10-31 Iron Constitution and
-Frail shape a new dwarf's Toughness (Stats, below). The inspector's Details tab
+Frail shape a new dwarf's Toughness (Stats, below), and since 2026-11-21 Social and Loner
+act on company (Company, above). The inspector's Details tab
 shows names/descriptions from DwarfAssets with an explicit inactive-effects note.
 Light Sleeper is authored as +1 sleep hour (seven instead of six), and Deep
 Sleeper as −1 (five instead of six), but all dwarves currently use the same
@@ -799,8 +950,8 @@ polarity, rarity weight, exclusion group). The effects below are design only.
 | Cave sick | −0.05 mood inside a sealed room with no sky |
 | Glutton | Hunger drains ×1.5 |
 | Alcohol dependent | Must drink every 16 h; each missed window adds −0.06 mood, up to 4 stacks (−0.24). Alcohol thoughts are ×1.5 stronger |
-| Loner | −0.04 mood with 4+ dwarves within 5 tiles |
-| Social | +0.03 mood with 3+ dwarves within 5 tiles |
+| Loner | Live (Company): never starts a chat, takes nothing from a hello and +1 from any chat. The crowd count once planned (−0.04 mood with 4+ dwarves within 5 tiles) is dropped |
+| Social | Live (Company): looks for a chat twice as often and takes one point more from each. The crowd count once planned (+0.03 mood with 3+ dwarves within 5 tiles) is dropped |
 | Homesick | −0.08 mood on arrival, fading linearly over 42 days (two seasons) |
 
 The generator rolls a **trait slot distribution** from `generation_config` in `traits.json`, then fills each slot from the positive or negative pool independently:
@@ -880,8 +1031,11 @@ word; fixed at birth; the ledger on the Traits tab, chosen from three concepts (
   The two share the `constitution` exclusion group, so no dwarf holds both.
 - **Fit.** Each profession names a main and a second stat (`stats` in professions.json).
   Its fit is the main stat twice and the second once, rounded to a step
-  (`DwarfAssets.profession_fit`); the career map shows it (doc 23). The pairs, the planned
-  careers' included:
+  (`DwarfAssets.profession_fit`); the career map shows it (doc 23). In a trade whose goods
+  carry quality (the Blacksmith's tools, the Carpenter's and the Stonemason's furniture:
+  `quality_goods` in professions.json), fit also says how good a dwarf's work can become: its
+  level and its fit add up to the tier of each piece (doc 44, "Quality"). A trade that names no stats counts as an
+  Average fit there. The pairs, the planned careers' included:
 
   | Profession | Main | Second |
   |---|---|---|
@@ -915,8 +1069,10 @@ word; fixed at birth; the ledger on the Traits tab, chosen from three concepts (
   Excellent Strength swings in 0.8 ÷ 1.12 of the time, so practice still counts for more
   than birth. Gathering, planting, hauling, walking and furniture work keep their speed.
   The sheet says how much: "Crafts and builds 6% faster", "Fishes and farms 6% faster".
-- **Toughness** gives the hit points (Health, below). Agility and Charisma do nothing yet,
-  and the sheet says "Not active yet: …". What each stat is meant to do later:
+- **Toughness** gives the hit points (Health, below). **Charisma** sets what a chat with the
+  dwarf gives the other (Company, above; `mood.company`): the sheet says "Others get +4
+  happiness from a chat with this dwarf". Agility does nothing yet, and the sheet says "Not
+  active yet: …". What each stat is meant to do later:
 
   | Stat | Later |
   |---|---|
@@ -925,7 +1081,7 @@ word; fixed at birth; the ledger on the Traits tab, chosen from three concepts (
   | Toughness | Healing speed, blows taken |
   | Wits | Smithing |
   | Wisdom | Fishing (doc 289) and farming (doc 309) now; later brewing, tracking, healing others |
-  | Charisma | Prices, hosting, squad morale |
+  | Charisma | A chat's lift now (Company); later prices, hosting, squad morale |
 
 - **Never a gate, never a job picker.** Any dwarf can take any profession, and nothing a
   dwarf may do depends on a stat. The scheduler still picks by distance and profession;
@@ -999,7 +1155,9 @@ Rough Stone, the Miner's nothing, and no trade opened another.
 - **Workers keep the stone pick.** Mining is common work. The Miner is the dwarf who holds a copper
   pick: it takes a fifth off the digging time (the tool's `equipment.dig_time`, 0.8), and the
   Miner's levels take theirs off that (`DwarfAssets.mining_duration_multiplier`). A Miner loaded
-  from a save without a pick digs at a Worker's pace.
+  from a save without a pick digs at a Worker's pace. How well the pick was made moves its
+  share by 5% of the time a tier, and the saw, the chisel and the hoe move their holders'
+  crafting and field work the same way (doc 44, "Quality"; `DwarfAssets.tool_time_share`).
 - **The trades arrive one at a time.** A bar takes four game hours to melt (doc 44), so the first
   pick, saw and chisel come in the order the player chooses.
 - **What the camp can make without a trade** is in doc 44 ("Rudimentary is the first camp"): light,
@@ -1153,7 +1311,7 @@ profession's primary tasks (5% unless noted), so level 5 is 20% faster and level
 | Innkeeper | `SERVE_DRINK`, `SEAT_GUEST`, `COLLECT_NIGHT_STAND_COINS`, `RESTOCK_TAVERN_STORAGE` | Tavern | Not on the career map. +1 coin lodging fee per level; see `51_visitors.md` |
 | Carpenter (live) | `CRAFT` (the Carpenter's page) first, then the common work | — | Live (doc 293): promotes with a copper saw a Blacksmith makes (doc 306) and makes its own carpenter's bench, a peeled log workbench, at the crude workbench; at the bench it still swings a stone adze until the saw is drawn in its hands. Levels: 5% less crafting time. At the bench it makes storage furniture (doc 294), tables, benches, fences and the board-game table; the bed and the doors are a Worker's (doc 44). Planned: planks and Tier 2 pieces, held by the owner, and a joiner's bench (doc 44, "Specialist workbenches") |
 | Blacksmith (live) | `COLLECT`, then `CRAFT` (the Blacksmith's page), then the common work | — | The one metalworking profession: no Weaponsmith or Armorsmith (owner, 2026-10-31). Live (doc 297): promotes with a stone hammer and makes its own basic smelter at the crude workbench, melts copper ore over coal or logs into copper bars and hammers each, with a log, into one of the other trades' tools (doc 306): the copper pick, saw, chisel and hoe; its crafting is stonework, by Strength. Levels: 5% less crafting time. Planned: the Smelter and the Forge, iron, then iron tools, weapons and armour (doc 44) |
-| Ranger (live) | `COLLECT` (dried fish off the rack), `CRAFT` (the Ranger's page: the drying rack and hanging fish), then `FISH`, then `HAUL`; hunting later | — | Live (doc 292): promotes with the Ranger's kit, a spear bound to the rod it fishes with, and its levels make catches bigger instead of faster. The owner renamed the Hunter on 2026-11-01 when it took fishing; Hunter had been their pick over Trapper (2026-10-09). Planned: fish that differ and rare fish (`00_todo.md`, Food), then hunting (doc 45) |
+| Ranger (live) | `COLLECT` (dried fish and dried mushrooms off their racks), `CRAFT` (the Ranger's page: its two racks, hanging fish and setting out mushrooms), then `FISH`, then `HAUL`; hunting later | — | Live (doc 292): promotes with the Ranger's kit, a spear bound to the rod it fishes with, and its levels make catches bigger instead of faster. The owner renamed the Hunter on 2026-11-01 when it took fishing; Hunter had been their pick over Trapper (2026-10-09). Planned: fish that differ and rare fish (`00_todo.md`, Food), then hunting (doc 45) |
 | Stonemason (live) | `CRAFT` (the Stonemason's page) first, then the common work | — | The owner's name, not Stonesmith (2026-10-09). Live (doc 293): promotes with a copper chisel a Blacksmith makes (doc 306) and makes its own mason's bench, a split slab on two stumps, at the crude workbench, a maul in hand; its crafting is stonework, by Strength. Levels: 5% less crafting time. Makes the stone stool and the hearth at the mason's bench. Planned: dressed stone, held by the owner, and a carver's bench (doc 44, "Specialist workbenches") |
 
 Level 6 needs both 10,000 tasks and the profession's calling trait (see Planned
@@ -1175,9 +1333,10 @@ rules:
   late lease). The old profession stays until the pickup ends. A sleeping dwarf, or one
   still leaving a ladder, cannot begin.
 - **Finding the kit.** Read-only loose and storage quotes and a bounded reachability check
-  pick the nearest reachable kit; an unreachable one is excluded and the next tried. Only
-  that exact item is reserved or withdrawn, so another appointment or a hauler cannot
-  take it.
+  pick the best reachable kit, and the nearest of that tier: a tier of quality counts for
+  more than any distance (the quotes' `quality_margin`; doc 44, "Quality"). An unreachable
+  one is excluded and the next best tried. Only that exact item is reserved or withdrawn,
+  so another appointment or a hauler cannot take it.
 - **Pickup** uses the ordinary carry pose. At hand contact the kit leaves ItemDropManager
   as cargo; when the motion ends the same node becomes a hidden equipped child of the
   dwarf and is no longer cargo.
@@ -1186,6 +1345,24 @@ rules:
   a lifted one drops intact at the dwarf's feet. Sleep never removes an equipped tool.
 - **Leaving the profession** drops the kit at the dwarf's feet as available goods;
   experience is kept.
+- **Swapping up (2026-11-22, doc 318).** A dwarf holding a tool that carries quality
+  fetches a better-made one of its kind when one lies free. It is the same appointment for
+  the role the dwarf already has (`swapping()`: `pending_role` is its own profession), so
+  finding, pickup, cancelling and saves work as above.
+  - **When.** Between jobs: with nothing to do and nothing in hand (`_tick`), or as the next
+    job arrives (`receive_task`), since a dwarf with work queued is never idle. It gives that
+    job back (released as a need) and takes work again once the tool is in hand. Never from
+    the middle of a job, and an idle dwarf does not break off a walk, a seat or a chat for it:
+    only while it stands about between them (its leisure `state` is "waiting").
+  - **How often.** `begin_swap_if_due()` looks at most every `check_seconds` and waits
+    `retry_seconds` after a fetch that failed or was cancelled (`swap` in
+    `data/items/quality.json`; game seconds, counted by `pass_time`).
+  - **What is free.** A tool lying loose and unclaimed, or stored and not on its way out
+    (`better_free()`). A forbidden tool is not free: forbid a tool to keep it for someone.
+  - **The old tool** is set down where the better one was taken up, as available goods.
+    The next dwarf of the trade with a worse tool may take it in turn.
+  - **Silent.** A swap is no promotion: no chime, no news, and a swap given up leaves no
+    message. The sheet says "Fetching a better tool" while it lasts.
 - **Inventory** counts an equipped tool in the total and as reserved, never available, so
   a Keep in stock order still makes a spare; Locate goes to its dwarf.
 - **Saves.** The dwarf's `equipment` holds `tool`, its `material_id` and any

@@ -42,7 +42,7 @@ func tick(seconds: float) -> void:
 			return
 		state = "walking"
 		travel_left = agent.get_food().start_walk(route.path)
-		agent.get_food().message = "No reachable harvested food. Picking nearby wild berries."
+		agent.get_food().message = "No reachable harvested food. Picking nearby wild food."
 	elif not owner.forage_available(id,agent.dwarf_id):
 		_fail()
 	elif state == "walking":

@@ -21,6 +21,7 @@
       "detail": "Harvest berries or make stored food accessible."
     },
     "promoted": {"text": "{name} is now a {profession}."},
+    "work_better": {"text": "{name}'s work is now {quality}.", "detail": "What this crafter makes from now on is of this quality. Goods already made stay as they are."},
     "arrived": {"text": {"one": "A {animal} has arrived from the {edge}.", "other": "{count} {animals} have arrived from the {edge}."}},
     "founded": {"text": "{name} is founded."},
     "founded_with": {
@@ -29,10 +30,23 @@
     },
     "food_rotted": {"text": {"one": "{count} {item} rotted {where}.", "other": "{count} {items} rotted {where}."}},
     "food_going_bad": {"text": "{Items} {where} are going bad: {days} left."},
+    "morels_season": {"text": "Morels are up in the woods.", "detail": "They stand a few days near old oaks and pines."},
+    "morels_rain": {"text": "Morels are up after the rain.", "detail": "They stand a few days near old oaks and pines."},
+    "penny_buns_season": {"text": "Penny buns are up in the woods.", "detail": "They stand a few days near old oaks and pines."},
+    "penny_buns_rain": {"text": "Penny buns are up after the rain.", "detail": "They stand a few days near old oaks and pines."},
+    "wild_garlic_season": {"text": "Wild garlic is up near the oaks.", "detail": "One picking, and it is gone until next spring."},
     "crop_late": {
       "text": {"one": "{count} tile of {crops} in Field {field} was not ripe when {season} came.", "other": "{count} tiles of {crops} in Field {field} were not ripe when {season} came."},
       "detail": "A Farmer will hoe them under."
-    }
+    },
+    "first_step_chop_tree": {"text": "{name}: “Good timber. Now we're getting somewhere.”"},
+    "first_step_gather_stone": {"text": "{name}: “Stone for walls, and for a hearth one day.”"},
+    "first_step_make_storage": {"text": "{name}: “A proper store. Now everything has a place.”"},
+    "first_step_make_workbench": {"text": "{name}: “A bench. Every hall began as a stump and a dwarf with an axe.”"},
+    "first_step_make_fire": {"text": "{name}: “Now it feels like a camp.”"},
+    "first_step_make_bed": {"text": "{name}: “Straw on logs beats stone on stone.”"},
+    "first_step_dig": {"text": "{name}: “Down we go. The mountain keeps its secrets deep.”"},
+    "first_steps_done": {"text": "{name}: “That is a camp. The rest is up to you.”"}
   },
   "places": {"ground": "on the ground", "storage": "in storage", "stockpile": "in Stockpile {zone}", "piece": "on the {piece}"}
 }

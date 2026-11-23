@@ -258,7 +258,7 @@ func show_room(room: Dictionary) -> void:
 	_show_needs(room, own, kind, counts)
 	var pieces := RoomManager.room_furniture(room)
 	_show_comfort(room, pieces, kind)
-	_show_furniture(pieces)
+	_show_furniture(pieces, appeal.get("parts", []))
 	_types.show_room(room)
 	# Details.
 	_detail_rows.volume.text = "%d blocks" % int(room.get("volume", 0))
@@ -439,14 +439,31 @@ func _keeping(room: Dictionary) -> Array:
 			roundi(float(spoilage.config.reference_c))]]
 
 
-func _show_furniture(pieces: Dictionary) -> void:
+## The room's pieces as pictures with counts, one tile a design. A design's pieces that are not
+## of Standard make stand on their quality's tile beside it, lowest first (doc 318, "The mark").
+## `parts` are the room's appeal parts, which name each piece's quality.
+func _show_furniture(pieces: Dictionary, parts: Array) -> void:
+	var apart := {}   # design -> {quality: how many of it}
+	for part: Dictionary in parts:
+		var quality := String(part.get("quality", ""))
+		if quality.is_empty() or quality == ItemQuality.standard(): continue
+		var of_design: Dictionary = apart.get_or_add(String(part.key), {})
+		of_design[quality] = int(of_design.get(quality, 0)) + int(part.count)
 	var keys: Array = pieces.keys()
 	keys.sort()
 	var items := []
 	for key: String in keys:
 		var name := String(ContentRegistry.furniture_def(key).get("display_name", key.get_slice(":", 2).capitalize()))
-		items.append({"id": key, "picture": _texture(Pictures.furniture(key)),
-			"count": int(pieces[key]), "tooltip": "%s × %d" % [name, int(pieces[key])]})
+		var picture := _texture(Pictures.furniture(key))
+		var tiers: Dictionary = apart.get(key, {})
+		var plain := int(pieces[key])
+		for quality: String in tiers: plain -= int(tiers[quality])
+		for quality: String in ItemQuality.tiers():
+			if quality == ItemQuality.standard():
+				if plain > 0: items.append({"id": key, "picture": picture, "count": plain, "tooltip": "%s × %d" % [name, plain]})
+			elif int(tiers.get(quality, 0)) > 0:
+				items.append({"id": "%s|%s" % [key, quality], "picture": picture, "count": int(tiers[quality]), "tile": ItemQuality.tile(quality),
+					"tooltip": "%s × %d" % [ItemQuality.named(name, quality), int(tiers[quality])]})
 	_furniture.show_groups([{"id": "furniture", "items": items}])
 	_furniture.visible = not items.is_empty()
 	_furniture_empty.visible = items.is_empty()
@@ -470,6 +487,10 @@ func _show_appeal(room: Dictionary, appeal: Dictionary) -> void:
 		var count := int(part.count)
 		_set_part(_appeal_rows[i], String(part.name), "%d × %s" % [count, Appeal.signed(float(part.value))] if count > 1 else "",
 			float(part.value) * count)
+		# A piece's picture sits on its quality's tile, as on Overview (doc 318, "The mark").
+		var tile := ItemQuality.tile(String(part.get("quality", "")))
+		if tile.a > 0.0: _appeal_rows[i].frame.add_theme_stylebox_override("panel", UITheme.icon_tile_style(tile))
+		else: _appeal_rows[i].frame.remove_theme_stylebox_override("panel")
 	_appeal_empty.visible = parts.is_empty()
 	var total := float(appeal.total)
 	var share := float(appeal.share)

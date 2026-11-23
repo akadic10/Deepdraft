@@ -27,12 +27,14 @@
 [ext_resource type="Script" path="res://scripts/ui/TerrainExplorerProvider.gd" id="24_terrain_explorer"]
 [ext_resource type="Script" path="res://scripts/ui/WorldLoadingScreen.gd" id="25_loading"]
 [ext_resource type="Script" uid="uid://cb6brkkvx3ufx" path="res://scripts/systems/XrayController.gd" id="26_xray"]
-[ext_resource type="Script" path="res://scripts/ui/DwarfNeedIndicators.gd" id="27_needs"]
+[ext_resource type="Script" path="res://scripts/ui/DwarfIndicators.gd" id="27_needs"]
 [ext_resource type="Script" path="res://scripts/systems/AppealViewController.gd" id="28_appeal"]
 [ext_resource type="Script" path="res://scripts/systems/ItemStamperController.gd" id="29_stamper"]
 [ext_resource type="Script" path="res://scripts/systems/TemperatureViewController.gd" id="30_temperature"]
 [ext_resource type="Script" path="res://scripts/systems/FishingSystem.gd" id="31_fishing"]
 [ext_resource type="Script" path="res://scripts/systems/FarmingSystem.gd" id="32_farming"]
+[ext_resource type="Script" path="res://scripts/systems/FirstSteps.gd" id="33_first_steps"]
+[ext_resource type="Script" path="res://scripts/systems/GuideTips.gd" id="34_guide_tips"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_sky"]
 sky_top_color = Color(0.42, 0.58, 0.78, 1)
@@ -166,6 +168,17 @@ dock_ui_path = NodePath("../DockUI")
 slice_controller_path = NodePath("../SliceController")
 window_manager_path = NodePath("../UIWindowManager")
 
+[node name="FirstSteps" type="Node" parent="."]
+script = ExtResource("33_first_steps")
+dock_ui_path = NodePath("../DockUI")
+camera_path = NodePath("../CameraRig")
+flora_path = NodePath("../SurfaceFloraSpawner")
+details_path = NodePath("../SurfaceDetailManager")
+
+[node name="GuideTips" type="Node" parent="."]
+script = ExtResource("34_guide_tips")
+dock_ui_path = NodePath("../DockUI")
+
 [node name="FurniturePlacementController" type="Node3D" parent="."]
 script = ExtResource("12_furniture")
 dock_ui_path = NodePath("../DockUI")
@@ -209,7 +222,7 @@ explorer_path = NodePath("../ObjectExplorerController")
 details_path = NodePath("../SurfaceDetailManager")
 mining_path = NodePath("../MiningDesignationController")
 
-[node name="DwarfNeedIndicators" type="CanvasLayer" parent="."]
+[node name="DwarfIndicators" type="CanvasLayer" parent="."]
 script = ExtResource("27_needs")
 dwarf_director_path = NodePath("../DwarfDirector")
 

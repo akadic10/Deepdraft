@@ -20,9 +20,14 @@ const SHIFT := .1
 const LOOK := .55
 
 
-static func at(t: float, dwarf_seed: int) -> Dictionary:
-	var pose := {"shift":0.0,"roll":0.0,"lean":0.0,"nod":0.0,"rise":0.0,"look":0.0,"tilt":0.0,
+## Standing with no gesture: what a chat's talking pose is laid over (DwarfTalkPose).
+static func still() -> Dictionary:
+	return {"shift":0.0,"roll":0.0,"lean":0.0,"nod":0.0,"rise":0.0,"look":0.0,"tilt":0.0,
 		"left_reach":0.0,"right_reach":0.0,"left_grip":Vector3.ZERO,"right_grip":Vector3.ZERO}
+
+
+static func at(t: float, dwarf_seed: int) -> Dictionary:
+	var pose := still()
 	var slot := floori(t/SLOT_SECONDS)
 	var roll := _roll(slot,dwarf_seed)
 	var kind := _kind(roll)

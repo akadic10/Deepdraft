@@ -40,6 +40,11 @@ Family contracts:
 - **Bushes, flowers and reeds** keep every young, seasonal, picked and packed path
   (`plants.py`, `voxel_plants.json`). Young crowns fit below their clearance with real
   depth. Packing translates the exact plant, and picking removes only the fruit.
+- **The woodland food** (doc 316: morels, penny buns, wild garlic) is that family's too
+  (`woodland.py`, the `woodland` palette in `voxel_plants.json`). Each is one model with no
+  season, no picked form and no packing: a picked plant is gone. The mushrooms keep to their
+  tile on a small moss cushion; the garlic carpet reaches past its tile on purpose, three
+  cells at its low edges and four at its high ones, with no collision.
 - **Dwarves** keep detached hands and feet, all appearance pools, contacts and
   occupations. The hand is a mitten plus a separate untinted cuff mesh, and the closed
   eyelids (`presentation/`) sit exactly over the open bead eyes. The head layout
@@ -70,16 +75,16 @@ Family contracts:
 | Family | Location under `assets/models/` | GLBs |
 |---|---|---:|
 | Trees | `flora/trees/` | 94 |
-| Bushes, flowers, reeds | `flora/{bushes,flowers,reeds}/` | 76 |
+| Bushes, flowers, reeds and the woodland food (doc 316) | `flora/{bushes,flowers,reeds,woodland}/` | 79 |
 | Crops: the field vegetables with the bare tilled tile (doc 309), and the brewing crops' placeholders | `flora/crops/` | 37 |
 | Ground stones | `rocks/` | 6 |
 | Dwarves: appearance parts, hair as it lies under a hat, trade hats, work tools | `characters/dwarves/` | 85 |
-| Eyelids and meal servings | `presentation/` | 7 |
+| Eyelids and meal servings | `presentation/` | 8 |
 | Wildlife | `animals/` | 23 |
-| Furniture, support forms and flame libraries | `furniture/` | 40 |
-| Loose goods | `items/` | 132 |
+| Furniture, support forms and flame libraries | `furniture/` | 42 |
+| Loose goods | `items/` | 147 |
 | Materials crate and built log pieces | `construction/` | 2 |
-| **Total** | | **502** |
+| **Total** | | **523** |
 
 The seven field vegetables are the plants of a Farmer's fields (doc 42, "Fields"): three stages
 each, kale's picked form, and the bare tilled tile, every one carrying its tile's soil ridges.

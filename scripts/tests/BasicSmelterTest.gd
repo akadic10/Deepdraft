@@ -227,7 +227,8 @@ func _run() -> void:
 		and absf(float(hammered.surface.y) - (anvil.node.global_position.y + .9375)) < .01 and String(hammered.get("worked", "")) == BAR,
 		"the bar is hammered with the maul on the anvil stone, at bench height, and not at the smelter: %s" % [hammered])
 	var pick: Node3D = drops.nearest_loose_of_key(PICK, worker.current_cell())
-	_expect(pick != null and root.get_node("CraftMaterials").of_item(pick) == "base:material:oak", "the pick keeps its haft's wood")
+	# Its make holds its maker's tier beside the wood (doc 318; ItemQualityTest has the tiers' checks).
+	_expect(pick != null and root.get_node("CraftMaterials").material_of(root.get_node("CraftMaterials").of_item(pick)) == "base:material:oak", "the pick keeps its haft's wood")
 	_expect(int(worker.profession_experience.get(BLACKSMITH, 0)) == 3, "a tool counts toward the practice too")
 	# With no coal left, a bar is melted over two logs: they go to the fire hole, the ore to the pot.
 	drops.spawn_drop(COPPER_ORE, 2, Vector3i(41, 21, 47))

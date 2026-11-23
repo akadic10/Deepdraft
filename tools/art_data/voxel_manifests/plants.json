@@ -2598,6 +2598,102 @@
         "variant": 1,
         "season": "winter"
       }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 544,
+          "visual_triangles": 1222,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 352
+          },
+          "min": [
+            -0.4375,
+            0.0,
+            -0.4375
+          ],
+          "max": [
+            0.4375,
+            0.75,
+            0.4375
+          ]
+        }
+      ],
+      "bytes": 166488,
+      "sha256": "dc6e08410570c7ee40f89169b715be277e66f6af63b1e5010c41e1de7416b905",
+      "path": "assets/models/flora/woodland/morels.glb",
+      "authoring": {
+        "species": "woodland",
+        "plant": "morels"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 501,
+          "visual_triangles": 948,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 354
+          },
+          "min": [
+            -0.5,
+            0.0,
+            -0.5
+          ],
+          "max": [
+            0.4375,
+            0.5,
+            0.375
+          ]
+        }
+      ],
+      "bytes": 137068,
+      "sha256": "adc584219d286a3bba0f4ba35eaf5e2399661e22648750a226e31c2d58609510",
+      "path": "assets/models/flora/woodland/penny_buns.glb",
+      "authoring": {
+        "species": "woodland",
+        "plant": "penny_buns"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 741,
+          "visual_triangles": 3220,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 2112
+          },
+          "min": [
+            -0.6875,
+            0.0,
+            -0.6875
+          ],
+          "max": [
+            0.75,
+            0.5,
+            0.75
+          ]
+        }
+      ],
+      "bytes": 544196,
+      "sha256": "3f77b53b11583f97902c01209d7df535274be5af7bbd77090c917edfd1cefc72",
+      "path": "assets/models/flora/woodland/wild_garlic.glb",
+      "authoring": {
+        "species": "woodland",
+        "plant": "wild_garlic"
+      }
     }
   ]
 }

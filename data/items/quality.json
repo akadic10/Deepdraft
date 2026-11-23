@@ -1,0 +1,30 @@
+{
+  "__comment": "Item quality (doc 318), read by ItemQuality. A good that carries quality says so in items.json (`quality`), and a trade whose page makes such goods names them in professions.json (`quality_goods`). `tiers` runs lowest first. A tier's `code` is what logic and saves hold and its `word` what the player reads. `from` is the least sum of the maker's level in the trade (1 to 5) and fit for it (Poor 1 to Excellent 5) that gives the tier. `tile` is the colour its picture tile takes in a window; a tier without one keeps the window's own. `appeal` is what a piece of furniture of the tier adds to its appeal, beside its design and its wood (none: nothing). `standard` is the tier of a good with none recorded, and the one whose word a name leaves out. `time_per_tier` is the share of its work's time a tool takes off for each tier above Standard, and adds for one below. `work_time` words what a tool does to the work it names in items.json (`equipment.work`): `less` and `more` take the percent, `same` is a tool that changes nothing. `swap` times a dwarf's look for a better tool of its own kind, in game seconds: `check_seconds` between looks, `retry_seconds` after a fetch that failed.",
+  "standard": "standard",
+  "time_per_tier": 0.05,
+  "swap": {"check_seconds": 10.0, "retry_seconds": 120.0},
+  "tiers": [
+    {"code": "poor", "word": "Poor", "from": 2, "tile": "#7d776a", "appeal": -1},
+    {"code": "standard", "word": "Standard", "from": 5},
+    {"code": "fine", "word": "Fine", "from": 7, "tile": "#5f8b4a", "appeal": 1},
+    {"code": "masterwork", "word": "Masterwork", "from": 9, "tile": "#7b5ea7", "appeal": 2},
+    {"code": "legendary", "word": "Legendary", "from": 10, "tile": "#c59532", "appeal": 4}
+  ],
+  "lines": {
+    "named": "{quality} {name}",
+    "makes": "Makes {quality} {goods}",
+    "makes_until": "Makes {quality} {goods} · {next} at level {level}",
+    "would_make": "Would make {quality} {goods}",
+    "would_make_until": "Would make {quality} {goods} · {next} at level {level}",
+    "better_free": "A better tool is free: {name}. This dwarf fetches it between jobs.",
+    "fetching_better": "Fetching a better tool: {name}.",
+    "place_heading": "QUALITY · the best made is placed first",
+    "waiting_for": "Waiting for {names}",
+    "counted": "{quality} · {count}"
+  },
+  "work_time": {
+    "mining": {"less": "{percent}% less digging time", "more": "{percent}% more digging time", "same": "No work-speed bonus"},
+    "crafting": {"less": "{percent}% less work time crafting", "more": "{percent}% more work time crafting", "same": "No work-speed bonus"},
+    "farming": {"less": "{percent}% less work time in the fields", "more": "{percent}% more work time in the fields", "same": "No work-speed bonus"}
+  }
+}

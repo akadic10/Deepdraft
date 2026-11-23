@@ -37,8 +37,8 @@ func settle(motion: RefCounted) -> int:
 func pixels_match(motion: RefCounted) -> bool:
 	for key: Vector3i in motion.slots:
 		var index: int = motion.slots[key]
-		var velocity: Vector2 = motion.velocity(key)
-		if motion.image.get_pixel(index%Motion.WIDTH,index/Motion.WIDTH) != Color(velocity.x,velocity.y,0,0): return false
+		var drawn: Vector2 = motion.current(key)
+		if motion.image.get_pixel(index%Motion.WIDTH,index/Motion.WIDTH) != Color(drawn.x,drawn.y,0,0): return false
 	return true
 
 func _run() -> void:
@@ -89,6 +89,7 @@ func _run() -> void:
 		settle(motion)
 		check(motion.velocities==expected and pixels_match(motion),"Reference mismatch at sample %d" % tick)
 	check(motion.velocities==expected and pixels_match(motion),"Repeated budgeted samples drifted from the reference")
+	check(not motion.steady.is_empty(),"Eight seconds of samples never reached what is drawn")
 	motion.upload()
 	var flux_before := flow.surface_flux.duplicate()
 	var velocity_before := motion.velocities.duplicate()

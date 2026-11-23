@@ -1,0 +1,56 @@
+Deepdraft - recorded voices of the dwarves
+
+All 4 recordings were released under CC0 1.0 Universal, as stated on each source page.
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Legal code: https://creativecommons.org/publicdomain/zero/1.0/legalcode
+Retrieved: 2026-11-21
+
+Each local master is a decoded copy of Freesound's public HQ MP3 preview, not the original
+lossless upload (the originals need a Freesound login). source.json records each download
+URL, the hashes, the conversion and the edit regions; tools/generate_voice_audio.py rebuilds
+the game's clips from these masters without a download.
+
+15 seconds of "blah blah blah"
+Author: unfa
+Source: https://freesound.org/people/unfa/sounds/165539/
+Preview: https://cdn.freesound.org/previews/165/165539_1038806-hq.mp3
+Local master: blah_blah.wav
+Used for: a dwarf talking in a chat: a man saying "blah" over and over, as if describing something
+The uploader's description: "It's a short recording I made for an animation my friend was working on. It's a male voice sayin multiple "blah" as he were describing something with emphazis. Recorded (as a 48khz/16bit PCM), denoised, normalized and converted to FLAC using Audacity. Used mics were front stereo XYs from Zoom H2 connected via USB.". Upstream processing the uploader states: denoised and normalized in Audacity.
+Original upload: Flac (.flac), 48 kHz, 16 bit, Stereo; downloading it needs a Freesound login
+Channel used: left microphone (the stronger of two that differ)
+
+Sadiquecat MKE600 - Greetings - Hey
+Author: Sadiquecat
+Source: https://freesound.org/people/Sadiquecat/sounds/818146/
+Preview: https://cdn.freesound.org/previews/818/818146_5287430-hq.mp3
+Local master: hey.wav
+Used for: a hello in passing: a man saying "hey"
+The uploader's description: "Check out the pack : https://freesound.org/people/Sadiquecat/packs/44017/ Subject : A mid 20s dude saying generic lines in a MKE-600 microphone. Date YMD : 2025 July 29 Location : Indoors France. Inside a "DIY sound booth" which is just a blanket fort with blankets and micstands. Hardware : Tascam FR-AV2 in 32bit 192khz. Sennheiser MKE600 P48, no HPF. A pop filter. Speaking roughly 3cm to the tip of the microphone. Weather : Processing : Trimmed and normalised in Audacity. Notes : Tips : Impulse response of the booth https://freesound.org/people/Sadiquecat/sounds/817801/ Other voice acting packs : https://freesound.org/people/Sadiquecat/packs/43317/ https://freesound.org/people/Sadiquecat/packs/43999/ https://freesound.org/people/Sadiquecat/packs/41496/ Attribution is greatly appreciated but not required. Recommendation : X sound by Sadiquecat on Freesound.org in CC0 licence. Hope you enjoy :) PS: Id love to hear how you use this sound, feel free to link your creations or share how/why you listen to this :)". Upstream processing the uploader states: trimmed and normalised in Audacity.
+Original upload: Wave (.wav), 192 kHz, 24 bit, Mono; downloading it needs a Freesound login
+Channel used: original mono
+
+Sadiquecat MKE600 - Greetings - Hello
+Author: Sadiquecat
+Source: https://freesound.org/people/Sadiquecat/sounds/818145/
+Preview: https://cdn.freesound.org/previews/818/818145_5287430-hq.mp3
+Local master: hello.wav
+Used for: a hello in passing: a man saying "hello"
+The uploader's description: "Check out the pack : https://freesound.org/people/Sadiquecat/packs/44017/ Subject : A mid 20s dude saying generic lines in a MKE-600 microphone. Date YMD : 2025 July 29 Location : Indoors France. Inside a "DIY sound booth" which is just a blanket fort with blankets and micstands. Hardware : Tascam FR-AV2 in 32bit 192khz. Sennheiser MKE600 P48, no HPF. A pop filter. Speaking roughly 3cm to the tip of the microphone. Weather : Processing : Trimmed and normalised in Audacity. Notes : Tips : Impulse response of the booth https://freesound.org/people/Sadiquecat/sounds/817801/ Other voice acting packs : https://freesound.org/people/Sadiquecat/packs/43317/ https://freesound.org/people/Sadiquecat/packs/43999/ https://freesound.org/people/Sadiquecat/packs/41496/ Attribution is greatly appreciated but not required. Recommendation : X sound by Sadiquecat on Freesound.org in CC0 licence. Hope you enjoy :) PS: Id love to hear how you use this sound, feel free to link your creations or share how/why you listen to this :)". Upstream processing the uploader states: trimmed and normalised in Audacity.
+Original upload: Wave (.wav), 192 kHz, 24 bit, Mono; downloading it needs a Freesound login
+Channel used: original mono
+
+Sadiquecat MKE600 - Greetings - Yo
+Author: Sadiquecat
+Source: https://freesound.org/people/Sadiquecat/sounds/818149/
+Preview: https://cdn.freesound.org/previews/818/818149_5287430-hq.mp3
+Local master: yo.wav
+Used for: a hello in passing: a man saying "yo"
+The uploader's description: "Check out the pack : https://freesound.org/people/Sadiquecat/packs/44017/ Subject : A mid 20s dude saying generic lines in a MKE-600 microphone. Date YMD : 2025 July 29 Location : Indoors France. Inside a "DIY sound booth" which is just a blanket fort with blankets and micstands. Hardware : Tascam FR-AV2 in 32bit 192khz. Sennheiser MKE600 P48, no HPF. A pop filter. Speaking roughly 3cm to the tip of the microphone. Weather : Processing : Trimmed and normalised in Audacity. Notes : Tips : Impulse response of the booth https://freesound.org/people/Sadiquecat/sounds/817801/ Other voice acting packs : https://freesound.org/people/Sadiquecat/packs/43317/ https://freesound.org/people/Sadiquecat/packs/43999/ https://freesound.org/people/Sadiquecat/packs/41496/ Attribution is greatly appreciated but not required. Recommendation : X sound by Sadiquecat on Freesound.org in CC0 licence. Hope you enjoy :) PS: Id love to hear how you use this sound, feel free to link your creations or share how/why you listen to this :)". Upstream processing the uploader states: trimmed and normalised in Audacity.
+Original upload: Wave (.wav), 192 kHz, 24 bit, Mono; downloading it needs a Freesound login
+Channel used: original mono
+
+These are real voices. The talk is a man saying "blah", so it has no words in it; the greetings are
+the words "hey", "hello" and "yo". No synthetic layers or time stretching are baked into any clip,
+and each file keeps its recording's pitch. The game plays a clip a little lower or higher for each
+dwarf, which changes its speed with its pitch.

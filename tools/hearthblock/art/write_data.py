@@ -41,8 +41,10 @@ ICON_SPECIES = {'rabbit': ['fur', 'cream', 'nose', 'eye', 'glint', 'ear'],
                 'deer': ['coat', 'back', 'cream', 'nose', 'pupil', 'eye', 'ear', 'antler'],
                 'wolf': ['fur', 'light', 'cream', 'nose', 'eye', 'glint', 'shade', 'ear'],
                 'duck': ['male_crown', 'male_bill', 'ring', 'eye']}
-# The Development icons (doc 23) keep the Sky Dial's storm cloud, rain, snow and pine colours.
-ICON_SKY = ['storm', 'storm_shade', 'rain', 'snow', 'snow_shade', 'pine', 'pine_light', 'pine_dark']
+# The Development icons (doc 23) keep the Sky Dial's storm cloud, rain, snow and pine colours, and
+# the speech bubble's weather pictures (doc 41, "Company") its sun and clouds as well.
+ICON_SKY = ['storm', 'storm_shade', 'rain', 'snow', 'snow_shade', 'pine', 'pine_light', 'pine_dark',
+            'sun', 'sun_light', 'sun_dark', 'cloud', 'cloud_shade']
 ICON_EXTRA = {'arrow': '5E9B47', 'arrow_light': '86BF63', 'arrow_dark': '3F6E31',      # placement green
               'burlap': 'B0905F', 'burlap_dark': '8A6D45', 'zone_line': 'F0E2BE',     # storage ground
               'brass_light': 'F2CF7A',
@@ -62,6 +64,8 @@ ICON_EXTRA = {'arrow': '5E9B47', 'arrow_light': '86BF63', 'arrow_dark': '3F6E31'
               'ore_copper': 'C0703A', 'ore_gold': 'E0B84C', 'turnip': 'E9E1CF', 'turnip_top': '9B5A8C',
               # Dwarf concerns: the food badge's lit apple
               'apple_light': 'E2634B',
+              # The kinds of food (doc 41, "A balanced diet"): the carrot of the Vegetables tile
+              'carrot': 'E08A2C', 'carrot_light': 'F2A64A', 'carrot_dark': 'B5661C',
               # Development: the world's water (data/world_gen/water.json), lit and deepened as
               # WaterMeshBuilder shades it, and the cave explorer's highlight, a little softer
               'water': '58AFC4', 'water_light': '8ACFDD', 'water_dark': '3F8799', 'foam': 'C6EDF0',
@@ -82,6 +86,12 @@ FISHING = {'rod_wood': 'D7BC8C', 'rod_knot': '9E7C50', 'rod_bark': '5E3F29', 'ro
 # The drying rack's dried fish (doc 289, step 3): coppery, redder than any wood swatch, so they
 # never recolour with the rack's wood.
 DRYING = {'dry_skin': '8A4A2A', 'dry_back': '5A321F', 'dry_flesh': 'C27448', 'dry_tail': '6E3E24', 'dry_eye': '24170F'}
+# The mushroom rack's drying mushrooms (doc 316, step 2): the woodland plants' own colours
+# (voxel_plants.json, woodland.palette) but for the stems. A pale cream in a cap's shade is lit by
+# the sky alone and reaches the screen blue-white, so the stem is a warmer, darker cream and its
+# shade is drawn at the neck. None is a wood swatch, so they never recolour with the rack's wood.
+MUSHROOMS = {'cap_dark': '5E3318', 'cap': '8A4B22', 'cap_light': 'A8632E', 'pore': 'D8C183',
+             'stem': 'D6BC88', 'stem_shade': 'B08F5A', 'morel': 'B88B45', 'morel_pit': '6A4721'}
 # Worked stone (doc 301, the owner's pick, 2026-11-10): stone furniture has a dark weathered skin
 # and pale fresh stone where it was split or knocked, as a log has bark and a cut face. Greys,
 # cooler than any wood swatch, so they never recolour with a wood. The mason's bench, the stone
@@ -156,6 +166,11 @@ def models(dwarf_parts, wildlife_parts, icons, sky):
         ('drying_rack', 'furniture', 'hewn', dict(piece='drying_rack', occlusion=GROUND)),
         # Its fish, shown only while a batch dries (doc 289): a part over the rack, as the fence rails.
         ('drying_rack_fish', 'furniture', 'hewn', dict(piece='parts/drying_rack_fish', part='fish')),
+        # The Ranger's mushroom rack (doc 316, step 2; the owner's pick C): the drying tree, a forked
+        # trunk whose four limbs are chopped to points.
+        ('mushroom_rack', 'furniture', 'hewn', dict(piece='mushroom_rack', occlusion=GROUND)),
+        # Its mushrooms, shown only while a batch dries: a part over the rack, as the fish are.
+        ('mushroom_rack_mushrooms', 'furniture', 'hewn', dict(piece='parts/mushroom_rack_mushrooms', part='mushrooms')),
         # The careers' own workbenches (doc 293): the Carpenter's peeled log bench, the
         # Stonemason's split slab on two stumps.
         ('carpenter_bench', 'furniture', 'hewn', dict(piece='carpenter_bench', occlusion=GROUND)),
@@ -237,7 +252,7 @@ def main():
     haft = {k: dwarf_palette[k].lstrip('#') for k in ('wood', 'grain')}
     icon_iron = {k: dwarf_palette[k].lstrip('#') for k in ('tool_leather', 'iron', 'iron_dark', 'steel')}
     tool_stone = {k: v for k, v in WORKED_STONE.items() if k != 'stone_cleft'}
-    palettes |= {'hewn': HEWN | fixed | DRYING | WORKED_STONE | SMELTER, 'oak': OAK | fixed,
+    palettes |= {'hewn': HEWN | fixed | DRYING | WORKED_STONE | SMELTER | MUSHROOMS, 'oak': OAK | fixed,
                 'dwarf': {k: proposal[k].lstrip('#') for k in DWARF_ROLES if k != 'scar'} | {'scar': dwarf_scar.lstrip('#')} | haft
                          | {'rope': fixed['rope'], 'rope_dark': fixed['rope_dark']} | FISHING | GRILLING | tool_stone
                          | HATS | HOE | {k: proposal[k].lstrip('#') for k in FLAMES}}
@@ -251,7 +266,7 @@ def main():
                         # an elder for Development's Dwarf tools: white hair, the medium skin above
                         | {r.replace('hair', 'hair3', 1): _tint(proposal[r], ref['tints']['hair']['white']) for r in HAIR_ROLES}
                         | {f'{s}_{r}': wildlife[f'{s}:{r}'].lstrip('#') for s, roles in ICON_SPECIES.items() for r in roles}
-                        | {r: ref['sky_palette'][r].lstrip('#') for r in ICON_SKY} | FISHING)
+                        | {r: ref['sky_palette'][r].lstrip('#') for r in ICON_SKY} | FISHING | MUSHROOMS)
     palettes['sky'] = {k: v.lstrip('#') for k, v in proposal.items()} | {k: v.lstrip('#') for k, v in ref['sky_palette'].items()}
     out = {}
     for name, group, palette, extra in models(list(ref['dwarf']), list(ref['wildlife']), ref['icon'], ref['sky']):

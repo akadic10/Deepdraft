@@ -28,6 +28,7 @@ var _settlement_page: Dictionary = {}
 var _time_slice: Dictionary = {}
 var _controls: Dictionary = {}
 var _title_screen: Dictionary = {}
+var _how_to_play: Dictionary = {}
 var _item_stamper: Dictionary = {}
 var _tool_bar: Dictionary = {}
 var _loading_screen: Dictionary = {}
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_load_time_slice()
 	_load_controls()
 	_load_title_screen()
+	_load_how_to_play()
 	_load_item_stamper()
 	_load_tool_bar()
 	_load_loading_screen()
@@ -198,7 +200,7 @@ func get_compact_dev_icon() -> Texture2D:
 func _load_dwarf_indicators() -> void:
 	var parsed: Variant = JsonData.read("res://data/ui/dwarf_indicators.json")
 	if parsed == null: return
-	if not parsed.get("icons") is Dictionary:
+	if not parsed.get("icons") is Dictionary or not parsed.get("bubble") is Dictionary:
 		push_error("UIRegistry: invalid dwarf indicator definition")
 		return
 	_dwarf_indicators = parsed
@@ -339,6 +341,23 @@ func _load_title_screen() -> void:
 	_title_screen = JsonData.read_dict("res://data/ui/title_screen.json")
 
 
+## The How to play page (doc 23, "How to play"): its topics, each with an intro and rows of a
+## picture, a title, a line and, for some, keys in the shape of the key list's entries.
+func get_how_to_play() -> Dictionary:
+	return _how_to_play
+
+
+func _load_how_to_play() -> void:
+	_how_to_play = JsonData.read_dict("res://data/ui/how_to_play.json")
+	for topic: Dictionary in _how_to_play.get("topics", []):
+		for row: Dictionary in topic.get("rows", []):
+			for entry: Dictionary in row.get("keys", []):
+				for named: Variant in entry.get("actions", []):
+					for action: String in (named if named is Array else [named]):
+						if not InputMap.has_action(action):
+							push_warning("UIRegistry: How to play names '%s', which is not an input action." % action)
+
+
 ## The DEV item stamper (doc 23): its groups of items, the amounts it jumps to, and how
 ## many recent items it keeps.
 func get_item_stamper() -> Dictionary:
@@ -399,6 +418,7 @@ func reload() -> void:
 	_load_time_slice()
 	_load_controls()
 	_load_title_screen()
+	_load_how_to_play()
 	_load_item_stamper()
 
 

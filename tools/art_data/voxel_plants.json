@@ -1,5 +1,5 @@
 {
-  "description": "Hearthblock plants (doc 256): notched square clumps, leaf pads and stalks on the native 1:16 grid. Offline owner tools/voxel_assets/plants.py; gameplay dimensions and timing live in the plant definitions.",
+  "description": "Hearthblock plants (doc 256): notched square clumps, leaf pads and stalks on the native 1:16 grid. Offline owner tools/voxel_assets/plants.py, and woodland.py for the woodland food (doc 316: its palette by role, and each plant's height in cells); gameplay dimensions and timing live in the plant definitions.",
   "blueberry": {
     "bark": "68533F",
     "spring": [
@@ -391,6 +391,35 @@
         0.34
       ]
     ]
+  },
+  "woodland": {
+    "palette": {
+      "moss_dark": "2F4A2B",
+      "moss": "3F6133",
+      "moss_light": "55793A",
+      "twig": "5B4026",
+      "litter": "8A5A2B",
+      "cap_dark": "5E3318",
+      "cap": "8A4B22",
+      "cap_light": "A8632E",
+      "pore": "D8C183",
+      "stem": "EADDBF",
+      "stem_shade": "C9B892",
+      "morel_pit": "6A4721",
+      "morel": "B88B45",
+      "morel_ridge": "D8B46A",
+      "leaf_dark": "1F5A36",
+      "leaf": "2F7A41",
+      "leaf_light": "49994C",
+      "stalk": "79AE62",
+      "flower": "F6F3E8",
+      "flower_shade": "D4D2BF"
+    },
+    "heights": {
+      "morels": 12,
+      "penny_buns": 8,
+      "wild_garlic": 8
+    }
   },
   "packing": {
     "cloth": "B6A27E",

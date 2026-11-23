@@ -839,7 +839,8 @@ func _build_nonempty_colony_state() -> String:
 			"sleep": 0.4,
 			"sleeping": true,
 			"sleep_hours_left": 2.5,
-			"food": {"value":0.32,"last_meal":"base:item:apple","last_dining":"seat_only","hours_since_meal":3.75,"retry_hours":0.1},
+			"food": {"value":0.32,"last_meal":"base:item:apple","last_dining":"seat_only","hours_since_meal":3.75,"retry_hours":0.1,
+				"diet": {"eating_hours":30.0,"kinds":{"fruit":3.75,"fish":26.5}}},
 			"mood": {"personal_sleep_hours":1.25,"bedroom_memory_hours":9.5,"dining_outcome":"seat_only","dining_memory_hours":4.25,"cold_sleep_hours":0.5,"cold_memory_hours":2.0,"chilly_sleep_hours":0.0,"chilly_memory_hours":0.0,"hot_sleep_hours":0.0,"hot_memory_hours":0.0,"recreation_memory_hours":8.5,"solo_recreation_memory_hours":4.75,"recreation_retry_hours":2.5,"slept_room":"","slept_room_hours":0.0,"ate_room":"beautiful","ate_room_hours":5.5,"played_room":"","played_room_hours":0.0,"slept_room_taste":"","ate_room_taste":"base:furniture:log_bed","played_room_taste":""},
 			"carried_items": [],
 		}],
@@ -1233,7 +1234,8 @@ func _verify_restored_state(expected_seed: int) -> String:
 	var roster: Array = (scene_state["dwarves"] as Dictionary).get("roster", [])
 	if roster.size() != 3 or not bool((roster[0] as Dictionary).get("sleeping", false)):
 		return "dwarf roster/runtime state did not round-trip"
-	if roster[0].food != {"value":0.32,"last_meal":"base:item:apple","last_dining":"seat_only","hours_since_meal":3.75,"retry_hours":0.1}:
+	if roster[0].food != {"value":0.32,"last_meal":"base:item:apple","last_dining":"seat_only","hours_since_meal":3.75,"retry_hours":0.1,
+			"diet": {"eating_hours":30.0,"kinds":{"fruit":3.75,"fish":26.5}}}:
 		return "food need, last meal, dining arrangement or retry did not round-trip"
 	if roster[0].mood != {"personal_sleep_hours":1.25,"bedroom_memory_hours":9.5,"dining_outcome":"seat_only","dining_memory_hours":4.25,"cold_sleep_hours":0.5,"cold_memory_hours":2.0,"chilly_sleep_hours":0.0,"chilly_memory_hours":0.0,"hot_sleep_hours":0.0,"hot_memory_hours":0.0,"recreation_memory_hours":8.5,"solo_recreation_memory_hours":4.75,"recreation_retry_hours":2.5,"slept_room":"","slept_room_hours":0.0,"ate_room":"beautiful","ate_room_hours":5.5,"played_room":"","played_room_hours":0.0,"slept_room_taste":"","ate_room_taste":"base:furniture:log_bed","played_room_taste":""}:
 		return "personal-bedroom sleep progress or dining/thermal/recreation/room happiness did not round-trip"
@@ -1397,7 +1399,7 @@ func _run_inflight_carried_case() -> String:
 			"sleep": 0.9,
 			"sleeping": true,
 			"sleep_hours_left": 5.0,
-			"food": {"value":1.0,"last_meal":"","last_dining":"","hours_since_meal":0.0,"retry_hours":0.0},
+			"food": {"value":1.0,"last_meal":"","last_dining":"","hours_since_meal":0.0,"retry_hours":0.0,"diet":{"eating_hours":0.0,"kinds":{}}},
 			"mood": {"personal_sleep_hours":0.0,"bedroom_memory_hours":0.0,"dining_outcome":"","dining_memory_hours":0.0,"cold_sleep_hours":0.0,"cold_memory_hours":0.0,"chilly_sleep_hours":0.0,"chilly_memory_hours":0.0,"hot_sleep_hours":0.0,"hot_memory_hours":0.0,"recreation_memory_hours":0.0,"recreation_retry_hours":0.0},
 			"carried_items": [
 				{"item_key":"base:item:crude_workbench","count":1,"instance_id":move_id,"material_id":"base:material:juniper"},

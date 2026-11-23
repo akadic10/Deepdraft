@@ -7,8 +7,9 @@ extends Node3D
 ## - uprooted bushes come through the flora owner, one to a floor around the click, so each
 ##   keeps its record as play's do.
 ## Some items keep a record a stamp cannot make, so they cannot be stamped (refusal()).
-## ItemStamperPanel chooses the item, the amount and the wood; the tool bar's Done, or Esc,
-## ends stamping (doc 23, "The tool bar"). It only works with DEV tools on.
+## ItemStamperPanel chooses the item, the amount and the make (its wood, and its quality for a
+## good that carries quality, doc 318); the tool bar's Done, or Esc, ends stamping (doc 23,
+## "The tool bar"). It only works with DEV tools on.
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
 const Pictures = preload("res://scripts/components/Pictures.gd")
 const RAY_MAX := 600.0
@@ -23,7 +24,8 @@ signal tool_active_changed(active: bool)
 signal stamped(key: String, count: int, floor: Vector3i)
 ## What a stamp did, for the tool bar.
 signal order_feedback(message: String)
-## The chosen item, how many a click puts down, and its wood ("" for none).
+## The chosen item, how many a click puts down, and its make: its wood ("" for none), with its
+## quality when it is not Standard (ItemMake).
 var key := ""
 var amount := 1
 var material := ""
@@ -83,11 +85,11 @@ func deactivate() -> void:
 	tool_active_changed.emit(false)
 
 
-## The window's choice: the item, how many a click puts down, and its wood.
-func choose(item: String, count: int, wood: String) -> void:
+## The window's choice: the item, how many a click puts down, and its make.
+func choose(item: String, count: int, make: String) -> void:
 	key = item
 	amount = maxi(count, 1)
-	material = wood
+	material = make
 	if not refusal(key).is_empty(): deactivate()
 
 

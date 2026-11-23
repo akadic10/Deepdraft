@@ -137,14 +137,20 @@ Who applies it:
 - **Tier 2 · Carpenter Era** is the look of what a Carpenter makes (owner, 2026-11-13,
   doc 308: "the carpenter starts with a saw, therefore I think the initial set of items the
   carpenter can make don't need to be rudimentary anymore").
-  - **Sawn, but plain.** Thick boards, pegs and saw-cut ends: a clear step up from the camp's
-    hewn logs, and as plain and thick as the copper tools. No carving, no turned legs, no iron
-    and no cloth. Fine joinery waits for the iron saw.
+  - **Sawn, but plain.** Thick boards, copper nails and saw-cut ends: a clear step up from the
+    camp's hewn logs, and as plain and thick as the copper tools. No carving, no turned legs,
+    no iron and no cloth. Fine joinery waits for the iron saw.
   - **Made from planks,** which a Carpenter saws from logs (doc 44). Everything a Worker makes
     at camp stays Tier 1.
-  - **Nailed in words, pegged in the drawing** (doc 313, 2026-11-16). A plank piece takes a
-    copper nail to each plank and its description says nailed. The models were not redrawn: a
-    knot-dark peg stands where a nail is, and no nail head is drawn in copper.
+  - **A nail's head is one copper cell** (owner, 2026-11-16, picked from eight ways of drawing
+    it: 'I would go with "One cell" for copper heads'; doc 313). A plank piece takes copper
+    nails and its description says nailed, so a nail's head shows wherever a board is fixed:
+    one cell, flush, in the copper bar's own colour (`copper`), on the middle of its board over
+    what it is driven into, and mirrored from one end of the piece to the other (`nail()` in
+    `tier2.mjs`). It is a small mark on purpose: the owner passed over the head two cells
+    square. What is pegged and not nailed keeps its knot-dark wood: the tool rack's three
+    hooks and the pegs that hold the bench's stretcher. Copper is no wood's colour, so a head
+    stays copper in every wood. Until that day a knot-dark peg two cells square stood at each.
   - **Piece by piece.** A Carpenter's piece keeps its Tier 1 look until its plank look is
     drawn and picked; doc 308 has the list and the order. The first (the owner's picks,
     2026-11-13) are the Plank Dining Table, the Plank bench, the Tool Rack, the Finished Goods
@@ -159,10 +165,11 @@ Who applies it:
   - **A sawn face is drawn one way** on every plank piece and on the plank good: as pale as a
     log's cut end on top, a step darker on a board's sides and dark underneath; the saw's
     strokes run across the board and stop short of its edges (a split face's lines run along
-    it); pegs are as dark as a knot.
+    it); a peg, where a piece has one, is as dark as a knot.
   - **What tells plank pieces apart at midday** is not their colour: every pale sawn face comes
-    out the same cream. It is the strokes, the pegs, the gaps between boards and a step of tone
-    from board to board, so draw those boldly, and give a piece legs or ends that show.
+    out the same cream. It is the strokes, the gaps between boards and a step of tone from
+    board to board, so draw those boldly, and give a piece legs or ends that show. The nail
+    heads are not among them: a one-cell head is a faint dot from the play camera.
   - Its first designs, a plank dining table and a blanket bed, are in
     `tools/art_data/studies/hearthblock_furniture_tiers.json`, next to the Tier 1 studies, and
     as `diningTable()` and `bed()` in `tools/hearthblock/art/proposal.mjs`.
@@ -239,6 +246,12 @@ Who applies it:
   dark: a weaker sun, the lean and a plainer tone curve were measured on
   `tmp/proposals_20261111/sheets/E_midday_light.png`. Judge a piece at the sky's midday, not at
   noon by the clock.
+- **A pale colour in shade turns blue (doc 316).** What a cap, a brim or an overhang shades is lit
+  by the sky alone. The woodland plants' cream stem, stored `#EADDBF`, reached the screen under a
+  drying mushroom's cap as `#83A6B5`, and a warmer `#E2CFA0` still as `#7B9C9B`. So the mushroom
+  rack's mushrooms carry a warmer, darker cream (`#D6BC88`) with its shade (`#B08F5A`) drawn at
+  the neck, under the cap, not at the foot (`mushroomRackMushrooms` in `tier1.mjs`; measured on
+  `tmp/proposals_20261111/mushroom_rack_rough/review/stems_trials_whole.png`).
 
 ## Art over rigs (owner rule, 2026-10-21)
 
@@ -323,6 +336,7 @@ owner instead of working around it. The current contracts:
 | Trees | `tools/voxel_assets/trees.py` (square crowns, `square_pine`) |
 | Bushes, wildflowers, reeds | `tools/voxel_assets/plants.py` (notched square clumps) |
 | Field vegetables and the bare tilled tile (doc 309) | `tools/voxel_assets/crops.py`, beside the brewing crops' placeholders |
+| Woodland food: morels, penny buns and wild garlic (doc 316) | `tools/voxel_assets/woodland.py` (whole cells, as the field vegetables are drawn) |
 | Stored goods the game can produce | `tools/voxel_assets/hearthblock_goods.py` |
 | Boulders and scree | `tools/voxel_assets/rocks.py` |
 | Materials crate | `tools/voxel_assets/construction.py` |

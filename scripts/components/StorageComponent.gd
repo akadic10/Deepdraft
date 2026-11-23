@@ -874,13 +874,10 @@ func take_item(dwarf_id: int, index: int) -> Node3D:
 			if is_instance_valid(basket):
 				var basket_group: Dictionary = pull.cargo[basket]
 				basket_group.parts.append_array(cargo_deposits(pull.deposits[item]))
-				ItemDropManager.set_spoil(basket, ItemDropManager.blend_spoil(ItemDropManager.spoil_of(basket), int(basket_group.count),
-					ItemDropManager.spoil_of(cargo), int(pull.deposits[item].count)))
 				basket_group.count+=int(pull.deposits[item].count)
-				drop_manager.set_quantity(basket,int(basket_group.count))
+				drop_manager.join_cargo(basket, cargo)
 				pull.items[index]=basket # Retain a live, already-picked identity in the visit list.
 				pull.picked[basket]=true
-				cargo.queue_free()
 				return basket
 			pull.fruit.basket=cargo
 			var group: Dictionary = pull.deposits[item].duplicate()

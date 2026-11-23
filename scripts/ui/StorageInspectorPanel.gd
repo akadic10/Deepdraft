@@ -85,7 +85,7 @@ var _tab_row: HBoxContainer
 var _tabs: Array[Button] = []
 var _shown_tab := 0
 var _category_keys := {}   # category tag -> its item keys, by name
-var _content_entries: Array[Dictionary] = []   # what Contents shows: id, item, name, count, group, waiting
+var _content_entries: Array[Dictionary] = []   # what Contents shows: id, item, name, count, group, waiting, how it is listed, and its tier's step and tile
 var _textures := {}
 var _refresh_queued := false
 
@@ -375,30 +375,43 @@ func _show_filter() -> void:
 
 func _show_contents() -> void:
 	# Derive a presentation view only; physical slots still own the inventory. Each good
-	# keeps its material apart (a pine and an oak stool are two pictures).
+	# keeps its make apart: a pine and an oak stool are two pictures, and so are a Standard and
+	# a Fine pick, the Fine one on its quality's tile (doc 318, "The mark"). A good's tiers sit
+	# together, lowest first.
 	var grouped := {}
 	_content_entries.clear()
 	for stack: Dictionary in storage.stored_entries().values():
 		var key := String(stack.item)
-		var material_id := String(stack.get("material_id", ""))
-		var id := "%s|%s" % [key, material_id]
+		var make := String(stack.get("material_id", ""))
+		var id := "%s|%s" % [key, make]
 		if not grouped.has(id):
 			var tag := _category_of(key)
+			var tier := ItemQuality.tier_of(make)
 			var entry := {"id": id, "item": key, "count": 0, "waiting": not storage.accepts_key(key),
-				"name": CraftMaterials.product_name(_item_name(key), material_id),
+				"name": CraftMaterials.product_name(_item_name(key), make),
+				"plain": CraftMaterials.product_name(_item_name(key), CraftMaterials.material_of(make)),
+				# A tile shows its tier and not its wood, so a good that carries quality is listed by the
+				# good, then its tier, then its wood: its tiles read as a ladder. Other goods by their name.
+				"listed": _item_name(key) if ItemQuality.carries(key) else "",
+				"step": ItemQuality.step(tier), "tile": ItemQuality.tile(tier),
 				"group": String(_category_entry(tag).get("group", "goods"))}
 			grouped[id] = entry
 			_content_entries.append(entry)
 		grouped[id].count += int(stack.count)
 	_content_entries.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
-		var order := String(a.name).naturalnocasecmp_to(String(b.name))
+		var first := String(a.listed) if not String(a.listed).is_empty() else String(a.plain)
+		var second := String(b.listed) if not String(b.listed).is_empty() else String(b.plain)
+		var order := first.naturalnocasecmp_to(second)
+		if order != 0: return order < 0
+		if int(a.step) != int(b.step): return int(a.step) < int(b.step)
+		order = String(a.plain).naturalnocasecmp_to(String(b.plain))
 		return order < 0 if order != 0 else String(a.id) < String(b.id))
 	var groups := []
 	for group: Dictionary in UIRegistry.get_storage_groups():
 		var items := []
 		for entry: Dictionary in _content_entries:
 			if entry.group != group.id: continue
-			items.append({"id": entry.id, "picture": _item_texture(String(entry.item)), "count": entry.count,
+			items.append({"id": entry.id, "picture": _item_texture(String(entry.item)), "count": entry.count, "tile": entry.tile,
 				"mark": "missing" if entry.waiting else "",
 				"tooltip": "%s × %d%s" % [entry.name, entry.count, "\nAwaiting relocation: kept here until storage that takes it has room." if entry.waiting else ""]})
 		if not items.is_empty(): groups.append({"id": group.id, "title": group.label, "items": items})

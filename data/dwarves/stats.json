@@ -4,7 +4,7 @@
     "words: the five steps, Poor to Excellent. A step shows as pips and its word, never as a number.",
     "average: the step every stat starts at. shifts: how many times a point then moves from one stat to another, never below the first step or above the last, so every dwarf has the same total in a different shape.",
     "groups: the sheet's two columns, in order. stats: display_name, group, icon, description (the hover), in the sheet's order.",
-    "A stat that speeds work names its kinds (`work`: mining, felling, stonework (a Stonemason's crafting, doc 293), crafting, building, fishing) and what the sheet says (`does`, {speed} being '6% faster', 'at the usual speed' or '6% slower'); per_step is the work speed for each step from Average (doc 41). Toughness gives the hit points (`health` in task_config.json). The others give `effect`, what they will do, shown as 'Not active yet: ...'.",
+    "A stat that speeds work names its kinds (`work`: mining, felling, stonework (a Stonemason's crafting, doc 293), crafting, building, fishing) and what the sheet says (`does`, {speed} being '6% faster', 'at the usual speed' or '6% slower'); per_step is the work speed for each step from Average (doc 41). Toughness gives the hit points (`health` in task_config.json). Charisma sets what a chat with the dwarf gives others (mood.company in task_config.json): its `does` takes {points}. The others give `effect`, what they will do, shown as 'Not active yet: ...'.",
     "Each profession names its main and second stat in data/professions/professions.json; Iron Constitution and Frail shape Toughness in traits.json."
   ],
   "words": ["Poor", "Fair", "Average", "Good", "Excellent"],
@@ -27,6 +27,7 @@
       "description": "Patience and judgement.",
       "work": ["fishing", "farming"], "does": "Fishes and farms {speed}"},
     "base:stat:charisma": {"display_name": "Charisma", "group": "mind", "icon": "res://assets/ui/icons/stat_charisma.png",
-      "description": "Warmth and presence.", "effect": "trading, hosting and leading"}
+      "description": "Warmth and presence.", "does": "Others get {points} happiness from a chat with this dwarf",
+      "effect": "trading, hosting and leading"}
   }
 }

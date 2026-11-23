@@ -48,10 +48,10 @@ const SIZES := {
 }
 const SECTIONS := ["audio", "interface", "video", "controls"]
 const INTRO := {"audio": "Your audio preferences apply to every colony.",
-	"interface": "The size of the interface. Changes show at once and apply to every colony.",
+	"interface": "The size of the interface, the first steps card and the tips. Changes show at once and apply to every colony.",
 	"video": "Changes show at once and apply to every colony.",
 	"controls": "Every key and mouse control. Choosing your own keys comes later."}
-const RESTORE_TIPS := {"audio": "Restore the original audio mix", "interface": "Restore the original interface size",
+const RESTORE_TIPS := {"audio": "Restore the original audio mix", "interface": "Restore the original interface settings",
 	"video": "Restore the original video settings"}
 const CHANNELS := [["ambience", "Ambience", "Weather, woodland, shoreline and cave sounds"],
 	["effects", "Effects", "Work, wildlife, water, fires and notifications"]]

@@ -52,11 +52,11 @@ changelog: record finished work as described under "Recording Changes".
 
 | File | Read before you… |
 |---|---|
-| [`41_dwarf_agents.md`](docs/40_economy_colony/41_dwarf_agents.md) | Work on dwarf stats, needs, state machine, or skill system. |
+| [`41_dwarf_agents.md`](docs/40_economy_colony/41_dwarf_agents.md) | Work on dwarf stats, needs, state machine, or skill system, or on company: hellos, chats and what dwarves talk about. |
 | [`41b_dwarf_appearance_glb.md`](docs/40_economy_colony/41b_dwarf_appearance_glb.md) | Change how dwarves look: their appearance parts and GLBs, colours, portraits, the appearance registry, the trade hats and the Miner's candle, or the felling axe and mining pick models. |
 | [`42_farming_brewing.md`](docs/40_economy_colony/42_farming_brewing.md) | Add crops, recipes, farm logic or plant visual meshes, or work on fishing or food spoilage. |
-| [`43_mining_materials.md`](docs/40_economy_colony/43_mining_materials.md) | Add block types, change noise generation, or touch collapse logic. |
-| [`44_crafting_workshops.md`](docs/40_economy_colony/44_crafting_workshops.md) | Work on the Smelter or Forge workshops, the Blacksmith profession, metalworking recipes, or ingot stockpile logic. |
+| [`43_mining_materials.md`](docs/40_economy_colony/43_mining_materials.md) | Add block types, change noise generation or the cliff passes, or touch collapse logic. |
+| [`44_crafting_workshops.md`](docs/40_economy_colony/44_crafting_workshops.md) | Work on the Smelter or Forge workshops, the Blacksmith profession, metalworking recipes, or ingot stockpile logic, or on item quality: its tiers, what carries it and who makes it. |
 | [`45_wildlife.md`](docs/40_economy_colony/45_wildlife.md) | Work on rabbits/deer/wolves/ducks, wildlife needs, ground/swim/flight navigation, flocks, hunting, spawning, inspection or future food connections. |
 
 ### 📁 World Events — `docs/50_world_events/`
@@ -315,7 +315,8 @@ Deepdraft/
 │                            ui, video, weather, world_events, world_gen)
 ├── scripts/
 │   ├── registries/       ← registry autoloads (BlockRegistry, ContentRegistry, CraftMaterials,
-│   │                        DwarfAssets, PlacedEntityRegistry, SurfaceDetailRegistry, UIRegistry)
+│   │                        DwarfAssets, ItemQuality, PlacedEntityRegistry, SurfaceDetailRegistry,
+│   │                        UIRegistry)
 │   ├── systems/          ← simulation autoloads and scene-node systems; the authoritative
 │   │                        autoload list and load order is in
 │   │                        docs/10_core_foundation/13_architecture.md
@@ -404,7 +405,7 @@ scripts/registries/
 saves that name content the game no longer defines before any scene exists.
 `ContentRegistry` owns furniture, item, worker-recipe and tree-species definitions;
 `SurfaceDetailRegistry` owns surface details and bushes; `BlockRegistry` and
-`CraftMaterials` own blocks and materials. Scene systems read definitions from these and
+`CraftMaterials` own blocks and materials; `ItemQuality` owns the quality tiers. Scene systems read definitions from these and
 keep only runtime state. Other data (for example a system's own tuning) may be loaded by
 the Autoload or system that owns it.
 

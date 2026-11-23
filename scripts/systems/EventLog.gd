@@ -209,7 +209,8 @@ func _known(line: String) -> bool:
 
 ## The fields as a sentence takes them: numbers and proper names as they are, and each id
 ## in the game's words. An item gives {item}, {items} and {Items}; a crop {crops}; an
-## arrival's id {animal} and {animals}; a season {season} and {Season}; a place code {where}.
+## arrival's id {animal} and {animals}; a season {season} and {Season}; a place code {where};
+## a quality's code its word, {quality} (doc 318).
 func _worded(fields: Dictionary) -> Dictionary:
 	var words := fields.duplicate()
 	if fields.has("item"):
@@ -220,6 +221,7 @@ func _worded(fields: Dictionary) -> Dictionary:
 	if fields.has("crop"): words.crops = String(ContentRegistry.crop(String(fields.crop)).get("plural_name", fields.crop))
 	if fields.has("profession"):
 		words.profession = String(DwarfAssets.profession_definition(String(fields.profession)).get("display_name", fields.profession))
+	if fields.has("quality"): words.quality = ItemQuality.word(String(fields.quality))
 	# A season's id and a map edge's are their words in English.
 	if fields.has("season"): words.Season = String(fields.season).capitalize()
 	if fields.has("event"):

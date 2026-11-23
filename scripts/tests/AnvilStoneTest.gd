@@ -77,7 +77,8 @@ func _run() -> void:
 		and (hammered.surface as Vector3).distance_to(middle) < .01,
 		"the bar lies at the middle of the stone's left cell, at the casting stone's height, and is hammered from beside it: %s" % [hammered])
 	var pick: Node3D = drops.nearest_loose_of_key(PICK, worker.current_cell())
-	_expect(pick != null and root.get_node("CraftMaterials").of_item(pick) == "base:material:oak", "the pick keeps its haft's wood")
+	# Its make holds its maker's tier beside the wood (doc 318; ItemQualityTest has the tiers' checks).
+	_expect(pick != null and root.get_node("CraftMaterials").material_of(root.get_node("CraftMaterials").of_item(pick)) == "base:material:oak", "the pick keeps its haft's wood")
 	for failure in failures: push_error(failure)
 	if failures.is_empty(): print("ANVIL_STONE_OK: three Rough stones at the crude workbench by a Blacksmith alone, the four copper tools on it and none at the smelter, its stands and its window, and a pick hammered at the middle of its left cell while copper melts")
 	quit(0 if failures.is_empty() else 1)

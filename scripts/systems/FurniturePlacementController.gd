@@ -1294,6 +1294,7 @@ func tree_area_reserved(area: AABB, ignore_ghost := -1) -> bool:
 			return true
 	return false
 
+## Spare units of a good by make: its wood, with its quality when it is not Standard.
 func spare_materials(item_key: String) -> Dictionary:
 	var result := StockpileManager.available_materials(item_key)
 	if is_instance_valid(_drop_manager):
@@ -1307,12 +1308,36 @@ func spare_materials(item_key: String) -> Dictionary:
 		result[id] = int(result.get(id, 0)) + int(offer.count)
 	return result
 
+## Spare units of a good by material, the qualities of one wood added together (doc 318): what
+## a Keep order counts and Place's woods show.
+func spare_by_material(item_key: String) -> Dictionary:
+	var result := {}
+	var makes := spare_materials(item_key)
+	for make: String in makes:
+		var id := CraftMaterials.material_of(make)
+		result[id] = int(result.get(id, 0)) + int(makes[make])
+	return result
+
+## Spare pieces of a design by quality, of one wood or of any ("") : what Place would take, the
+## best first (doc 318). {tier: count}, only the tiers there are.
+func get_quality_stock(key: String, material := "") -> Dictionary:
+	var result := {}
+	if not _defs.has(key): return result
+	var makes := spare_materials(String(_defs[key].item_key))
+	for make: String in makes:
+		if int(makes[make]) <= 0 or not CraftMaterials.is_of(make, material): continue
+		var tier := ItemQuality.tier_of(make)
+		result[tier] = int(result.get(tier, 0)) + int(makes[make])
+	return result
+
+## Pieces of a design ready to place, by material: spare ones, less those that plans waiting for
+## that wood will take.
 func get_material_stock(key: String) -> Dictionary:
 	if not _defs.has(key): return {}
-	var result := spare_materials(String(_defs[key].item_key))
+	var result := spare_by_material(String(_defs[key].item_key))
 	for ghost: FurnitureGhostComponent in _ghosts.values():
 		if ghost.furniture_key != key or ghost.has_committed_item() or ghost.required_material_id.is_empty(): continue
-		var id := ghost.required_material_id
+		var id := CraftMaterials.material_of(ghost.required_material_id)   # a move asks for its piece's own make
 		result[id] = maxi(0, int(result.get(id, 0)) - 1)
 	if is_instance_valid(_ladders) and _ladders.KEY == key:
 		for route: Dictionary in _ladders.routes.values():

@@ -406,6 +406,9 @@ func _compact(data: Dictionary, piece, in_use: Dictionary, tone: String) -> Dict
 		var material: String = piece.material_id
 		if piece is FurnitureGhostComponent and not piece.required_material_id.is_empty(): material = piece.required_material_id
 		data.badge = CraftMaterials.appeal_badge(piece.def, material)
+	# A piece's quality colours its picture tile, as it does everywhere (doc 318, "The mark").
+	var quality_tile := ItemQuality.tile(ItemQuality.tier_of(String(piece.material_id)))
+	if quality_tile.a > 0.0: data.tile = quality_tile
 	if not tone.is_empty(): data.status = {"text": String(data.rows[0][1]), "tone": tone}
 	elif not in_use.is_empty(): data.status = in_use
 	return data

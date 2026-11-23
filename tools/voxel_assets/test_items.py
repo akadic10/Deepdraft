@@ -62,7 +62,8 @@ class GoodsTests(unittest.TestCase):
         # A stockpile is read from above (doc 309). Looking straight down into a vegetable's crate, at
         # every fill, the cells in view are that vegetable's own colours, more than one of them, and
         # no two vegetables show the same set: none is told from another by one colour alone.
-        self.assertEqual(len(PROFILE['vegetable_styles']),7)
+        # The woodland food's three goods and the dried mushrooms (doc 316) are laid and checked the same way.
+        self.assertEqual(len(PROFILE['vegetable_styles']),11)
         joinery=goods.shell().cells
         for stage in ('low','half','full'):
             shown={}
@@ -76,7 +77,7 @@ class GoodsTests(unittest.TestCase):
                 self.assertTrue(seen<=own,name+' '+stage)
                 self.assertGreaterEqual(len(seen),2,name+' '+stage)
                 shown[name]=frozenset(seen)
-            self.assertEqual(len(set(shown.values())),7,stage)
+            self.assertEqual(len(set(shown.values())),11,stage)
 
     def test_mined_goods_are_connected_fragments_of_the_carry_size(self):
         appearances=set()

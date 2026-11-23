@@ -71,6 +71,8 @@ func _recipes_and_storage() -> void:
 	# bench from a Rough stone (doc 293), tool racks at the carpenter's bench (doc 294); timber
 	# recipes use pine.
 	furniture._install(RACK,furniture.get_defs()[RACK],Vector3i(46,20,36),0)
+	# Dried mushrooms at the Ranger's mushroom rack (doc 316).
+	furniture._install("base:furniture:mushroom_rack",furniture.get_defs()["base:furniture:mushroom_rack"],Vector3i(50,20,36),0)
 	furniture._install("base:furniture:mason_bench",furniture.get_defs()["base:furniture:mason_bench"],Vector3i(46,20,44),0)
 	furniture._install("base:furniture:carpenter_bench",furniture.get_defs()["base:furniture:carpenter_bench"],Vector3i(46,20,48),0)
 	# Copper bars at the Blacksmith's basic smelter (doc 297).

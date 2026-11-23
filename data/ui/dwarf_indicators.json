@@ -1,6 +1,16 @@
 {
-  "__comment": "The concern badges over dwarves' heads (doc 23). Each concern's Hearthblock icon sits on a tile in the family colour, as the world order markers do; the character sheet and the compact panel show the same pictures. Owned by UIRegistry.",
+  "__comment": "The marks over dwarves' heads (doc 23), drawn by DwarfIndicators. The concern badges: each concern's Hearthblock icon sits on a tile in the family colour, as the world order markers do; the character sheet and the compact panel show the same pictures. gap_pixels is the space between the head and a mark, and between a badge and the bubble above it. Owned by UIRegistry.",
+  "__comment_bubble": "The speech bubble (doc 41, Company): a pale slab with a tail, holding the picture of what a dwarf is saying. picture_pixels is the picture's side and cell_pixels the size of a cell of the bubble's own art, both at 1080 lines (they grow with the screen as the badges do; the cells by whole steps). A picture is cut down to what is drawn in it, with trim_margin_pixels of its own pixels to spare, so a small good fills the bubble as a large one does. It swells by pop_scale for pop_seconds at each new thing said, and fades over fade_seconds when the dwarf falls silent.",
   "refresh_seconds": 0.25,
+  "gap_pixels": 6,
+  "bubble": {
+    "picture_pixels": 30,
+    "trim_margin_pixels": 2,
+    "cell_pixels": 2,
+    "pop_seconds": 0.3,
+    "pop_scale": 0.14,
+    "fade_seconds": 0.2
+  },
   "icon_pixels": 36,
   "minimum_dwarf_pixels": 14,
   "pulse_seconds": 0.85,

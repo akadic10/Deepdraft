@@ -266,6 +266,28 @@ workbenches", with the ladder), doc 41 (Profession System) and doc 64 ("Furnitur
   `professions.json`) and the adze the axe's chop. Record an adze on wood and stone struck with
   stone, by the sound workflow; the Worker's chop stays for Rudimentary.
 
+### Company left for later
+
+Left open by doc 315 (2026-11-21); the rules are in doc 41 ("Company").
+
+- **Numbers to settle in play.** +1 for a hello and +3 for a chat, their hours, how often a
+  dwarf looks for company (half its idle choices), the waits between chats and three blocks
+  between two talkers are starting values (`social` and `mood.company` in `task_config.json`).
+- **The voice, by ear.** Nobody has listened to it. A woman's "bla" for female dwarves is cut
+  and waiting on the listening page; installing it means `play_voice` choosing a bank by the
+  dwarf. "Yo" among the greetings may sound too modern.
+- **A dwarf on its feet and a dwarf on a seat** do not chat with each other: standing talks
+  with standing and sitting with sitting.
+- **Fruit picked from a tree** is not something a dwarf tells of. The place that would note it
+  is in `SurfaceFloraSpawner.gd`, which is at the lint's 1,500 lines.
+- **Journal lines that tell what was said.** The journal gives chats one line a day in general
+  words ("A good natter with Birna. Nothing was decided.").
+- **Bubbles far out.** A bubble keeps its size on screen, as a badge does, so at a far zoom
+  bubbles three blocks apart touch. A fade by camera distance for bubbles alone would thin them.
+- **Friends and grudges** (who likes whom), **loneliness** for a dwarf long without company,
+  **talk in threes** and stories at the fire, **a break from work to talk**, laughing and
+  singing as sounds, and talk with visitors and in the tavern (doc 51).
+
 ## Furniture
 
 Found by the 2026-10-14 review (doc 177, parked by the owner) and the 2026-10-20 project
@@ -465,6 +487,21 @@ Left open when doc 287 was accepted (2026-10-30); not seen in play.
 - **Done when** a closed door above the cut stops a sliced torch's light as it does with the
   slice off, and nothing else changes for pieces the slice shows.
 
+### The lowland river stands still
+
+- **Idea.** Found 2026-11-22 (doc 314, "From the owner's first look"). A river that crosses a wide
+  plain runs hundreds of columns on one flat bed (885 in seed 2637052590), and the solver, which
+  equalizes neighbouring columns like diffusion, carries almost no current along it: a seeded slope
+  stayed for twenty minutes and the spring's water piled up at the head. Near its lake the river is
+  still water with twinkles, not streaks. Before the lake stopped climbing it, it only looked alive.
+  Its head rose 0.23 block in 20 minutes of water time, so it may reach the banks and spill after an
+  hour or more (extrapolated, not watched).
+- **Fix direction.** Either grade the lowland bed in steps of a block (falls and steps carry water),
+  or let a flat reach conduct faster (a larger `level_reach` or conductance for reaches over a given
+  length), measured against the water area's tests and the tick cost. The look needs nothing.
+- **Done when** the river visibly runs into the lake in a new world, with the spring's water arriving
+  in minutes and the head staying within its banks.
+
 ### Weather looks left for later
 
 - **Idea.** Left out when rain and snow were redrawn (doc 291, 2026-11-01):
@@ -617,6 +654,25 @@ Left open when doc 287 was accepted (2026-10-30); not seen in play.
 Principle for all of these: ordinary tunnelling must stay a viable way to build a
 colony. A cave is a choice, not what makes a seed work. Rules for the current caves are
 in [43 §Cave discovery](../40_economy_colony/43_mining_materials.md#cave-discovery).
+
+### Cliff passes left for later
+
+The passes are built (2026-11-22); their rules are in
+[43, "Cliff passes"](../40_economy_colony/43_mining_materials.md#cliff-passes).
+
+- **Arrivals that walk in.** Merchants, travelers and invaders entering at the map's edge and
+  walking the passes (doc 51). An entry node must stand in the walking area the colony is in.
+- **The trade road,** if it becomes the marked way through the passes to the flag.
+- **Wider and deeper treads.** A pass carries dwarves and rabbits. A deer needs level footing
+  two columns square and a wolf four, and a cart or a large invader would need the same. It is
+  a dial in `data/world_gen/passes.json` for when a walker needs it; turning it changes the
+  ground a seed makes, so saves end again.
+- **A pass onto the summit.** The summit stays whole and is reached by ladder.
+- **Lowland behind water.** In 4 of 160 seeds one pocket of lowland (404 to 1,094 columns) is
+  cut off by the lake or the river, and no pass can reach it. Nothing is planned for it.
+- **Far work.** With the shelves joined, a dwarf can reach a job a long walk away. The search
+  limits are unchanged; the weekly colony check is where it would show.
+- **A mark for passes on a map,** when there is a map.
 
 ### Multi-seed cave playtest (deferred)
 
@@ -974,6 +1030,43 @@ in doc 34 and doc 42 ("Spoilage").
   its first winter with at most a few hungry days, and one that leaves it in the yard goes
   hungry for most of the winter.
 
+### Woodland food left for later
+
+Left open by doc 316 (2026-11-21 and 22); the rules are in doc 42 ("Woodland food") and
+doc 41 ("A balanced diet").
+
+- **The diet's numbers to settle in play:** three days of memory, 16 blocks of lean, −5, +5
+  and +8 happiness and 5% of working speed (`food.diet` in `task_config.json`).
+- **Cooked food and bread** (the owner: later): a fifth kind, and dishes that count for
+  several kinds. The diet is built for both; nothing cooks yet.
+- **The diet was not run in a colony.** The owner's saves ended the same day, so dwarves ate
+  through it only in the tests' small world. A weekly colony check should watch a few days of
+  meals: which kinds each dwarf takes with a campfire burning, and how far it walks for one.
+- **No Events line for the same food.** The mood, the journal and the sheet say it. Add one
+  if a whole colony on one kind goes unnoticed in play.
+- **Drying's numbers to settle in play** (step 2, doc 44, "Mushroom rack"): four to a batch, a
+  day on the rack, and how many racks a colony wants for a coming-up of about 28 mushrooms.
+- **The mushrooms' pale stems** come out grey-blue under their caps at midday, on the rack
+  and in the woods, whatever cream is stored (doc 64). A darker, warmer stem, or caps that
+  shade less, would be the next thing to try if it bothers the owner.
+- **A bigger rack from the Carpenter,** in planks, is an idea of mine from the first sheet of
+  looks (the drying bed); the owner has not asked for it.
+- **Numbers to settle in play:** a third of the old trees, five tiles from the trunk, 4
+  mushrooms and 8 wild garlic a picking, three days standing, and keeping times of 3, 3 and 4
+  days (`data/flora/woodland_plants.json`, `items.json`).
+- **Orders on far plants.** In a copy of the owner's colony, dwarves picked the two plants on
+  the colony's level within 20 seconds and left three for two minutes: two eight blocks below
+  the plateau, one 61 blocks along it. Their orders read "Marked for harvest" throughout.
+  Not looked into: whether a route exists, and whether the scheduler's search limit
+  (`maximum_search_nodes`) is what stops it. Far bushes are sent for the same way.
+- **Finding them.** A plant is one tile near a tree, often in shade. Events gives Locate to the
+  nearest one; the rest are found by eye or by dragging Harvest plants over the woods.
+- **Not built:** cooking and grilling with them (the owner: later); a sound for picking
+  (gathering by hand is silent, "Silent, and seen all the time"); other hosts (apple trees and
+  junipers carry nothing); anything for summer or winter.
+- **Fix direction.** Play a spring and an autumn first. If plants are too few near home, raise
+  `share`; if they are too hard to see, raise `reach` before changing the art.
+
 ### Farming left for later
 
 Left open by doc 309 (2026-11-14); the rules are in doc 42 ("Fields"), doc 41 ("Profession
@@ -1194,3 +1287,39 @@ Left open by doc 305 (2026-11-12); the cues are in doc 13 ("WorkFeedback") and d
   work its `work` list in `professions.json` names (doc 41, "Each career's work"), so picking
   for Rangers means adding the harvest tasks there; a better rod is an equipment upgrade (doc
   41, "Agreed equipment progression").
+
+## Guiding a new player (doc 319)
+
+The owner's ask of 2026-11-22, after an 11-year-old's first game: guide a new player at first,
+and do not hand hold forever. The plan's three steps (the First steps card, the tips, the How
+to play page) are built (doc 319), unplayed; what is left is below.
+
+### More tips
+
+- **Idea.** The six tips of doc 319 step 2 are the ones a first colony meets. Others a new player
+  may need, not built: the slice (the mountain's inside is hidden until it is sliced: Slice and
+  X-ray at the dock's end), the camera (turn, pan and zoom), a dwarf sleeping on the ground with
+  no bed, winter coming with no store of food, and a first room that is not sealed.
+- **Fix direction.** A tip is a block of `data/guide/tips.json`; a trigger the facts do not answer
+  is one line in `GuideFacts` and its name in `FirstStepRules.FACTS` (doc 23, "Tips"). Ask the
+  owner which are worth a toast: each one more is one more thing said to a child.
+
+### Goals after the first steps
+
+- **Idea.** Optional goals that follow the colony's real ladder (the profession path of doc
+  306: a Blacksmith, then each trade's tool), with the dwarves congratulating in the journal.
+- **Fix direction.** Not planned in detail. It would reuse the card's data and facts.
+
+### A gentle start
+
+- **Idea.** A few goods at the founding, or Workers doing chores unasked. Not recommended in the
+  plan: a guide fixes "no idea what to do" and does not shorten the chain from a log to a bench
+  to a campfire. The owner's call after watching a new player with the card.
+
+### Rings inside the windows
+
+- **Idea.** The card points at buttons on the dock, its shelves and its menus. The recipe window
+  (Craft) and the Place window have no ring, so the crafting steps say in words which recipe and
+  which category to pick.
+- **Fix direction.** Give those windows a way to say where a recipe's or a piece's button is, as
+  `DockUI.guide_button` does for the dock; worth doing if a new player is lost there.

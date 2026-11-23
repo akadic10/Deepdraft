@@ -74,8 +74,11 @@ var _blend_rises := false
 const RISE_MIN_GAP := .25
 const RISE_LEAN := .22
 var _showing_blend := false
+var _overlaid: Array = []   # [part, its transform under talk_overlay], for begin_frame to put back
 ## How far an idle dwarf stands back from a wall at its face (doc 298): the head reaches .75 ahead
 ## of the actor and a wall starts .5 ahead. Drawn only; the actor keeps its cell centre.
+const HEAD_CENTRE := Vector3(0,2.45,0)
+const BODY_CENTRE := Vector3(0,1.15,0)
 const STAND_BACK := .3
 const CELL_EDGE := .45
 const BREATH := .04
@@ -111,7 +114,7 @@ func build() -> void:
 	grill_pose.setup(body,head,hand_l,hand_r,foot_l,foot_r)
 	smelt_pose = SmeltPose.new()
 	smelt_pose.setup(body,head,hand_l,hand_r,foot_l,foot_r)
-	var pivots := {body:Vector3(0,1.15,0),head:Vector3(0,2.45,0),hand_l:CarryPose.PALM,hand_r:CarryPose.PALM,
+	var pivots := {body:BODY_CENTRE,head:HEAD_CENTRE,hand_l:CarryPose.PALM,hand_r:CarryPose.PALM,
 		foot_l:Vector3(.5,.2,.15),foot_r:Vector3(.5,.2,.15)}
 	for part in [body,head,hand_l,hand_r,foot_l,foot_r]:
 		if part == null: continue
@@ -136,13 +139,18 @@ func begin_frame() -> void:
 	if _blinking:
 		_blinking = false
 		agent.get_rest_behavior().blink(false)
-	if not _showing_blend: return
-	_showing_blend = false
-	for i in range(_parts.size()):
-		# Signed values, not a transform: a mirrored basis decomposes into three negative scales.
-		_parts[i].rotation = _targets[i][1]
-		_parts[i].scale = _targets[i][2]
-		_parts[i].position = _targets[i][0]
+	if _showing_blend:
+		_showing_blend = false
+		for i in range(_parts.size()):
+			# Signed values, not a transform: a mirrored basis decomposes into three negative scales.
+			_parts[i].rotation = _targets[i][1]
+			_parts[i].scale = _targets[i][2]
+			_parts[i].position = _targets[i][0]
+	# A talking or hello pose is laid over the clip afresh each frame. Take the last one off, so a
+	# clip that leaves a part alone this frame does not gather it frame after frame.
+	for i in range(_overlaid.size() - 1, -1, -1):
+		(_overlaid[i][0] as Node3D).transform = _overlaid[i][1]
+	_overlaid.clear()
 
 
 ## After the frame's clip: show the mix. `seconds` follows game speed.
@@ -212,6 +220,7 @@ func _mix(index: int, target: Transform3D, weight: float) -> Transform3D:
 func reset_part_offsets() -> void:
 	blend_pose()
 	_showing_blend = false
+	_overlaid.clear()
 	var held_back := _stand_back
 	_stand_back = 0.0
 	climbing = false
@@ -425,23 +434,24 @@ func _tint(node: Node, color: Color, recurse_children: bool = true) -> void:
 
 # ── Procedural idle bob (doc 41: transform offsets, no AnimationPlayer) ───────
 
-func idle_bob(bob_phase: float) -> void:
-	idle_pose(float(Time.get_ticks_msec()) / 1000.0 + bob_phase, int(bob_phase * 10.0))
+## `still`: breathing and blinking only, with none of the idle gestures (a dwarf in a chat).
+func idle_bob(bob_phase: float, still := false) -> void:
+	idle_pose(float(Time.get_ticks_msec()) / 1000.0 + bob_phase, int(bob_phase * 10.0), still)
 
 
 ## `t` and `dwarf_seed` choose what the dwarf is doing, so a squad never moves together (doc 298).
-func idle_pose(t: float, dwarf_seed: int) -> void:
+func idle_pose(t: float, dwarf_seed: int, still := false) -> void:
 	if body == null:
 		return
 	relaxed_stance()
-	var gesture := IdleGesture.at(t, dwarf_seed)
+	var gesture := IdleGesture.still() if still else IdleGesture.at(t, dwarf_seed)
 	var breathe := sin(t * 1.7) * BREATH
 	var shift: float = gesture.shift
 	var roll: float = gesture.roll
-	_pose_about(body, Vector3(0,1.15,0), Vector3(gesture.lean,0,roll), Vector3(shift,breathe+gesture.rise,0))
+	_pose_about(body, BODY_CENTRE, Vector3(gesture.lean,0,roll), Vector3(shift,breathe+gesture.rise,0))
 	if head != null:
 		var look := sin(t * .9) * .05 + float(gesture.look)
-		_pose_about(head, Vector3(0,2.45,0), Vector3(gesture.nod,look,-roll*.5+float(gesture.tilt)), Vector3(shift*.8,breathe*1.4+gesture.rise,0))
+		_pose_about(head, HEAD_CENTRE, Vector3(gesture.nod,look,-roll*.5+float(gesture.tilt)), Vector3(shift*.8,breathe*1.4+gesture.rise,0))
 	for hand in [hand_l, hand_r]:
 		if hand == null: continue
 		var side := -1 if hand == hand_l else 1
@@ -471,6 +481,36 @@ func idle_pose(t: float, dwarf_seed: int) -> void:
 func _pose_about(part: Node3D, pivot: Vector3, turn: Vector3, offset: Vector3) -> void:
 	part.rotation = turn
 	part.position = pivot+offset-part.basis*pivot
+
+
+## Lays a talking, listening or hello pose (DwarfTalkPose) over whatever clip wrote this frame, standing
+## or seated: the head and body turn further about their own centres, and each hand moves from where
+## it rests. A hand's move is (in, up, forward), `in` being toward the middle of the body.
+func talk_overlay(talk: Dictionary) -> void:
+	for part in [head, body, hand_l, hand_r]:
+		if part != null: _overlaid.append([part, part.transform])
+	if head != null:
+		_turn_further(head, HEAD_CENTRE, Basis(Vector3.UP, float(talk.yaw)) * Basis(Vector3.RIGHT, float(talk.nod)) * Basis(Vector3.BACK, float(talk.tilt)))
+		head.position.y += float(talk.rise)
+	if body != null:
+		_turn_further(body, BODY_CENTRE, Basis(Vector3.RIGHT, float(talk.lean)))
+		body.position.y += float(talk.rise)
+	for hand in [hand_l, hand_r]:
+		if hand == null: continue
+		var left: bool = hand == hand_l
+		var move: Vector3 = talk.left if left else talk.right
+		# The left hand hangs on +X, so "in" is -X for it and +X for the right.
+		hand.position += Vector3(-move.x if left else move.x, move.y, move.z)
+		var turn: float = talk.left_turn if left else talk.right_turn
+		if not is_zero_approx(turn): _turn_further(hand, CarryPose.PALM, Basis(Vector3.BACK, turn))
+
+
+## Turns a part further, in the dwarf's own frame, about the part's visual centre as it now stands.
+func _turn_further(part: Node3D, centre: Vector3, turn: Basis) -> void:
+	if turn.is_equal_approx(Basis.IDENTITY): return
+	var at := part.transform * centre
+	part.basis = turn * part.basis
+	part.position = at - part.basis * centre
 
 
 ## The climb's body offset: behind the ladder, unless a wall stands there.

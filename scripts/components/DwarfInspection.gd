@@ -47,7 +47,7 @@ static func roster_state(agent: DwarfAgent) -> Dictionary:
 	if data.group == "resting": data.summary = "Resting"
 	if agent.promotion_pending():
 		data.group = "working"
-		data.summary = "Collecting profession tool"
+		data.summary = "Fetching a better tool" if agent.get_equipment().swapping() else "Collecting profession tool"
 	if agent.is_eating():
 		data.group = "resting"
 		data.summary = "Eating" if agent.get_food().state == "eating" else "Getting food"
@@ -142,8 +142,12 @@ static func describe(agent: DwarfAgent) -> Dictionary:
 			explanation = "Collecting the clump by hand. Partial work is retained." if phase == Phase.FELL_WORKING else "Walking to an accessible side of the clump."
 		if task_is_shrub(agent):
 			var harvest := task.type == Task.Type.HARVEST_SHRUB
-			activity = ("Harvesting berries" if harvest else "Clearing a shrub") if phase == Phase.FELL_WORKING else ("Going to harvest" if harvest else "Going to clear a shrub")
+			# A woodland plant names its own crop and goes with its one picking (doc 42).
+			var crop_source := TaskManager.get_work_source(task.source_id)
+			var crop := String(crop_source.get("state").get("crop_label", "")) if crop_source != null and crop_source.get("state") is Dictionary else ""
+			activity = ("Harvesting " + (crop if not crop.is_empty() else "berries") if harvest else "Clearing a shrub") if phase == Phase.FELL_WORKING else ("Going to harvest" if harvest else "Going to clear a shrub")
 			explanation = "Picking this season’s crop; the plant remains." if harvest else "Removing the plant with a chance to recover a cutting."
+			if harvest and not crop.is_empty(): explanation = "Picking what has come up. It is gone once picked."
 		if task.type == Task.Type.FISH:
 			activity = "Fishing" if phase == Phase.FELL_WORKING else ("Going to fish" if phase == Phase.FELL_MOVING else "Finding a fishing spot")
 			explanation = "Casting from the shore; a catch lands at the dwarf's feet." if phase == Phase.FELL_WORKING else "Walking to a spot of the Fishing zone."
@@ -234,6 +238,10 @@ static func describe(agent: DwarfAgent) -> Dictionary:
 	if agent.promotion_pending():
 		activity = "Equipping profession tool" if agent.get_equipment().stage == "pickup" else "Collecting profession tool"
 		explanation = "Promotion completes after collecting the reserved tool."
+		# The same walk for a better tool of the dwarf's own kind (doc 318, "Tools find better hands").
+		if agent.get_equipment().swapping():
+			activity = "Taking up a better tool" if agent.get_equipment().stage == "pickup" else "Fetching a better tool"
+			explanation = "A better-made tool of this trade is free. The old one is set down as a spare."
 		destination = "Finding a reachable tool"
 		if is_instance_valid(agent.get_equipment().item):
 			destination = _item_name(agent, agent.get_equipment().item.get_meta("item_key", "")) + "\n" + location(agent.item_floor_cell(agent.get_equipment().item))
@@ -270,6 +278,7 @@ static func describe(agent: DwarfAgent) -> Dictionary:
 	# builds 6% faster"), and the others say they are not active yet.
 	var health: Dictionary = agent.get_health().describe() if agent.get_health() != null else {}
 	var health_config := TaskManager.get_config_section("health")
+	var chat_stat := String(TaskManager.get_config_section("mood").get("company", {}).get("stat", ""))
 	var stat_details: Array[Dictionary] = []
 	for id: String in DwarfAssets.stat_ids():
 		var stat := DwarfAssets.stat_definition(id)
@@ -283,6 +292,10 @@ static func describe(agent: DwarfAgent) -> Dictionary:
 			effect = String(stat.get("does", "")).format({"speed": speed})
 		elif live:
 			effect = "%d hit points; Average is %d" % [health.maximum, int(health_config.get("base_hit_points", 100))]
+		elif id == chat_stat and stat.has("does"):
+			# Charisma (doc 41, "Company"): what a chat with this dwarf gives the other.
+			live = true
+			effect = String(stat.does).format({"points": "+%d" % roundi(preload("DwarfSocial.gd").talker_points(step) * 100.0)})
 		stat_details.append({"id": id, "name": String(stat.get("display_name", id)), "step": step, "word": DwarfAssets.stat_word(step),
 			"description": String(stat.get("description", "")), "effect": effect, "live": live})
 	# The compact panel's mood badge (doc 260): happiness beside the step's face, with the
@@ -362,7 +375,9 @@ static func experience(agent: DwarfAgent) -> Dictionary:
 	for entry: Dictionary in DwarfAssets.promotion_entries():
 		if "base:profession:" + String(entry.role) == key: summary = String(entry.summary)
 	var level := DwarfAssets.profession_level(key, agent.profession_experience)
-	var result := {"level": level, "progress": 0.0, "earns": false, "line": "%s levels are planned" % name, "summary": summary, "rewards": []}
+	# What the dwarf's work is worth and when that changes, for a trade whose goods carry quality (doc 318).
+	var result := {"level": level, "progress": 0.0, "earns": false, "line": "%s levels are planned" % name, "summary": summary, "rewards": [],
+		"quality": ItemQuality.work_line(key, agent.stats, agent.profession_experience)}
 	if not DwarfAssets.earns_experience(key): return result
 	var info: Dictionary = DwarfAssets.profession_definition(key).experience
 	result.earns = true
@@ -383,11 +398,13 @@ static func experience(agent: DwarfAgent) -> Dictionary:
 static func equipment_description(agent: DwarfAgent) -> String:
 	var key: String = agent.get_equipment().tool_key() if agent.get_equipment() != null else ""
 	if not key.is_empty():
-		# The tool's tier and what it gives: the copper pick takes its share off the digging time (doc 306).
+		# The tool's tier and what it gives, worked out from its make: the copper pick takes its share
+		# off the digging time (doc 306), a better-made one more (doc 318).
 		var manager := ItemDropManager.find(agent.get_tree())
 		var details: Dictionary = manager.get_item_def(key).get("equipment", {}) if manager != null else {}
-		var gives := "%d%% less digging time" % roundi((1.0 - float(details.dig_time)) * 100.0) if details.has("dig_time") else "No work-speed bonus"
-		return CraftMaterials.product_name(_item_name(agent, key), CraftMaterials.of_item(agent.get_equipment().equipped)) + "\n%s tool · %s" % [String(details.get("tier", "Crude")), gives]
+		var make: String = agent.get_equipment().tool_make()
+		var gives := ItemQuality.tool_effect(key, make)
+		return CraftMaterials.product_name(_item_name(agent, key), make) + "\n%s tool · %s" % [String(details.get("tier", "Crude")), gives if not gives.is_empty() else "No work-speed bonus"]
 	return "Stone pick · No copper pick in hand" if agent.profession == "base:profession:miner" else "Default work tools"
 
 
@@ -397,19 +414,31 @@ static func equipment_details(agent: DwarfAgent) -> Dictionary:
 	var manager := ItemDropManager.find(agent.get_tree())
 	var definition: Dictionary = manager.get_item_def(key) if manager != null and not key.is_empty() else {}
 	var details: Dictionary = definition.get("equipment", {})
-	var material_id := CraftMaterials.of_item(agent.get_equipment().equipped) if agent.get_equipment() != null else ""
+	var make: String = agent.get_equipment().tool_make() if agent.get_equipment() != null else ""
 	return {
-		"name": CraftMaterials.product_name(_item_name(agent, key), material_id) if not key.is_empty() else String(preview.get("default_name", "Basic work tools")),
-		"tier": String(details.get("tier", "Standard")),
-		"materials": String(details.get("materials", "Included work tools")) + (" · " + CraftMaterials.material_name(material_id) if not material_id.is_empty() else ""),
+		"name": CraftMaterials.product_name(_item_name(agent, key), make) if not key.is_empty() else String(preview.get("default_name", "Basic work tools")),
+		"tier": String(details.get("tier", "Basic")),
+		# What the tool does to its work by how well it was made (doc 318), and its quality's code for its tile.
+		"effect": ItemQuality.tool_effect(key, make) if not key.is_empty() else "",
+		"quality": ItemQuality.tier_of(make),
+		"materials": String(details.get("materials", "Included work tools")) + (" · " + CraftMaterials.material_name(make) if not CraftMaterials.material_of(make).is_empty() else ""),
 		"benefit": String(details.get("benefit", preview.get("default_description", "No crafted tool equipped."))),
 		"icon": Pictures.item(key) if not key.is_empty() else String(DwarfAssets.profession_definition(agent.profession).get("icon", "")),
 		"upgrade_name": String(preview.get("upgrade_name", "Future tool upgrades")),
 		"upgrade_status": String(preview.get("upgrade_status", "Choose a profession")),
 		"upgrade_description": String(preview.get("upgrade_description", "Upgrade details will appear with this profession's gameplay.")),
 		"upgrade_method": String(preview.get("upgrade_method", "")),
-		"pending": agent.get_equipment().message if agent.promotion_pending() else ""
+		# While a tool is being collected, its line; else the word that a better one lies free (doc 318).
+		"pending": agent.get_equipment().message if agent.promotion_pending() else _better_tool_line(agent)
 	}
+
+
+## The Equipment tab's word that a better-made tool of the dwarf's kind lies free, "" with none.
+static func _better_tool_line(agent: DwarfAgent) -> String:
+	if agent.get_equipment() == null: return ""
+	var better: Dictionary = agent.get_equipment().better_free()
+	if better.is_empty(): return ""
+	return ItemQuality.better_free_line(CraftMaterials.product_name(_item_name(agent, agent.get_equipment().tool_key()), String(better.make)))
 
 
 static func _destination(agent: DwarfAgent, task: Task) -> String:

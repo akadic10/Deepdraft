@@ -4,8 +4,8 @@ extends "res://scripts/tests/DwarfDiningTest.gd"
 ## grills it on a stick and eats it there. The meal fills as the raw fish does, adds 0.05 Rest
 ## and leaves "Grilled fish by the fire" in place of the dining memory, or "with company" when
 ## another dwarf sits by the fire. A cold fire, dried fish, a fire with no room or one beyond the
-## meal's reach mean an ordinary meal; a release mid-grill drops the raw fish whole; the
-## memories save.
+## meal's reach mean an ordinary meal; straight after fish the meal is another kind when there is
+## one (doc 41, "A balanced diet"); a release mid-grill drops the raw fish whole; the memories save.
 const PERCH := "base:item:perch"
 const DRIED := "base:item:dried_fish"
 
@@ -20,6 +20,7 @@ func _run() -> void:
 	await _grill_alone()
 	await _grill_with_company()
 	await _ordinary_meals()
+	await _grill_in_turn()
 	await _release_mid_grill()
 	_saves()
 	for failure in failures: push_error(failure)
@@ -143,6 +144,39 @@ func _ordinary_meals() -> void:
 	_hungry(worker)
 	_expect(await _food_phase("eating") and not worker._food.grilled, "a burning fire beyond the meal's 32 blocks is passed over")
 	await _finish_food()
+
+
+## A balanced diet (doc 41): straight after a meal of fish a dwarf looks at all the food, so with
+## fruit in the stores it walks past the perch for the fruit. After the fruit a fish to grill comes
+## first again, and with fish alone in the stores it grills fish after fish.
+func _grill_in_turn() -> void:
+	_clear_layout()
+	_reset_mood()
+	_lit_fire()
+	_piece(STOOL, Vector3i(49, 20, 42), 1)
+	_store(PERCH, 3)
+	var further := Vector3i(43, 20, 44)   # the zone's cell three blocks beyond the perch
+	zone.cell_stacks[further] = {"item": BLUEBERRY, "count": 3}
+	drops.restore_stored_item(BLUEBERRY, further, 3)
+	stockpiles._totals[BLUEBERRY] = 3
+	var food = worker._food
+	food.diet.since = {"fish": 0.0}
+	food.last_meal = PERCH
+	_hungry(worker)
+	_expect(await _food_phase("eating") and food._quote.key == BLUEBERRY and not food.grilled,
+		"straight after fish, with fruit in the stores, the meal is the fruit: %s" % [food._quote.get("key", "")])
+	await _finish_food()
+	_hungry(worker)
+	_expect(await _food_phase("grilling") and food._quote.key == PERCH, "after the fruit a fish to grill comes first again: %s" % [food._quote.get("key", "")])
+	await _finish_food()
+	_clear_food()
+	_store(PERCH, 1)
+	_hungry(worker)
+	_expect(food.last_meal == PERCH and await _food_phase("grilling"), "with fish alone in the stores it grills fish after fish")
+	await _finish_food()
+	_clear_food()
+	food.diet.since = {}
+	food.diet.eating_hours = 0.0
 
 
 func _release_mid_grill() -> void:

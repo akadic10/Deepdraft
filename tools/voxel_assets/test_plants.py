@@ -7,10 +7,10 @@ from coverage import expected_paths
 
 
 class PlantTests(unittest.TestCase):
-    def test_all_76_paths_and_grounded_bounded_forms(self):
+    def test_all_79_paths_and_grounded_bounded_forms(self):
         rows=list(assets())
         self.assertEqual({r[0] for r in rows},expected_paths('plants'))
-        self.assertEqual(len(rows),76)
+        self.assertEqual(len(rows),79)   # + the woodland food's three plants (doc 316)
         for path,parts,_ in rows:
             vox=parts['main'].voxels
             self.assertEqual(min(p[1] for p in vox.cells),0,path)
@@ -63,6 +63,7 @@ class PlantTests(unittest.TestCase):
             self.assertTrue(all(all(isinstance(v,int) for v in p) for p in vox.cells),path)
             species=meta['species']
             if species=='reeds': height=math.ceil(profile[species]['heights'][meta['variant']]*16)
+            elif species=='woodland': height=profile[species]['heights'][meta['plant']]   # in cells
             else: height=16 if meta.get('young') else math.floor(profile[species]['height']*16)
             if meta.get('packed'): height+=3 if species=='flowers' else 5
             self.assertLess(max(p[1] for p in vox.cells),height,path)
@@ -96,6 +97,26 @@ class PlantTests(unittest.TestCase):
                 colors={linear(c) for c in profile[species][season]}
                 levels={p[1] for p,c in plant.cells.items() if c in colors}
                 self.assertGreaterEqual(len(levels),4,(species,season))
+
+
+    def test_woodland_plants_are_whole_models_within_their_reach(self):
+        # One model a plant, with no season and no picked state. The mushrooms keep to their tile;
+        # only the garlic carpet reaches past it: three cells at its low edges and four at its
+        # high ones (the owner's pick as drawn, doc 316).
+        from woodland import PLANTS,REACH,plant
+        profile=read_json('tools/art_data/voxel_plants.json')['woodland']
+        definitions={k:v for k,v in read_json('data/flora/woodland_plants.json').items() if k.startswith('base:flora:')}
+        self.assertEqual({d['model'] for d in definitions.values()},{f'res://assets/models/flora/woodland/{name}.glb' for name in PLANTS})
+        self.assertEqual(set(profile['heights']),set(PLANTS))
+        for name in PLANTS:
+            cells=plant(name).cells
+            low=max(max(-8-p[0],-8-p[2]) for p in cells); high=max(max(p[0]-7,p[2]-7) for p in cells)
+            if name=='wild_garlic': self.assertEqual((low,high),(REACH-1,REACH),name)
+            else: self.assertLessEqual(max(low,high),0,name)
+            self.assertEqual(max(p[1] for p in cells)+1,profile['heights'][name],name)
+        for definition in definitions.values():
+            name=definition['model'].rsplit('/',1)[1].removesuffix('.glb')
+            self.assertLessEqual(profile['heights'][name],int(definition['height'])*16,name)
 
 
 if __name__=='__main__': unittest.main()

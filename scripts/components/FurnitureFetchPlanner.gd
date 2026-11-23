@@ -16,12 +16,15 @@ static func advance(source: FurnitureGhostComponent, worker: DwarfAgent, context
 			if not is_instance_valid(source.drop_manager): return NavGrid.ProbeResult.UNREACHABLE
 			var keys: Array[String] = [source.item_key]
 			if source.has_method("fetch_keys"): keys = source.fetch_keys() # any of several goods (a fire's logs)
+			# The best-made piece that matches, and the nearest of that tier (doc 318): a wanted wood is met
+			# by any quality of it, and a tier counts for more than any distance. Goods without quality
+			# are all of one tier, so the nearest is taken, as before.
 			if not source.drop_manager.advance_material_quote(keys,from,context.loose,deadline,context.excluded,
-					source.claim_owner_id(),source.required_material_id,source.required_instance_id,false): return NavGrid.ProbeResult.SEARCHING
+					source.claim_owner_id(),source.required_material_id,source.required_instance_id,false,0.0,ItemQuality.BEST_FIRST): return NavGrid.ProbeResult.SEARCHING
 			if not StockpileManager.advance_material_quote(keys,from,context.stored,deadline,context.excluded,
-					source.claim_owner_id(),source.required_material_id,source.required_instance_id): return NavGrid.ProbeResult.SEARCHING
+					source.claim_owner_id(),source.required_material_id,source.required_instance_id,0.0,ItemQuality.BEST_FIRST): return NavGrid.ProbeResult.SEARCHING
 			var quote: Dictionary = context.loose.best
-			if quote.is_empty() or (not context.stored.best.is_empty() and context.stored.best.distance < quote.distance): quote = context.stored.best
+			if quote.is_empty() or (not context.stored.best.is_empty() and float(context.stored.score) < float(context.loose.score)): quote = context.stored.best
 			if quote.is_empty():
 				if bool(context.get("unknown",false)):
 					context["reason"] = "Route search budget exhausted; reachability unknown"

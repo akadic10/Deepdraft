@@ -8,8 +8,9 @@ func _run() -> void:
 	create_timer(90).timeout.connect(func(): push_error("Food test timed out"); quit(1))
 	await _setup_crafting_fixture()
 	for node in drops._loose.keys(): drops.take(node); node.free()
-	_expect(drops.edible_keys().size() == 17 and "base:item:trout" in drops.edible_keys() and "base:item:dried_fish" in drops.edible_keys()
-		and "base:item:turnip" in drops.edible_keys(),"the five fruits, the four fish, dried fish (doc 289) and the seven vegetables (doc 309) are the edible goods")
+	_expect(drops.edible_keys().size() == 21 and "base:item:trout" in drops.edible_keys() and "base:item:dried_fish" in drops.edible_keys()
+		and "base:item:turnip" in drops.edible_keys() and "base:item:morel" in drops.edible_keys() and "base:item:wild_garlic" in drops.edible_keys(),
+		"the five fruits, the four fish, dried fish (doc 289), the seven vegetables (doc 309), the three woodland foods and dried mushrooms (doc 316) are the edible goods")
 	_expect(drops.food_definition(ACORN).is_empty() and drops.food_definition("base:item:plump_helmet").is_empty(),"seed and future food tags do not imply current edibility")
 	await _clock_checks()
 	_expect(worker.dev_make_hungry() and worker._food.hungry(),"development action triggers the ordinary hunger threshold")

@@ -320,7 +320,8 @@ corner steps and shaded lower ones on a lying log, so each course reads apart in
 
 **Water update (2026-10-10, 105):** terrain overview/chunks now render solid beds;
 `WaterRenderer` renders live fractional voxel water in 32×32 tiles, with batched
-cube splashes and a shared lighting/fog shader. It follows discovery and slice
+cube splashes (mist at falls since 2026-11-20, when the water's look changed: doc 33,
+"Voxel presentation") and a shared lighting/fog shader. It follows discovery and slice
 changes without exposing hidden caves. `MoistureRenderer` shades damp soil and
 provides a soil-only coverage overlay. Positive solid edits such as dams have a
 batched terrain mesh. Static `waterline_map` remains generation data, not live
@@ -538,6 +539,13 @@ covers the flash, its full return to the storm's colours and the thunder's order
 ### No Special Boundary Required
 
 When the player pans to the map edge, **no special shader, fog wall, or boundary effect is needed**. The fog distance and sky color handle the edge dissolve naturally from the surface view. A dense belt of trees and foliage at the outermost 20–30 blocks of the XZ boundary provides an organic visual termination that works from any camera angle.
+
+### Water at the edge
+
+A lake that reaches the edge is drawn in section there, a wall of its tones from its surface to its
+floor over the ground's grey face, with no shore band or foam along the edge (doc 33, "The edge of
+the world"). The ground's own wall is still built from the waterline down, and the water's wall
+stands a hair in front of it.
 
 ### Border Foliage Belt
 

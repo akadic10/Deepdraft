@@ -33,9 +33,19 @@
     "mesh_jobs": 2,
     "moisture_budget_ms": 1.0,
     "motion_budget_ms": 1.0,
-    "surface_color": "#58AFC4",
-    "depth_shading": 0.12,
-    "foam_color": "#C6EDF0",
+    "colors": {
+      "shallow": "#61A8B3",
+      "mid": "#5494A3",
+      "deep": "#45788F",
+      "abyss": "#3B637D",
+      "foam": "#EDF7F5",
+      "streak": "#B8E0E3",
+      "fall": "#80BDC7"
+    },
+    "tone_depths": [0.3, 1.5, 4.0],
+    "shore_bands": [0.75, 2.5],
+    "streak_density": 0.6,
+    "shade_keep": 0.45,
     "surface_speed": 0.65,
     "small_step_height": 0.125,
     "redraw_level_step": 0.03125

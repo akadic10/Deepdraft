@@ -253,19 +253,22 @@ func rebuild_totals() -> void:
 
 ## Fetch withdraw (doc 19 §3.3): pull one stored unit of `item_key` out of
 ## the zone nearest `near`, reserved for `dwarf_id`. Null if no zone holds
-## the item.
+## the item. `material_id` asks for a wood, met by any quality of it, or for one very make
+## (CraftMaterials.is_of). Of a good that carries quality the best-made unit is taken before the
+## nearest (doc 318).
 func withdraw_item(item_key: String, near: Vector3i, dwarf_id: int, instance_id: String = "", material_id: String = "") -> Node3D:
-	if not instance_id.is_empty() or not material_id.is_empty():
+	if not instance_id.is_empty() or not material_id.is_empty() or ItemQuality.carries(item_key):
 		var candidates: Array = []
 		for source: StorageComponent in get_stores():
 			for slot in source.stored_entries():
 				var stack: Dictionary = source.stored_entries()[slot]
 				if not source.slot_allowed(slot) or source._outgoing.has(slot) or String(stack.item) != item_key: continue
 				if not instance_id.is_empty() and String(stack.get("instance_id", "")) != instance_id: continue
-				if not material_id.is_empty() and String(stack.get("material_id", "")) != material_id: continue
+				if not CraftMaterials.is_of(String(stack.get("material_id", "")), material_id): continue
 				if instance_id.is_empty() and _drop_manager.instance_promised(String(stack.get("instance_id", ""))): continue
-				candidates.append({"source": source, "slot": slot, "distance": near.distance_squared_to(source.withdrawal_item_cell(slot))})
-		candidates.sort_custom(func(a: Dictionary, b: Dictionary): return a.distance < b.distance)
+				candidates.append({"source": source, "slot": slot, "distance": near.distance_squared_to(source.withdrawal_item_cell(slot)),
+					"step": ItemQuality.step(ItemQuality.tier_of(String(stack.get("material_id", ""))))})
+		candidates.sort_custom(func(a: Dictionary, b: Dictionary): return a.distance < b.distance if a.step == b.step else a.step > b.step)
 		for candidate: Dictionary in candidates:
 			var node: Node3D = candidate.source.withdraw_stack(candidate.slot, 1, dwarf_id)
 			if node != null: return node
@@ -325,8 +328,10 @@ func _withdraw_from(sources: Array, keys: Array[String], near: Vector3i, dwarf_i
 
 ## Read-only, resumable material search. Compare storage with loose goods;
 ## withdrawal happens only after the scheduler has chosen a reachable worker.
+## quality_margin and key_margins are ItemDropManager.advance_material_quote's: a better tool
+## before a nearer one, and a kind of food gone without before a nearer one.
 func advance_material_quote(keys: Array[String], near: Vector3i, query: Dictionary, deadline: int, excluded: Dictionary,
-		claim_owner := -1, material_id := "", instance_id := "", spoil_margin := 0.0) -> bool:
+		claim_owner := -1, material_id := "", instance_id := "", spoil_margin := 0.0, quality_margin := 0.0, key_margins := {}) -> bool:
 	if query.is_empty():
 		query.merge({"sources":get_stores(), "index":0,
 			"slots":[], "slot_index":0, "best":{}, "score":INF, "distance":0x7FFFFFFF})
@@ -343,14 +348,15 @@ func advance_material_quote(keys: Array[String], near: Vector3i, query: Dictiona
 				if not source.slot_allowed(slot) or stack.is_empty() or String(stack.item) not in keys: continue
 				if int(stack.count) <= int(source._outgoing.get(slot,{}).get("count",0)): continue
 				if source.drop_manager.instance_promised(String(stack.get("instance_id","")),claim_owner): continue
-				if not material_id.is_empty() and String(stack.get("material_id","")) != material_id: continue
+				if not CraftMaterials.is_of(String(stack.get("material_id","")), material_id): continue   # a wanted wood, of any quality
 				if not instance_id.is_empty() and String(stack.get("instance_id","")) != instance_id: continue
 				var cell := source.withdrawal_item_cell(slot)
 				if cell.x < 0 or excluded.has(cell): continue
 				var delta := cell-near
 				var distance := absi(delta.x)+absi(delta.y)+absi(delta.z)
 				# Meals take older food first (ItemDropManager.advance_material_quote).
-				var score := distance-spoil_margin*float(stack.get("spoil",0.0))
+				var score := distance-spoil_margin*float(stack.get("spoil",0.0))-float(key_margins.get(String(stack.item),0.0))
+				if quality_margin != 0.0: score -= quality_margin*ItemQuality.step(ItemQuality.tier_of(String(stack.get("material_id",""))))
 				if score < float(query.score):
 					query.score = score
 					query.distance = distance   # the chosen stack's, which callers compare across sources
@@ -594,7 +600,18 @@ func get_promised_totals() -> Dictionary:
 				result[stack.item] = int(result.get(stack.item, 0)) + int(stack.count)
 	return result
 
-## Available physical units by material, excluding permissions and outgoing claims.
+## Available stored units that are what a placement asks for: a wood of any quality, or one
+## very make (CraftMaterials.is_of).
+func available_of(item_key: String, wanted: String) -> int:
+	var total := 0
+	var makes := available_materials(item_key)
+	for make: String in makes:
+		if CraftMaterials.is_of(make, wanted): total += int(makes[make])
+	return total
+
+
+## Available physical units by make (a good's wood, with its quality when it is not Standard),
+## excluding permissions and outgoing claims.
 func available_materials(item_key: String) -> Dictionary:
 	var result := {}
 	for source: StorageComponent in get_stores():

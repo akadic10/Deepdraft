@@ -145,11 +145,16 @@ static func picture() -> String:
 ## for the name. Planting the flag founds the settlement, so there is nothing to undo.
 func tool_bar_state() -> Dictionary:
 	return {"tool": "flag", "name": "Plant the settlement flag", "picture": picture(),
-		"undo": false, "message": "Name the settlement in the card" if is_naming() else ""}
+		"undo": false, "message": "Name the settlement in the card" if is_naming() else "Click where your camp should stand"}
 
 
 func is_founded() -> bool:
 	return _flag_cell.y >= 0
+
+
+## Where the flag last stood, for the first steps' Show me (doc 319); (-1, -1, -1) before the founding.
+func flag_cell() -> Vector3i:
+	return _flag_cell
 
 
 func toggle_active() -> void:

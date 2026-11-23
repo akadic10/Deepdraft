@@ -5,7 +5,8 @@ extends MarginContainer
 ##   ones first. The search box keeps the items whose name or id holds what is typed, and
 ##   Enter picks the first;
 ## - the chosen item on the pine board: its name, id, picture and description, its wood as
-##   pictures for furniture, and the amount;
+##   pictures for furniture, its quality as tiles in the qualities' colours for a good that
+##   carries quality (doc 318), and the amount;
 ## - Stamp starts stamping (ItemStamperController). The tool bar then has the keys, what
 ##   each stamp put down, and Done; Esc ends it too (doc 23, "The tool bar").
 ## Items that cannot be stamped show dimmed, with the reason. Recent items are kept between
@@ -24,13 +25,14 @@ const LARGE := UITheme.TYPE_LARGE
 const MEDIUM := UITheme.TYPE_MEDIUM
 const SMALL := UITheme.TYPE_SMALL
 ## Place's sizes by the screen's height: large from 1300 px tall, small below 650 px. `columns`
-## is the columns' height, room for the tallest board, as far as the room above the dock
-## allows. Small screens name the woods on hover only.
+## is the columns' height, room for the tallest board (a tool's, with its woods and its
+## qualities), as far as the room above the dock allows. Small screens name the woods and the
+## qualities on hover only.
 const SIZES := {
 	"large": {"tile": 110, "gap": 14, "per_row": 6, "card": 600, "picture": 220, "title": LARGE.name, "body": LARGE.body,
 		"label": LARGE.small, "heading": LARGE.heading, "wood": 80, "value": LARGE.name, "word": LARGE.body, "action": 72, "verb": LARGE.heading, "columns": 1000, "type": LARGE},
 	"medium": {"tile": 72, "gap": 10, "per_row": 6, "card": 420, "picture": 130, "title": MEDIUM.name, "body": MEDIUM.body,
-		"label": MEDIUM.small, "heading": MEDIUM.heading, "wood": 64, "value": MEDIUM.name, "word": MEDIUM.body, "action": 52, "verb": MEDIUM.heading, "columns": 620, "type": MEDIUM},
+		"label": MEDIUM.small, "heading": MEDIUM.heading, "wood": 64, "value": MEDIUM.name, "word": MEDIUM.body, "action": 52, "verb": MEDIUM.heading, "columns": 750, "type": MEDIUM},
 	"small": {"tile": 52, "gap": 8, "per_row": 5, "card": 330, "picture": 80, "title": SMALL.name, "body": SMALL.body,
 		"label": SMALL.small, "heading": SMALL.heading, "wood": 48, "value": SMALL.name, "word": SMALL.body, "action": 40, "verb": SMALL.heading, "columns": 400, "type": SMALL},
 }
@@ -44,8 +46,10 @@ var recent: Array[String] = []
 var search: LineEdit
 var grid: Grid
 var woods: Grid
+var qualities: Grid
 var stamp_button: Button
 var _wood := ""
+var _quality := ""   # the chosen quality's code; "" is Standard
 var _amount := 1
 var _items := {}   # key -> {key, name, picture, group, refusal}
 var _groups: Array = []
@@ -62,6 +66,7 @@ var _id: Label
 var _picture: TextureRect
 var _about: Label
 var _wood_heading: Label
+var _quality_heading: Label
 var _amount_heading: Label
 var _value: Label
 var _amount_row: HBoxContainer
@@ -185,6 +190,16 @@ func _build_side() -> Control:
 		_show_card()
 		_push())
 	column.add_child(woods)
+	_quality_heading = _text("QUALITY · how well the stamped piece was made", MEDIUM.body, INK_SOFT)
+	column.add_child(_quality_heading)
+	qualities = Grid.new()
+	qualities.family = UIRegistry.get_icon_family_color("dev")
+	qualities.board = true
+	qualities.item_pressed.connect(func(id: String):
+		_quality = id
+		_show_card()
+		_push())
+	column.add_child(qualities)
 	_amount_heading = _text("AMOUNT", MEDIUM.body, INK_SOFT)
 	column.add_child(_amount_heading)
 	_amount_row = HBoxContainer.new()
@@ -311,6 +326,7 @@ func _pick_first() -> void:
 func _select(id: String) -> void:
 	selected_key = id.trim_prefix(RECENT)
 	_wood = ""
+	_quality = ""
 	var woods_of := _woods_for(selected_key)
 	if not woods_of.is_empty(): _wood = String(woods_of[0])
 	_show_grid()
@@ -331,8 +347,18 @@ func _set_amount(value: int) -> void:
 	_push()
 
 
+## The stamped piece's make: its wood, with the chosen quality for a good that carries quality.
+func _make() -> String:
+	return ItemQuality.make(_wood, _chosen_quality()) if ItemQuality.carries(selected_key) else _wood
+
+
+## The chosen quality's code; Standard until one is picked.
+func _chosen_quality() -> String:
+	return _quality if not _quality.is_empty() else ItemQuality.standard()
+
+
 func _push() -> void:
-	if controller != null: controller.choose(selected_key, _amount, _wood)
+	if controller != null: controller.choose(selected_key, _amount, _make())
 	_show_actions()
 
 
@@ -359,6 +385,15 @@ func _show_card() -> void:
 		var name := CraftMaterials.material_name(id)
 		return {"id": id, "picture": picture, "text": "" if picture != null else name, "caption": name if _size != SIZES.small else "",
 			"selected": id == _wood, "tooltip": "Stamp %s made of %s" % [String(item.name).to_lower(), name.to_lower()]})}])
+	# A good that carries quality: each quality on its own colour of tile, Standard on the window's.
+	var tiered := ItemQuality.carries(selected_key)
+	_quality_heading.visible = tiered
+	qualities.visible = tiered
+	if tiered:
+		qualities.show_groups([{"id": "qualities", "items": ItemQuality.tiers().map(func(tier: String) -> Dictionary:
+			return {"id": tier, "picture": item.picture, "text": "" if item.picture != null else ItemQuality.word(tier),
+				"tile": ItemQuality.tile(tier), "caption": ItemQuality.word(tier) if _size != SIZES.small else "",
+				"selected": tier == _chosen_quality(), "tooltip": CraftMaterials.product_name(String(item.name), ItemQuality.make(_wood, tier))})}])
 	_refusal.text = String(item.refusal)
 	_refusal.visible = not _refusal.text.is_empty()
 	_show_actions()
@@ -413,6 +448,11 @@ func _fit() -> void:
 	grid.caption_size = int(s.label)
 	woods.tile_size = float(s.wood)
 	woods.caption_size = int(s.label)
+	qualities.caption_size = int(s.label)
+	# Room for each quality's word under its tile; small screens name them on hover only.
+	var words: Array = ItemQuality.tiers().map(func(tier: String) -> String: return ItemQuality.word(tier))
+	qualities.gap = Grid.caption_gap(words, float(s.wood), float(s.gap), int(s.label)) if s != SIZES.small else float(s.gap)
+	qualities.set_tile_size(float(s.wood))
 	_left.custom_minimum_size.x = int(s.per_row) * (float(s.tile) + float(s.gap)) + float(s.gap) + 30.0
 	search.custom_minimum_size.x = float(s.tile) * 2.6
 	search.add_theme_font_size_override("font_size", int(s.word))
@@ -423,7 +463,7 @@ func _fit() -> void:
 	_picture.custom_minimum_size = Vector2.ONE * float(s.picture)
 	_about.add_theme_font_size_override("font_size", int(s.body))
 	_about.custom_minimum_size.x = float(s.card) - 40.0
-	for label: Label in [_wood_heading, _amount_heading, _hint]: label.add_theme_font_size_override("font_size", int(s.label))
+	for label: Label in [_wood_heading, _quality_heading, _amount_heading, _hint]: label.add_theme_font_size_override("font_size", int(s.label))
 	_refusal.add_theme_font_size_override("font_size", int(s.body))
 	_value.add_theme_font_size_override("font_size", int(s.value))
 	_value.custom_minimum_size.x = float(s.value) * 1.6

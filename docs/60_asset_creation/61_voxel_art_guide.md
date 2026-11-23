@@ -15,7 +15,7 @@ each axis (0.0625 Godot units).
 | --- | --- |
 | `tools/hearthblock/art/proposal.mjs` | The approved proposal models, verbatim, and the shared `Vox` cell vocabulary and palette |
 | `tools/hearthblock/art/tier1.mjs` | Tier 1 · Axe-Hewn furniture, hearth and flag |
-| `tools/hearthblock/art/tier2.mjs` | Tier 2 · the Carpenter's plank pieces (doc 308): `plankTable()`, `plankBench()`, `plankGameTable()`, `plankPallet()`, `plankToolRack()`, `plankCrate()`, `plankFoodShelf()`, the frame the two tables share (`plankFrame()`) and the sawn-board helpers every plank piece uses (`board`, `sawnEndX`/`sawnEndZ`, `strokesX`/`strokesZ`, `faceStrokes`, `peg`, `hookPegs`, `binSide`, `binPost`) |
+| `tools/hearthblock/art/tier2.mjs` | Tier 2 · the Carpenter's plank pieces (doc 308): `plankTable()`, `plankBench()`, `plankGameTable()`, `plankPallet()`, `plankToolRack()`, `plankCrate()`, `plankFoodShelf()`, the frame the two tables share (`plankFrame()`) and the sawn-board helpers every plank piece uses (`board`, `sawnEndX`/`sawnEndZ`, `strokesX`/`strokesZ`, `faceStrokes`, `nail`, `hookPegs`, `binSide`, `binPost`) |
 | `tools/voxel_assets/hearthblock_goods.py` | Stockpile goods, drawn in Python: mined goods, logs, planks (`plank()`, doc 308), crates (produce, seeds, cuttings, the log torches' own, `torches()`, and the copper nails' own, `nails()`, doc 62), the copper bar, and the tool goods (`starter()`: the Ranger's kit, the stone hammer and the Blacksmith's copper pick, saw, chisel and hoe, doc 306) |
 | `tools/hearthblock/art/dwarves.mjs` | Every dwarf part: heads, eyes, body, mittens and cuffs, boots, hair, beards, brows, scars, trade hats, work tools |
 | `tools/hearthblock/art/wildlife.mjs` | Rabbit, deer, wolf and ducks |
@@ -155,7 +155,12 @@ which is Uproot's picture.
    `data/ui/dwarf_indicators.json`, the character sheet's mood faces are named
    by the mood steps in `task_config.json`, and the room window's symbols (the
    thermometer among them) by `room_symbols` in `data/ui/dock.json`, and the dwarf stats'
-   pictures (doc 41, "Stats") by `data/dwarves/stats.json`. The event log names
+   pictures (doc 41, "Stats") by `data/dwarves/stats.json`. A chat's bubble takes its
+   pictures from `data/dwarves/social.json` (doc 41, "Company"): the six weather icons
+   (`weather_clear`, `weather_overcast`, `weather_foggy`, `weather_rain`, `weather_snow`,
+   `weather_storm`, one for each id in `data/weather/`), and the icons a topic or a complaint
+   names. The diet's four kind tiles on the character sheet (`food_fruit`, `food_vegetables`,
+   `food_fish`, `food_mushrooms`) are named by `food.diet.kinds` in `task_config.json`. The event log names
    each kind's picture in `data/events/event_log.json` and each arrival's species in
    `data/world_events/arrivals.json`. `UiIconDataTest` checks that every named picture
    exists.
@@ -230,7 +235,7 @@ res://assets/models/
   characters/
     dwarves/      modular appearance parts, trade hats and work tools
   flora/
-    trees/  bushes/  flowers/  reeds/  crops/
+    trees/  bushes/  flowers/  reeds/  woodland/  crops/
   rocks/
     boulders/  scree/
   construction/   the materials crate
@@ -286,6 +291,6 @@ anything dwarves use rather than work at, are wood, warm against the stone. Ston
 iron are for industrial anchors (anvil, trade counter, workshop bodies) and monuments.
 One exception (owner, 2026-11-01): the Stonemason's stone stool (doc 293).
 Within a tier, Tier 1 pieces stay axe-hewn (split, notched, lashed, no iron). Tier 2 is the
-Carpenter's: planks and pegs, sawn but plain (doc 64, "Furniture tiers"; doc 308); the game's
-words call its joints nailed since doc 313, and the pegs stand where the nails are. Fine
+Carpenter's: planks and copper nails, sawn but plain (doc 64, "Furniture tiers"; doc 308). A
+nail's head is one copper cell where a board is fixed (the owner's pick, doc 313). Fine
 joinery and blankets wait for later.

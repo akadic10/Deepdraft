@@ -48,7 +48,7 @@ func _run() -> void:
 			var models: Array=definition.crate_models
 			_expect((bounds_by_stage[models[2]] as AABB).size.y>(bounds_by_stage[models[0]] as AABB).size.y,"full crate visibly higher "+key)
 		if definition.get("material_palette","")=="starter_tool": _wood_variants(key,definition)
-	_expect(keys.size()==77 and inspected.size()==135,"all 77 definitions / 135 presentations imported: %d / %d" % [keys.size(), inspected.size()])   # + copper nails and their three crates (doc 313)
+	_expect(keys.size()==81 and inspected.size()==147,"all 81 definitions / 147 presentations imported: %d / %d" % [keys.size(), inspected.size()])   # + the three woodland goods, dried mushrooms and their twelve crates (doc 316)
 	_expect(items._missing_models.is_empty(),"zero fallback models")
 	_work_tools()
 	_carry()

@@ -48,7 +48,7 @@ var _handling_lifted := false
 var _haul_source_id: int = -1
 var _haul_items: Array[Node3D] = []  # this round's bundle, visit order
 var _haul_index: int = 0             # next bundle item to fetch
-var _handling_fruit_topup := false
+var _handling_gather := false        # this pickup adds to the crate already carried: a picker's basket, a piece's nails
 var _haul_deposit: Vector3i = Vector3i(-1, -1, -1)
 var _haul_failures: int = 0
 var _haul_exclude: Dictionary = {}   # Node3D -> true; this-round item blacklist
@@ -182,7 +182,7 @@ func _haul_pickup_current() -> void:
 		return
 	_begin_item_pickup(_haul_items[_haul_index], DwarfAgent.TaskPhase.HAUL_PICKUP)
 	var source := haul_source()
-	_handling_fruit_topup = source is StorageComponent and source.is_fruit_topup(agent.dwarf_id)
+	_handling_gather = source is StorageComponent and source.is_fruit_topup(agent.dwarf_id)
 
 func _haul_take_current() -> bool:
 	var source := haul_source()
@@ -410,7 +410,7 @@ func _process_item_handling(delta: float) -> void:
 			if not took:
 				return
 			_handling_lifted = true
-		if _handling_fruit_topup:
+		if _handling_gather:
 			rig.carry_pose.gather_into(phase,_handling_start,rig.carried_entries)
 		else:
 			rig.carry_pose.pickup(phase, _handling_item, _handling_start, rig.carried_entries, _handling_lifted)
@@ -436,7 +436,7 @@ func _process_item_handling(delta: float) -> void:
 
 
 func _clear_item_handling() -> void:
-	_handling_fruit_topup = false
+	_handling_gather = false
 	_handling_item = null
 	_handling_elapsed = 0.0
 	_handling_lifted = false
@@ -494,6 +494,8 @@ func _fetch_pickup() -> void:
 		if not _fetch_skip_extra(): _fetch_fail_release()
 		return
 	_begin_item_pickup(_fetch_item, DwarfAgent.TaskPhase.FETCH_PICKUP)
+	var source := fetch_source()
+	_handling_gather = source != null and source.has_method("joins_carried") and bool(source.joins_carried(_fetch_item))
 
 
 func _fetch_take_item() -> bool:
@@ -521,9 +523,12 @@ func _fetch_take_item() -> bool:
 	if _fetch_heavy:
 		var hauling: Dictionary = TaskManager.get_config_section("hauling")
 		movement.carry_speed_mult = float(hauling.get("carry_speed_mult_heavy", 0.7))
-	rig.carried_entries.append([_fetch_item, key])
-	agent.add_child(_fetch_item)
-	_fetch_item.transform = _handling_start
+	if rig.carried_entries.any(func(entry: Array) -> bool: return entry[0] == _fetch_item):
+		rig.carry_pose.clear_items() # The crate in hand took the unit in (a piece's nails), and may show a fuller model.
+	else:
+		rig.carried_entries.append([_fetch_item, key])
+		agent.add_child(_fetch_item)
+		_fetch_item.transform = _handling_start
 	_handling_item = _fetch_item # A craft's unit may be split from a larger loose crate.
 	return true
 

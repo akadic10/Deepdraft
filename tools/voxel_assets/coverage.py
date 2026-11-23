@@ -4,7 +4,7 @@ from common import read_json
 
 PREFIXES={
     'trees':('assets/models/flora/trees/',),
-    'plants':('assets/models/flora/bushes/','assets/models/flora/flowers/','assets/models/flora/reeds/'),
+    'plants':('assets/models/flora/bushes/','assets/models/flora/flowers/','assets/models/flora/reeds/','assets/models/flora/woodland/'),
     'rocks':('assets/models/rocks/',),
     'dwarves':('assets/models/characters/',),
     'wildlife':('assets/models/animals/',),

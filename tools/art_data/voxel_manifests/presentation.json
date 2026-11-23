@@ -191,6 +191,33 @@
         "presentation": "serving_leaf",
         "shadow_exception": "Tiny actor overlay; explicitly non-casting"
       }
+    },
+    {
+      "parts": [
+        {
+          "name": "Overlay",
+          "cells": 40,
+          "visual_triangles": 60,
+          "shadow": null,
+          "min": [
+            -0.125,
+            0.125,
+            -0.125
+          ],
+          "max": [
+            0.125,
+            0.5,
+            0.125
+          ]
+        }
+      ],
+      "bytes": 6700,
+      "sha256": "ee3d725ed7fe699715bb61c0364cbc43c6ea54eb7b44db5549764ffac73ff573",
+      "path": "assets/models/presentation/serving_mushroom.glb",
+      "authoring": {
+        "presentation": "serving_mushroom",
+        "shadow_exception": "Tiny actor overlay; explicitly non-casting"
+      }
     }
   ]
 }

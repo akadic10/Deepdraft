@@ -72,6 +72,22 @@
     {
       "id": "ui_scale", "section": "interface", "title": "UI scale", "default": "auto", "steps": [100, 125, 150, 200],
       "about": "Every button, window and card. The world keeps its full resolution."
+    },
+    {
+      "id": "first_steps", "section": "interface", "title": "First steps", "default": "on",
+      "about": "A card of the first things to do in a new colony, ticked off as you do them.",
+      "choices": [
+        { "id": "on", "label": "Show" },
+        { "id": "off", "label": "Hide" }
+      ]
+    },
+    {
+      "id": "tips", "section": "interface", "title": "Tips", "default": "on",
+      "about": "A short word, once, when you are stuck: dwarves waiting for orders, goods with nowhere to go.",
+      "choices": [
+        { "id": "on", "label": "Show" },
+        { "id": "off", "label": "Hide" }
+      ]
     }
   ]
 }

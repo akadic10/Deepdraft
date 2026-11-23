@@ -2,86 +2,124 @@ extends RefCounted
 
 ## Worker-owned geometry only. The snapshot contains copied values, never live
 ## scene nodes, solver state, textures or materials. GPU upload stays on the main thread.
+##
+## What a quad hands the water shader (scripts/shaders/water_surface.gdshaderinc):
+##   UV       its own square. On a fall x runs down from the water's real top (0) to its
+##            foot (1), so a fall whose top the cut hides starts part of the way down.
+##   UV2      x = kind (SURFACE, FALL, STEP, EDGE, CUT); y = the water's depth, or a fall's, a
+##            step's or a cut's height in blocks.
+##   COLOR    rgb = the ground under a film of water; a = which of the eight columns
+##            around are not this water (one bit each, in the order of RING, over 255).
+##   CUSTOM0  the motion slots of the columns of this water that meet at the vertex.
+##   CUSTOM1  how far the quad's four corners are from the nearest bank,
+##   CUSTOM2  from the foot of the nearest fall, and
+##   CUSTOM3  from the lip of the nearest fall, each as a share of its reach.
+const Flow := preload("res://scripts/components/WaterFlow.gd")
+const WorldSize := preload("res://scripts/systems/WorldSize.gd")
+## A CUT is the water in section where the world ends, from its surface to its floor.
+enum {SURFACE, FALL, STEP, EDGE, CUT}
+## Columns beyond a tile that its banks, falls and foam are worked out over.
+const HALO := 5
+## Neighbouring columns whose levels are closer than this are one water: they share
+## corners, so the surface slopes from one to the next instead of stepping.
+const JOIN_STEP := 0.6
+## Water shallower than this is a film the ground shows through.
+const FILM_DEPTH := 0.35
+const BANK_REACH := 4.0
+const FOOT_REACH := 5.0
+const LIP_REACH := 4.0
+const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
+	| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
+	| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) \
+	| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
+const NONE := Vector3i(-1,-1,-1)
+const EMPTY: Array = []
+## West, east, north, south, then the four diagonals. A side is one of the first four.
+const RING: Array[Vector2i] = [Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1),
+	Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(1,1)]
+## A quad's corners a, b, c, d, and the two of them on each side in the order of RING.
+const CORNERS: Array[Vector2i] = [Vector2i(0,0),Vector2i(0,1),Vector2i(1,1),Vector2i(1,0)]
+const SIDE_CORNERS: Array[Vector2i] = [Vector2i(1,0),Vector2i(3,2),Vector2i(0,3),Vector2i(2,1)]
+## Which corner of a column a point is, by its offset from the column (x*2+z).
+const CORNER_AT: Array[int] = [0,1,3,2]
+## The four columns that meet at a corner point.
+const MEETING: Array[Vector2i] = [Vector2i(-1,-1),Vector2i(0,-1),Vector2i(-1,0),Vector2i(0,0)]
+## Neighbours already measured when sweeping north-west to south-east, and back.
+const SWEEP_DOWN: Array[int] = [0,2,4,5]
+const SWEEP_UP: Array[int] = [1,3,7,6]
+## A fall hangs this far off its cliff, so the two never flicker against each other.
+const FALL_OFFSET := 0.025
+## A water shallower than this at the world's edge shows no section.
+const CUT_MIN := 0.02
+## A fall's foot dips this far under the pool it lands in, whose surface slopes.
+const FOOT_DIP := 0.05
+const FAR := [255,255,255,255]
+
 var snapshot: Dictionary
 var result: Dictionary = {}
-var falls: Array = []
-var splash_sites: Array = []
+var _water: RefCounted
+var _cut := 0.0
+var _origin := Vector2i.ZERO
+var _margin := 0.0
+var _small_step := 0.0
+var _slots: Dictionary = {}      # drawn water space -> motion slot
+var _level: Dictionary = {}      # drawn water space -> the level it shows
+var _columns: Dictionary = {}    # column -> its drawn water spaces
+var _near: Dictionary = {}       # drawn water space -> the same water in the eight columns around
+var _bank: Dictionary = {}       # drawn water space -> blocks from its middle to the nearest bank
+var _outfalls: Dictionary = {}
+var _foot_seeds: Dictionary = {}
+var _lip_seeds: Dictionary = {}
+var _cut_falls: Array = []
+var _foot: Dictionary = {}
+var _lip: Dictionary = {}
+var _fall_sites: Array = []
+var _corner_of: Dictionary = {}  # Vector4i(water space, corner) -> index into the lists below
+var _corner_heights := PackedFloat32Array()
+var _corner_banks := PackedFloat32Array()
+var _corner_slots := PackedFloat32Array()
+var _side_found := false
+var _side_falling := false
+var _side_lower := 0.0
+var _side_receiver := NONE
 var _verts := PackedVector3Array()
 var _norms := PackedVector3Array()
 var _colors := PackedColorArray()
 var _indices := PackedInt32Array()
 var _uvs := PackedVector2Array()
 var _surface_data := PackedVector2Array()
+var _corner_data := PackedFloat32Array()
+var _bank_data := PackedByteArray()
+var _foot_data := PackedByteArray()
+var _lip_data := PackedByteArray()
 
 func build() -> void:
 	var started := Time.get_ticks_usec()
-	var flow = preload("res://scripts/components/WaterFlow.gd").new()
-	flow._spans = snapshot.spans
+	var flow := Flow.new()
+	# The snapshot leaves out dry ground that no water has reached; to these rules that is
+	# solid. The table is a copy, so what the worker looks up never changes the snapshot
+	# the next capture is compared with.
+	flow._spans = (snapshot.spans as Dictionary).duplicate()
+	flow.spans_at = func(_column: Vector2i) -> Array: return []
 	flow.mass = snapshot.mass
 	flow.epsilon = snapshot.epsilon
+	_water = flow
+	_cut = int(snapshot.slice)+1.0
+	_origin = Vector2i(snapshot.tile)*32
 	var palette: Dictionary = snapshot.palette
-	var surface := Color(palette.surface_color)
-	var foam := Color(palette.foam_color)
-	var tile: Vector2i = snapshot.tile
 	# A neighbouring tile may still show its water up to one redraw step off
-	# (WaterRenderer). Faces on the tile border reach that far below the
-	# neighbour's level, under its surface, so the seam never opens a crack.
-	var border_margin := float(palette.get("redraw_level_step",0.0))
-	for key: Vector3i in snapshot.visible:
-		var x := key.x
-		var z := key.z
-		var amount: float = flow.volume(key)
-		if amount < float(snapshot.standing_depth) or key.y > int(snapshot.slice): continue
-		var top := minf(key.y+amount,int(snapshot.slice)+1.0)
-		# One water palette for rivers, lakes and pools. Depth changes the
-		# shade subtly, rather than switching between cyan and dark blue.
-		var color := surface.darkened(float(palette.depth_shading)*clampf(amount/6.0,0.0,1.0))
-		var motion_slot := int(snapshot.visible[key])
-		_quad(Vector3(x,top,z),Vector3(x,top,z+1),Vector3(x+1,top,z+1),Vector3(x+1,top,z),Vector3.UP,color,motion_slot)
-		var outfall: float = flow.lowest_receiving_level(key)
-		for dir: Vector2i in [Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
-			var col := Vector2i(x,z)+dir
-			var lower := float(key.y)
-			var falling := false
-			var receiver := Vector3i(-1,-1,-1)
-			for next: Vector2i in flow.spans(col):
-				if next.x >= top or next.y <= key.y: continue
-				var next_key := Vector3i(col.x,next.x,col.y)
-				receiver = next_key
-				lower = minf(top,flow.level(next_key))
-				falling = next.x < key.y and top-lower > 1.0
-				if falling and outfall<key.y-flow.epsilon and lower>outfall+flow.epsilon:
-					falling = false
-					lower = float(key.y)
-				break
-			var outside := col.x<tile.x*32 or col.x>=tile.x*32+32 or col.y<tile.y*32 or col.y>=tile.y*32+32
-			if outside and not falling and receiver.x>=0 and flow.volume(receiver)>0.0:
-				lower = maxf(float(key.y),lower-border_margin)
-			# Even sub-pixel steps need a closed face: skipping <.002 left
-			# cracks showing the dark river bed between neighboring tops.
-			if top<=lower: continue
-			var normal := Vector3(dir.x,0,dir.y)
-			var center := Vector3(x+0.5,top,z+0.5)+normal*0.5
-			if falling: center += normal*0.025 # Avoid coplanar cliff-face flicker.
-			var side := Vector3(-dir.y,0,dir.x)*0.5
-			var down := Vector3(0,lower-top,0)
-			# Tiny level differences are part of the surface, not dark cliff
-			# walls. Keep real drops directional and retain their fall foam.
-			var shading_normal := Vector3.UP if top-lower<float(palette.small_step_height) else normal
-			_quad(center-side,center+side,center+side+down,center-side+down,shading_normal,color.lerp(foam,0.22) if falling else color,motion_slot,1.0 if falling else 0.0)
-			if falling:
-				var landing := center+down+normal*0.25
-				falls.append(landing)
-				splash_sites.append({"point":landing,"key":key})
-				# Small broken foam patches on the wet lip and landing cell.
-				var lip := center-normal*0.15+Vector3.UP*0.006
-				var across := side*0.9
-				var along := normal*0.1
-				_quad(lip-across-along,lip+across-along,lip+across+along,lip-across+along,Vector3.UP,color,motion_slot,2.0)
-				if receiver.x >= 0 and flow.volume(receiver)>=float(snapshot.standing_depth):
-					var pool := Vector3(col.x+0.5,lower+0.006,col.y+0.5)
-					var pool_color := surface.darkened(float(palette.depth_shading)*clampf(flow.volume(receiver)/6.0,0.0,1.0))
-					_quad(pool+Vector3(-0.45,0,-0.45),pool+Vector3(-0.45,0,0.45),pool+Vector3(0.45,0,0.45),pool+Vector3(0.45,0,-0.45),Vector3.UP,pool_color,motion_slot,2.0)
+	# (WaterRenderer). Faces on the tile border reach that far below the shared
+	# edge, under the neighbour's surface, so the seam never opens a crack.
+	_margin = float(palette.get("redraw_level_step",0.0))
+	_small_step = float(palette.get("small_step_height",0.125))
+	_gather()
+	_measure_banks()
+	for key: Vector3i in _level: _find_falls(key,float(_level[key]),true)
+	for key: Vector3i in snapshot.cut: _find_falls(key,_water.level(key),false)
+	_foot = _spread(_foot_seeds,FOOT_REACH)
+	_lip = _spread(_lip_seeds,LIP_REACH)
+	for key: Vector3i in snapshot.visible: _draw(key)
+	for fall: Dictionary in _cut_falls: _draw_cut_fall(fall)
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts
@@ -90,15 +128,309 @@ func build() -> void:
 	arrays[Mesh.ARRAY_INDEX] = _indices
 	arrays[Mesh.ARRAY_TEX_UV] = _uvs
 	arrays[Mesh.ARRAY_TEX_UV2] = _surface_data
-	result = {"arrays":arrays,"falls":falls,"splash_sites":splash_sites,
-		"build_usec":Time.get_ticks_usec()-started}
+	arrays[Mesh.ARRAY_CUSTOM0] = _corner_data
+	arrays[Mesh.ARRAY_CUSTOM1] = _bank_data
+	arrays[Mesh.ARRAY_CUSTOM2] = _foot_data
+	arrays[Mesh.ARRAY_CUSTOM3] = _lip_data
+	result = {"arrays":arrays,"falls":_fall_sites,"build_usec":Time.get_ticks_usec()-started}
 
-func _quad(a: Vector3,b: Vector3,c: Vector3,d: Vector3,n: Vector3,color: Color,motion_slot := 0,kind := 0.0) -> void:
-	var i := _verts.size()
-	_verts.append_array(PackedVector3Array([a,b,c,d]))
-	for _j in 4:
-		_norms.append(n)
-		_colors.append(color)
-		_surface_data.append(Vector2(motion_slot,kind))
-	_uvs.append_array(PackedVector2Array([Vector2.ZERO,Vector2(0,1),Vector2.ONE,Vector2(1,0)]))
-	_indices.append_array(PackedInt32Array([i,i+2,i+1,i,i+3,i+2]))
+## The water this tile draws and the drawn water around it, with the same water in each
+## of the eight columns around every space.
+func _gather() -> void:
+	for source: Dictionary in [snapshot.visible,snapshot.around]:
+		for key: Vector3i in source:
+			_slots[key] = int(source[key])
+			_level[key] = minf(_water.level(key),_cut)
+			var col := Vector2i(key.x,key.z)
+			if _columns.has(col): (_columns[col] as Array).append(key)
+			else: _columns[col] = [key]
+	for key: Vector3i in _level:
+		var level: float = _level[key]
+		var near: Array[Vector3i] = []
+		near.resize(8)
+		for i in 8:
+			var col := Vector2i(key.x,key.z)+RING[i]
+			# Where the world ends the water goes on as far as anyone can tell: no bank, no foam.
+			near[i] = key if _outside(col) else _same(col,level)
+		_near[key] = near
+
+func _outside(col: Vector2i) -> bool:
+	return col.x < 0 or col.y < 0 or col.x >= WorldSize.WORLD_SIZE_X or col.y >= WorldSize.WORLD_SIZE_Z
+
+func _same(col: Vector2i, level: float) -> Vector3i:
+	var best := NONE
+	var gap := JOIN_STEP
+	for other: Vector3i in _columns.get(col,EMPTY):
+		var apart := absf(float(_level[other])-level)
+		if apart < gap:
+			gap = apart
+			best = other
+	return best
+
+## Blocks from the middle of each column to the nearest bank: half a block where a side
+## has no water of its own, and on from there by two sweeps over the columns.
+func _measure_banks() -> void:
+	var order: Array[Vector3i] = []
+	for z in range(_origin.y-HALO,_origin.y+32+HALO):
+		for x in range(_origin.x-HALO,_origin.x+32+HALO):
+			for key: Vector3i in _columns.get(Vector2i(x,z),EMPTY): order.append(key)
+	for key: Vector3i in order:
+		var near: Array[Vector3i] = _near[key]
+		var value := BANK_REACH
+		for i in 8:
+			if near[i] != NONE: continue
+			if i < 4:
+				value = 0.5
+				break
+			value = 0.7071
+		_bank[key] = value
+	for sweep in 2:
+		var steps := SWEEP_DOWN if sweep == 0 else SWEEP_UP
+		for n in order.size():
+			var key := order[n] if sweep == 0 else order[order.size()-1-n]
+			var best: float = _bank[key]
+			if best <= 0.5: continue
+			var near: Array[Vector3i] = _near[key]
+			for i: int in steps:
+				if near[i] != NONE: best = minf(best,float(_bank[near[i]])+(1.0 if i < 4 else 1.4142))
+			_bank[key] = best
+
+## Where the water of `key` goes on one side, by the solver's own rules: only a free
+## outlet gets a falling sheet (WaterFlow.lowest_receiving_level).
+func _side(key: Vector3i, col: Vector2i, top: float) -> void:
+	_side_found = false
+	_side_falling = false
+	_side_lower = float(key.y)
+	_side_receiver = NONE
+	for next: Vector2i in _water.spans(col):
+		if next.x >= top or next.y <= key.y: continue
+		_side_found = true
+		_side_receiver = Vector3i(col.x,next.x,col.y)
+		_side_lower = minf(top,_water.level(_side_receiver))
+		_side_falling = next.x < key.y and top-_side_lower > 1.0
+		if _side_falling:
+			if not _outfalls.has(key): _outfalls[key] = _water.lowest_receiving_level(key)
+			var outfall: float = _outfalls[key]
+			if outfall < key.y-_water.epsilon and _side_lower > outfall+_water.epsilon:
+				_side_falling = false
+				_side_lower = float(key.y)
+		break
+
+## Every fall this tile can see: its foot foams the pool it lands in and its lip
+## quickens the water above it, whichever tile draws the sheet. A fall whose top the
+## cut hides is drawn by the tile it lands in.
+func _find_falls(key: Vector3i, top: float, drawn: bool) -> void:
+	var near: Array = _near.get(key,EMPTY)
+	for i in 4:
+		var col := Vector2i(key.x,key.z)+RING[i]
+		if drawn and near[i] != NONE and _water.spans(col).size() == 1: continue
+		_side(key,col,top)
+		if not _side_falling or _side_lower >= _cut: continue
+		if _level.has(_side_receiver) and absf(float(_level[_side_receiver])-_side_lower) < JOIN_STEP:
+			_foot_seeds[_side_receiver] = true
+		if drawn: _lip_seeds[key] = true
+		elif _inside(col): _cut_falls.append({"key":key,"side":i,"top":top,"lower":_side_lower,"receiver":_side_receiver})
+
+func _inside(col: Vector2i) -> bool:
+	return col.x >= _origin.x and col.x < _origin.x+32 and col.y >= _origin.y and col.y < _origin.y+32
+
+## How far each corner of the water around a seed column is from that column, out to
+## `reach` blocks and only through water that joins it.
+func _spread(seeds: Dictionary, reach: float) -> Dictionary:
+	var found := {}
+	var limit := ceili(reach)
+	for start: Vector3i in seeds:
+		var seen := {start:true}
+		var queue: Array[Vector3i] = [start]
+		var head := 0
+		while head < queue.size():
+			var key := queue[head]
+			head += 1
+			var apart: PackedFloat32Array = found[key] if found.has(key) else PackedFloat32Array([reach,reach,reach,reach])
+			for i in 4:
+				var dx := maxf(maxf(start.x-key.x-CORNERS[i].x,key.x+CORNERS[i].x-start.x-1),0.0)
+				var dz := maxf(maxf(start.z-key.z-CORNERS[i].y,key.z+CORNERS[i].y-start.z-1),0.0)
+				apart[i] = minf(apart[i],sqrt(dx*dx+dz*dz))
+			found[key] = apart
+			var near: Array[Vector3i] = _near[key]
+			for i in 4:
+				var other := near[i]
+				if other == NONE or seen.has(other) or absi(other.x-start.x) > limit or absi(other.z-start.z) > limit: continue
+				seen[other] = true
+				queue.append(other)
+	return found
+
+## The water that meets at one corner of a column: its own, and that of the other three
+## columns whose level joins it directly or through another. They share one height
+## there (the mean of their levels), so their surfaces meet with no step or crack.
+func _corner(key: Vector3i, index: int) -> int:
+	var id := Vector4i(key.x,key.y,key.z,index)
+	if _corner_of.has(id): return _corner_of[id]
+	var point := Vector2i(key.x,key.z)+CORNERS[index]
+	var members: Array[Vector3i] = [key]
+	var others: Array[Vector3i] = []
+	var beyond := 0
+	for offset: Vector2i in MEETING:
+		var col := point+offset
+		if col.x == key.x and col.y == key.z: continue
+		if _outside(col):
+			beyond += 1
+			continue
+		for other: Vector3i in _columns.get(col,EMPTY): others.append(other)
+	var grew := not others.is_empty()
+	while grew:
+		grew = false
+		for n in range(others.size()-1,-1,-1):
+			var level: float = _level[others[n]]
+			for member: Vector3i in members:
+				if absf(level-float(_level[member])) >= JOIN_STEP: continue
+				members.append(others[n])
+				others.remove_at(n)
+				grew = true
+				break
+	var sum := 0.0
+	var bank := BANK_REACH
+	for member: Vector3i in members:
+		sum += float(_level[member])
+		bank = minf(bank,float(_bank.get(member,BANK_REACH)))
+	var slot := _corner_heights.size()
+	_corner_heights.append(sum/members.size())
+	# Fewer than four columns of this water: the corner stands on a bank. Columns beyond the world's
+	# edge count as water, so the edge of the world is not a shore.
+	_corner_banks.append(minf(bank+0.5,BANK_REACH) if members.size()+beyond >= 4 else 0.0)
+	for n in 4: _corner_slots.append(float(_slots[members[n]]) if n < members.size() else 0.0)
+	for member: Vector3i in members:
+		_corner_of[Vector4i(member.x,member.y,member.z,CORNER_AT[(point.x-member.x)*2+point.y-member.z])] = slot
+	return slot
+
+func _draw(key: Vector3i) -> void:
+	var depth: float = _water.volume(key)
+	var top: float = _level[key]
+	var near: Array[Vector3i] = _near[key]
+	var mask := 0
+	for i in 8:
+		if near[i] == NONE: mask |= 1 << i
+	var bed: Color = snapshot.beds.get(key,Color.WHITE)
+	var colour := Color(bed.r,bed.g,bed.b,mask/255.0)
+	var corners: Array[int] = [_corner(key,0),_corner(key,1),_corner(key,2),_corner(key,3)]
+	var points: Array[Vector3] = []
+	var banks := PackedByteArray()
+	for i in 4:
+		points.append(Vector3(key.x+CORNERS[i].x,_corner_heights[corners[i]],key.z+CORNERS[i].y))
+		banks.append(roundi(clampf(_corner_banks[corners[i]]/BANK_REACH,0.0,1.0)*255.0))
+	var feet := _shares(_foot,key,FOOT_REACH)
+	var lips := _shares(_lip,key,LIP_REACH)
+	var base := _verts.size()
+	for i in 4:
+		_verts.append(points[i])
+		_norms.append(Vector3.UP)
+		_colors.append(colour)
+		_uvs.append(Vector2(CORNERS[i]))
+		_surface_data.append(Vector2(SURFACE,depth))
+		for n in 4: _corner_data.append(_corner_slots[corners[i]*4+n])
+		_bank_data.append_array(banks)
+		_foot_data.append_array(feet)
+		_lip_data.append_array(lips)
+	_indices.append_array(PackedInt32Array([base,base+2,base+1,base,base+3,base+2]))
+	for i in 4:
+		var col := Vector2i(key.x,key.z)+RING[i]
+		if _outside(col):
+			_cut_face(key,i,points)
+			continue
+		_side(key,col,top)
+		# Solid ground stands against this side: nothing of the water shows there.
+		if not _side_found: continue
+		var normal := Vector3(RING[i].x,0,RING[i].y)
+		var first := points[SIDE_CORNERS[i].x]
+		var second := points[SIDE_CORNERS[i].y]
+		var receiver := _side_receiver
+		var joined := _level.has(receiver)
+		if _side_falling:
+			var real_top: float = _water.level(key)
+			var bottom := _side_lower
+			if joined: bottom = minf(bottom,minf(_height(receiver,first),_height(receiver,second)))
+			_face(first,second,bottom-FOOT_DIP,bottom-FOOT_DIP,normal,normal,colour,FALL,real_top-_side_lower,real_top,true)
+			_add_site(key,first.lerp(second,0.5),normal,_side_lower,top-_side_lower)
+			continue
+		var low_first := minf(first.y,_height(receiver,first) if joined else _side_lower)
+		var low_second := minf(second.y,_height(receiver,second) if joined else _side_lower)
+		if not _inside(col) and _water.volume(receiver) > 0.0:
+			low_first -= _margin
+			low_second -= _margin
+		var high := maxf(first.y-low_first,second.y-low_second)
+		# The same water on both sides: the two surfaces meet at their shared corners.
+		if high <= 0.00001: continue
+		# A tiny step is part of the surface, not a wall; a real one is white water.
+		var small := high < _small_step
+		# Below the water's own floor the ground's face stands behind this one.
+		_face(first,second,low_first,low_second,normal,Vector3.UP if small else normal,colour,
+			EDGE if small else STEP,depth if small else high,maxf(first.y,second.y),minf(low_first,low_second) < key.y-0.0001)
+
+## Water that reaches the world's edge is cut there, as a lake in a glass: a wall from its surface
+## down to its floor. Without it the sheet ends over the ground's grey face and the lake has no
+## depth where the world ends. The wall leans out a hair, so it stands clear of the ground's own face.
+func _cut_face(key: Vector3i, side: int, points: Array[Vector3]) -> void:
+	var first := points[SIDE_CORNERS[side].x]
+	var second := points[SIDE_CORNERS[side].y]
+	var floor_y := float(key.y)
+	var top := maxf(first.y,second.y)
+	if top-floor_y < CUT_MIN: return
+	var normal := Vector3(RING[side].x,0,RING[side].y)
+	_face(first,second,floor_y,floor_y,normal,normal,Color.WHITE,CUT,top-floor_y,top,true)
+
+## The height of `key`'s surface at the corner point a neighbour shares with it.
+func _height(key: Vector3i, point: Vector3) -> float:
+	return _corner_heights[_corner(key,CORNER_AT[(roundi(point.x)-key.x)*2+roundi(point.z)-key.z])]
+
+func _shares(table: Dictionary, key: Vector3i, reach: float) -> PackedByteArray:
+	if not table.has(key): return PackedByteArray(FAR)
+	var apart: PackedFloat32Array = table[key]
+	var shares := PackedByteArray()
+	for i in 4: shares.append(roundi(clampf(apart[i]/reach,0.0,1.0)*255.0))
+	return shares
+
+## A fall whose top the cut hides: the sheet from the cut down to where it lands.
+func _draw_cut_fall(fall: Dictionary) -> void:
+	var key: Vector3i = fall.key
+	var side: int = fall.side
+	var normal := Vector3(RING[side].x,0,RING[side].y)
+	# No surface to join up here, so the top hangs off the cliff with the rest.
+	var out := normal*FALL_OFFSET
+	var first := Vector3(key.x+CORNERS[SIDE_CORNERS[side].x].x,_cut,key.z+CORNERS[SIDE_CORNERS[side].x].y)
+	var second := Vector3(key.x+CORNERS[SIDE_CORNERS[side].y].x,_cut,key.z+CORNERS[SIDE_CORNERS[side].y].y)
+	var lower: float = fall.lower
+	var real_top: float = fall.top
+	var receiver: Vector3i = fall.receiver
+	var bottom := lower
+	if _level.has(receiver): bottom = minf(bottom,minf(_height(receiver,first),_height(receiver,second)))
+	_face(first+out,second+out,bottom-FOOT_DIP,bottom-FOOT_DIP,normal,normal,Color.WHITE,FALL,real_top-lower,real_top,true)
+	_add_site(key,first.lerp(second,0.5),normal,lower,_cut-lower)
+
+func _add_site(key: Vector3i, edge: Vector3, normal: Vector3, lower: float, height: float) -> void:
+	_fall_sites.append({"point":Vector3(edge.x,lower,edge.z)+normal*(FALL_OFFSET+0.25),"key":key,"normal":normal,
+		"side":Vector3(-normal.z,0,normal.x),"height":height})
+
+## An upright quad from the edge `first`..`second` down to `low_first` and `low_second`.
+## With `lean` its foot stands a hair off the edge, so it never flickers against the
+## ground behind it. `real_top` is where the water stands, whether or not the cut lets
+## it show: UV x counts down from there in shares of `value` on a fall, and from the
+## edge otherwise.
+func _face(first: Vector3, second: Vector3, low_first: float, low_second: float, normal: Vector3, shading: Vector3,
+		colour: Color, kind: int, value: float, real_top: float, lean: bool) -> void:
+	var out := normal*FALL_OFFSET if lean else Vector3.ZERO
+	var third := Vector3(second.x,low_second,second.z)+out
+	var fourth := Vector3(first.x,low_first,first.z)+out
+	var high := value if kind == FALL else maxf(real_top-minf(low_first,low_second),0.00001)
+	var base := _verts.size()
+	_verts.append_array(PackedVector3Array([first,second,third,fourth]))
+	_uvs.append_array(PackedVector2Array([Vector2((real_top-first.y)/high,0),Vector2((real_top-second.y)/high,1),
+		Vector2((real_top-third.y)/high,1),Vector2((real_top-fourth.y)/high,0)]))
+	for _i in 4:
+		_norms.append(shading)
+		_colors.append(colour)
+		_surface_data.append(Vector2(kind,value))
+		_corner_data.append_array(PackedFloat32Array([0.0,0.0,0.0,0.0]))
+		_bank_data.append_array(PackedByteArray(FAR))
+		_foot_data.append_array(PackedByteArray(FAR))
+		_lip_data.append_array(PackedByteArray(FAR))
+	_indices.append_array(PackedInt32Array([base,base+2,base+1,base,base+3,base+2]))

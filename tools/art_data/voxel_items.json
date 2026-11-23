@@ -1,6 +1,6 @@
 {
   "version": 3,
-  "note": "Native 1:16 loose goods. The goods the game can produce are Hearthblock models built by tools/voxel_assets/hearthblock_goods.py (doc 256) from these palettes and mined styles; goods not yet in the game keep their placeholder builders in items.py. Greedy visuals and separate shadow-only proxies.",
+  "note": "Native 1:16 loose goods. The goods the game can produce are Hearthblock models built by tools/voxel_assets/hearthblock_goods.py (doc 256) from these palettes and mined styles; goods not yet in the game keep their placeholder builders in items.py. vegetable_styles holds the extra colours of every good laid in its own pattern: the Farmer's seven vegetables (doc 309), the woodland food's morels, penny buns and wild garlic (doc 316) and the dried mushrooms off the mushroom rack. Greedy visuals and separate shadow-only proxies.",
   "stone": [
     "rough_stone"
   ],
@@ -215,6 +215,26 @@
       "1E4038",
       "2C5A4E"
     ],
+    "morel": [
+      "morel",
+      "6A4721",
+      "B88B45"
+    ],
+    "penny_bun": [
+      "penny_bun",
+      "5E3318",
+      "8A4B22"
+    ],
+    "wild_garlic": [
+      "wild_garlic",
+      "1F5A36",
+      "2F7A41"
+    ],
+    "dried_mushrooms": [
+      "dried_mushrooms",
+      "3E2414",
+      "6B3A1C"
+    ],
     "torch": [
       "torch",
       "2C2320",
@@ -262,6 +282,28 @@
     "kale": {
       "frill": "3E7A66",
       "rib": "9DBE8A"
+    },
+    "morel": {
+      "ridge": "D8B46A",
+      "stem": "EADDBF",
+      "stem_shade": "C9B892"
+    },
+    "penny_bun": {
+      "cap_light": "A8632E",
+      "pore": "D8C183",
+      "stem": "EADDBF",
+      "stem_shade": "C9B892"
+    },
+    "wild_garlic": {
+      "leaf_light": "49994C",
+      "bulb": "E4DCC4",
+      "flower": "F6F3E8"
+    },
+    "dried_mushrooms": {
+      "cap_dark": "4A2813",
+      "morel": "8E6A32",
+      "morel_pit": "4E3417",
+      "stem": "B08F5A"
     }
   },
   "fish_styles": {

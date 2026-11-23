@@ -18,6 +18,7 @@ const APPEARANCE_PATH := "res://data/dwarves/appearance.json"
 const TRAITS_PATH     := "res://data/dwarves/traits.json"
 const TASTES_PATH     := "res://data/dwarves/tastes.json"
 const STATS_PATH      := "res://data/dwarves/stats.json"
+const SOCIAL_PATH     := "res://data/dwarves/social.json"
 
 # ── Runtime tint palettes (doc 41b §Color Application Strategy) ───────────────
 
@@ -166,6 +167,7 @@ var _appearance: Dictionary = {}   # { shared: {...}, male: {...}, female: {...}
 var _traits: Dictionary = {}       # { generation_config, exclusion_groups, traits }
 var _tastes: Dictionary = {}       # { counts, felt, things }
 var _stats: Dictionary = {}        # { words, average, shifts, per_step, groups, stats }
+var _social: Dictionary = {}       # { activity, explanation, listening, topics, weather, complaint_pictures }
 var _work_stats: Dictionary = {}   # kind of work -> the stat that speeds it
 var _professions: Dictionary = {}
 var _work_categories: Dictionary = {}
@@ -181,11 +183,12 @@ func _ready() -> void:
 	_traits = _load_json(TRAITS_PATH)
 	_tastes = _load_json(TASTES_PATH)
 	_stats = _load_json(STATS_PATH)
+	_social = _load_json(SOCIAL_PATH)
 	for id: String in stat_ids():
 		for kind: String in stat_definition(id).get("work", []): _work_stats[kind] = id
 	_proportions = _load_json("res://data/dwarves/proportions.json")
-	# The vegetables' servings (doc 309), beside the three every food had before.
-	for shape: String in ["root", "head", "leaf"]:
+	# The vegetables' servings (doc 309) and the mushrooms' (doc 316), beside the three every food had before.
+	for shape: String in ["root", "head", "leaf", "mushroom"]:
 		var serving := "res://assets/models/presentation/serving_%s.glb" % shape
 		if ResourceLoader.exists(serving): meal_servings[shape] = load(serving)
 	_professions = _load_json("res://data/professions/professions.json")
@@ -282,6 +285,12 @@ func get_taste_data() -> Dictionary:
 ## dwarf, the sheet's groups, and each stat's name, group, icon, description and effect.
 func get_stat_data() -> Dictionary:
 	return _stats
+
+
+## Company's words and pictures (doc 41, "Company"): what a chatting dwarf's panel says, and each
+## topic's line, picture, mime and tone.
+func get_social_data() -> Dictionary:
+	return _social
 
 
 ## Every stat id in stats.json, in the sheet's order.
@@ -541,20 +550,44 @@ func level_reward(key: String, experience: Dictionary, field: String, default: V
 	return value
 
 
+## The share of its work's time a tool leaves (docs 306 and 318): its own (`equipment.dig_time`,
+## the copper pick's 0.8), less 5% of the time for each tier its make is above Standard, and more
+## for one below. A tool that names no work (`equipment.work`) changes nothing by its make.
+func tool_share(tool: String, make := "") -> float:
+	var equipment: Dictionary = ContentRegistry.item_def(tool).get("equipment", {})
+	return float(equipment.get("dig_time", 1.0)) + (ItemQuality.time_shift(make) if equipment.has("work") else 0.0)
+
+
+## The share of a kind of work's time ("mining", "crafting", "farming") the tool a dwarf of this
+## career has equipped leaves: tool_share when the tool is the career's own and that work is the
+## one it names, else 1.
+func tool_time_share(key: String, tool: String, make: String, work: String) -> float:
+	if tool.is_empty() or tool != profession_tool(key): return 1.0
+	var named := String(ContentRegistry.item_def(tool).get("equipment", {}).get("work", work))
+	return tool_share(tool, make) if named == work else 1.0
+
+
 ## The share of the digging time a Miner needs (doc 41): `tool`, the item the dwarf has equipped,
-## takes its `dig_time` share when it is the career's own (the copper pick's 0.8, doc 306), and
-## each level above 1 takes 5% off that. 1 for every other career, a Worker's stone pick included.
-func mining_duration_multiplier(key: String, experience: Dictionary, tool := "") -> float:
+## takes its share when it is the career's own (the copper pick's 0.8, doc 306, moved by its
+## `make`'s quality, doc 318), and each level above 1 takes 5% off that. 1 for every other
+## career, a Worker's stone pick included.
+func mining_duration_multiplier(key: String, experience: Dictionary, tool := "", make := "") -> float:
 	if key != "base:profession:miner": return 1.0
-	var share := float(ContentRegistry.item_def(tool).get("equipment", {}).get("dig_time", 1.0)) if tool == profession_tool(key) else 1.0
-	return share * (1.0 - (profession_level(key, experience) - 1) * float(profession_definition(key).get("work_speed_bonus_per_level", .05)))
+	return tool_time_share(key, tool, make, "mining") * (1.0 - (profession_level(key, experience) - 1) * float(profession_definition(key).get("work_speed_bonus_per_level", .05)))
 
 
 ## The work time a crafting career's level leaves at its own crafts (doc 293): 5% less a level for
-## the Carpenter and the Stonemason; 1 for careers that earn nothing by crafting.
-func craft_duration_multiplier(key: String, experience: Dictionary) -> float:
+## the Carpenter and the Stonemason; 1 for careers that earn nothing by crafting. The career's own
+## tool takes its share too: the saw's and the chisel's quality (doc 318).
+func craft_duration_multiplier(key: String, experience: Dictionary, tool := "", make := "") -> float:
 	if not earns_by(key, "CRAFT"): return 1.0
-	return 1.0 - (profession_level(key, experience) - 1) * float(profession_definition(key).get("work_speed_bonus_per_level", 0.0))
+	return tool_time_share(key, tool, make, "crafting") * (1.0 - (profession_level(key, experience) - 1) * float(profession_definition(key).get("work_speed_bonus_per_level", 0.0)))
+
+
+## The share of the field work's time a Farmer's hoe leaves by its quality (doc 318): every job
+## in a field, hoeing, sowing and harvesting alike.
+func field_duration_multiplier(key: String, tool := "", make := "") -> float:
+	return tool_time_share(key, tool, make, "farming")
 
 
 func _load_json(path: String) -> Dictionary:

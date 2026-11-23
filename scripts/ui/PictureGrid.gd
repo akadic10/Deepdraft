@@ -5,8 +5,10 @@ extends VBoxContainer
 ## Filter and Contents, the crafting recipes, the room's furniture, Place and Inventory. A
 ## group's heading sits above its tiles, or beside them with `heading_beside` (the storage
 ## filter's rows). Owners pass plain data to show_groups(). An unchanged refresh keeps the
-## nodes; one that changes only looks (counts, marks, dimming, the ring, hover text, pictures
-## or hiding) restyles the tiles in place, so focus, hover and scroll stay with them. Pressing
+## nodes; one that changes only looks (counts, marks, dimming, the ring, hover text, pictures,
+## a tile's own colour or hiding) restyles the tiles in place, so focus, hover and scroll stay
+## with them. A tile takes the family's colour unless its item names its own (`tile`): a good's
+## quality colours its tile (doc 318, "The mark"). Pressing
 ## a tile emits item_pressed; pressing a group's state emits group_pressed. A tile may carry
 ## a caption under it (the storage filter's category names, Place's woods); a pressable
 ## caption emits caption_pressed. Presses are reported once the click is over, so an owner
@@ -22,7 +24,7 @@ const MARK_RISE := 8.0   # how far a mark stands above its tile
 const RING_OUT := 4.0   # how far the chosen tile's ring stands outside it
 const MARKS := {"on": ["✓", "fine"], "some": ["−", "waiting"], "missing": ["!", "waiting"], "off": ["✕", "blocked"]}
 const STATES := {"all": ["All", "fine"], "some": ["Some", "waiting"], "none": ["None", ""]}   # a group's state: its word, its tag's tone
-const LOOKS := ["count", "mark", "dim", "selected", "tooltip", "hidden"]   # restyled in place
+const LOOKS := ["count", "mark", "dim", "selected", "tooltip", "hidden", "tile"]   # restyled in place
 # Text sizes come from the type scale (doc 23, "Type").
 const MEDIUM := UITheme.TYPE_MEDIUM
 var family := Color.TRANSPARENT   # the tiles' colour: the family of the window it sits in
@@ -51,8 +53,9 @@ func _init() -> void:
 ## groups: [{id, title, state ("", "all", "some" or "none"), items: [{id, picture
 ## (Texture2D), text (a word in place of a picture), count (shown when 0 or more), mark ("",
 ## "on", "some", "missing" or "off"), dim, selected, hidden, tooltip, caption,
-## caption_button}]}]. A group with neither title nor state has no heading; a group whose
-## items are all hidden hides with them.
+## caption_button, tile (a Color: the tile's own colour in place of the family's; none or
+## transparent keeps the family's)}]}]. A group with neither title nor state has no heading; a
+## group whose items are all hidden hides with them.
 func show_groups(groups: Array) -> void:
 	var key := _describe(groups, true)
 	if key == _key: return
@@ -138,6 +141,16 @@ func get_reveal(id: String) -> Control:
 	if tile == null: return null
 	var ring: Control = tile.get_node_or_null("Selected")
 	return ring if ring != null else tile
+
+
+## The gap between tiles that lets the longest of `words` stand on one line as a tile's name:
+## a name is as wide as the tile's step. Never less than `least`. For a row whose names are
+## known words, such as the qualities ("Masterwork" is the longest, doc 318).
+static func caption_gap(words: Array, tile: float, least: float, font_size: int) -> float:
+	var widest := 0.0
+	for word: String in words:
+		widest = maxf(widest, UITheme.body_font().get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
+	return maxf(least, ceilf(widest) + 8.0 - tile)
 
 
 ## Resize the tiles; the next show_groups() rebuilds them.
@@ -258,6 +271,8 @@ func _dress(id: String, item: Dictionary) -> void:
 	tile.icon = item.get("picture")
 	tile.tooltip_text = String(item.get("tooltip", ""))
 	var base := family if family.a > 0.0 else UITheme.RAISED_FACE
+	var own: Variant = item.get("tile")
+	if own is Color and (own as Color).a > 0.0: base = own
 	for look: String in ["normal", "hover", "pressed", "hover_pressed"]:
 		var state := "planned" if dim else look
 		tile.add_theme_stylebox_override(look, UITheme.icon_tile_style(base, state))

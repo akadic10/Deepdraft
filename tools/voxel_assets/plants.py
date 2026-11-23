@@ -295,3 +295,5 @@ def assets(only=None):
             path=f'assets/models/flora/reeds/reeds_{variant+1}_{season}.glb'
             if only and only not in path: continue
             yield path,{'main':Part(reeds(profile,variant,season),occlusion=_occlusion())},dict(species='reeds',variant=variant,season=season)
+    from woodland import assets as woodland_assets   # the woodland food (doc 316) is this family's too
+    yield from woodland_assets(only)

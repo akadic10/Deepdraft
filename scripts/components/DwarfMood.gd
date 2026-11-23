@@ -8,15 +8,18 @@ extends RefCounted
 ## The word is the room as this dwarf feels it: their found tastes (DwarfTastes) count, and
 ## the thought names the strongest ("Slept in a pleasant room · loves the log bed").
 const Tastes = preload("res://scripts/components/DwarfTastes.gd")
+const Diet = preload("res://scripts/components/DwarfDiet.gd")
 const ROOM_ACTIVITIES := {"slept": "Slept", "ate": "Ate", "played": "Played"}
 const ROOM_HOURS := {"slept": "slept_hours", "ate": "ate_hours", "played": "played_hours"}
 ## Each thought's words by its id. A room's thought has none here: thought_text() words it
-## from its id, the activity and the room's word ("slept_pleasant").
+## from its id, the activity and the room's word ("slept_pleasant"). Nor has the diet's
+## (same_food, well_fed, rich_table): its words are its step's, in task_config.json's food.diet.
 const THOUGHT_WORDS := {"recreation_together": "Played a board game with a friend", "recreation_alone": "Played a board game on my own",
 	"quiet_hour": "A quiet hour by the water", "grilled_together": "Grilled fish with company", "grilled_alone": "Grilled fish by the fire",
 	"famished": "Famished", "hungry": "Hungry", "injured": "Injured", "dining_seat_only": "Ate without a table",
 	"dining_table_only": "Ate standing up", "dining_neither": "Ate without a proper place", "bedroom": "Slept in my own bedroom",
-	"cold": "Slept in the cold", "chilly": "Chilly sleep", "hot": "Slept in the heat"}
+	"cold": "Slept in the cold", "chilly": "Chilly sleep", "hot": "Slept in the heat",
+	"hello": "A friendly hello", "chat": "Had a chat with {name}"}
 var config: Dictionary
 var personal_sleep_hours := 0.0
 var bedroom_memory_hours := 0.0
@@ -33,6 +36,12 @@ var recreation_retry_hours := 0.0
 var grill_memory_hours := 0.0            # a fish grilled at the campfire alone (doc 290)
 var grill_together_memory_hours := 0.0   # ... with company at the same fire
 var quiet_hour_hours := 0.0              # a catch landed, renewed by the next (doc 42)
+## Company (doc 41, "Company"): a hello in passing, and a chat. Only the stronger counts. What a
+## chat gave is kept with it, since the other dwarf's Charisma and this one's traits set it.
+var hello_hours := 0.0
+var chat_hours := 0.0
+var chat_bonus := 0.0
+var chat_with := ""   # the other dwarf's name
 var room_words := {"slept": "", "ate": "", "played": ""}   # activity -> the room's word, lower case
 var room_hours := {"slept": 0.0, "ate": 0.0, "played": 0.0}
 var room_tastes := {"slept": "", "ate": "", "played": ""}   # activity -> the taste its thought names
@@ -47,6 +56,8 @@ func tick(hours: float) -> void:
 	grill_memory_hours = maxf(0.0,grill_memory_hours-hours)
 	grill_together_memory_hours = maxf(0.0,grill_together_memory_hours-hours)
 	quiet_hour_hours = maxf(0.0,quiet_hour_hours-hours)
+	hello_hours = maxf(0.0,hello_hours-hours)
+	chat_hours = maxf(0.0,chat_hours-hours)
 	dining_memory_hours = maxf(0.0,dining_memory_hours-hours)
 	bedroom_memory_hours = maxf(0.0,bedroom_memory_hours-hours)
 	for kind: String in thermal_memory: thermal_memory[kind] = maxf(0.0,float(thermal_memory[kind])-hours)
@@ -72,8 +83,8 @@ func finish_sleep(appeal := {}) -> void:
 	record_room("slept", appeal)
 
 func value() -> float:
-	return clampf(float(config.baseline)+(float(config.personal_bedroom.bonus) if bedroom_memory_hours>0 else 0.0)+_recreation_bonus()+_grill_bonus()+(float(config.quiet_hour.bonus) if quiet_hour_hours>0 else 0.0)-_thermal_penalty()-_dining_penalty()-(food.mood_penalty() if food != null else 0.0)
-		-(health.mood_penalty() if health != null else 0.0)+_room_bonus(),0.0,1.0)
+	return clampf(float(config.baseline)+(float(config.personal_bedroom.bonus) if bedroom_memory_hours>0 else 0.0)+_recreation_bonus()+_grill_bonus()+_company_bonus()+(float(config.quiet_hour.bonus) if quiet_hour_hours>0 else 0.0)-_thermal_penalty()-_dining_penalty()-(food.mood_penalty() if food != null else 0.0)
+		+(food.diet.happiness() if food != null else 0.0)-(health.mood_penalty() if health != null else 0.0)+_room_bonus(),0.0,1.0)
 
 ## After a sleep, a meal or a game: the room's appeal (RoomManager.appeal_at), or {} outside
 ## rooms, felt through the dwarf's found tastes. A word that gives nothing (Plain), or no
@@ -123,6 +134,25 @@ func record_grill(together: bool) -> void:
 func record_quiet_hour() -> void:
 	quiet_hour_hours = float(config.quiet_hour.duration_hours)
 
+## Two dwarves greeted each other in passing, or as their chat began.
+func record_hello() -> void:
+	hello_hours = float(config.company.hello_hours)
+
+## A chat with `who` that lasted. `bonus` is what it gave this dwarf (DwarfSocial.chat_points).
+func record_chat(who: String, bonus: float) -> void:
+	chat_hours = float(config.company.chat_hours)
+	chat_bonus = bonus
+	chat_with = who
+
+func _hello_bonus() -> float:
+	return float(config.company.hello_bonus) if hello_hours>0 else 0.0
+
+func _chat_bonus() -> float:
+	return chat_bonus if chat_hours>0 else 0.0
+
+func _company_bonus() -> float:
+	return maxf(_chat_bonus(),_hello_bonus())
+
 func _grill_bonus() -> float:
 	return maxf(float(config.grilled.together_bonus) if grill_together_memory_hours>0 else 0.0,
 		float(config.grilled.bonus) if grill_memory_hours>0 else 0.0)
@@ -156,10 +186,22 @@ func thoughts() -> Array[Dictionary]:
 		rows.append(_thought("grilled_together",float(config.grilled.together_bonus),grill_together_memory_hours,float(config.grilled.duration_hours)))
 	elif grill_memory_hours>0:
 		rows.append(_thought("grilled_alone",float(config.grilled.bonus),grill_memory_hours,float(config.grilled.duration_hours)))
+	if _chat_bonus()>0 and _chat_bonus()>=_hello_bonus():
+		rows.append(_thought("chat",_chat_bonus(),chat_hours,float(config.company.chat_hours),"",{"name":chat_with}))
+	elif _hello_bonus()>0:
+		var hello := _thought("hello",_hello_bonus(),hello_hours,float(config.company.hello_hours))
+		hello.steady = true   # each hello renews it; the journal speaks only as it begins
+		rows.append(hello)
 	if food != null and food.hungry():
 		var hunger := _thought("famished" if food.famished() else "hungry",-food.mood_penalty(),-1.0,0.0,"Keep harvested food accessible.")
-		hunger.effect = "Work speed −%d%% until fed" % roundi((1.0-food.work_multiplier())*100)
+		hunger.effect = "Work speed −%d%% until fed" % roundi((1.0-food.hunger_work_multiplier())*100)
 		rows.append(hunger)
+	# The diet's step (doc 41, "A balanced diet") lasts while the kinds eaten stay as they are.
+	var diet: Dictionary = food.diet.thought() if food != null else {}
+	if not diet.is_empty():
+		var fed := _thought(String(diet.id),float(diet.happiness),-1.0,0.0,String(diet.help))
+		fed.effect = String(diet.effect)
+		rows.append(fed)
 	if health != null and health.badly_hurt():
 		var injured := _thought("injured",-health.mood_penalty(),-1.0,0.0,"Health comes back slowly, faster while asleep.")
 		injured.effect = "Until health is back above half"
@@ -194,7 +236,9 @@ func _thought(id: String, amount: float, hours: float, duration: float, help := 
 ## word, with the taste it names when `fields` has one (taste, a thing's id; feeling, the
 ## dwarf's for it: love, like or dislike).
 static func thought_text(id: String, fields: Dictionary = {}) -> String:
-	if THOUGHT_WORDS.has(id): return String(THOUGHT_WORDS[id])
+	if THOUGHT_WORDS.has(id): return String(THOUGHT_WORDS[id]).format(fields)
+	var diet_words := Diet.words_of(id)
+	if not diet_words.is_empty(): return diet_words
 	var activity := id.get_slice("_", 0)
 	var text := "%s in a %s room" % [String(ROOM_ACTIVITIES.get(activity, activity.capitalize())), id.substr(activity.length() + 1)]
 	if fields.has("taste"): text += " · " + Tastes.said(String(fields.get("feeling", "")), String(fields.taste))
@@ -240,6 +284,11 @@ func serialize() -> Dictionary:
 	if grill_memory_hours>0: data.grill_memory_hours = grill_memory_hours
 	if grill_together_memory_hours>0: data.grill_together_memory_hours = grill_together_memory_hours
 	if quiet_hour_hours>0: data.quiet_hour_hours = quiet_hour_hours
+	if hello_hours>0: data.hello_hours = hello_hours
+	if chat_hours>0:
+		data.chat_hours = chat_hours
+		data.chat_bonus = chat_bonus
+		data.chat_with = chat_with
 	for kind: String in thermal_hours:
 		data[kind+"_sleep_hours"] = thermal_hours[kind]
 		data[kind+"_memory_hours"] = thermal_memory[kind]
@@ -256,6 +305,10 @@ func restore(data: Dictionary) -> void:
 	grill_memory_hours = clampf(float(data.get("grill_memory_hours",0.0)),0.0,float(config.grilled.duration_hours))
 	grill_together_memory_hours = clampf(float(data.get("grill_together_memory_hours",0.0)),0.0,float(config.grilled.duration_hours))
 	quiet_hour_hours = clampf(float(data.get("quiet_hour_hours",0.0)),0.0,float(config.quiet_hour.duration_hours))
+	hello_hours = clampf(float(data.get("hello_hours",0.0)),0.0,float(config.company.hello_hours))
+	chat_hours = clampf(float(data.get("chat_hours",0.0)),0.0,float(config.company.chat_hours))
+	chat_bonus = clampf(float(data.get("chat_bonus",0.0)),0.0,1.0) if chat_hours>0 else 0.0
+	chat_with = str(data.get("chat_with","")) if chat_hours>0 else ""
 	dining_outcome = String(data.dining_outcome)
 	dining_memory_hours = clampf(float(data.dining_memory_hours),0.0,float(config.dining.duration_hours))
 	personal_sleep_hours = clampf(float(data.personal_sleep_hours),0.0,DwarfAgent.SLEEP_HOURS)

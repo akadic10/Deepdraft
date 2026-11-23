@@ -1,5 +1,33 @@
 # 33 — Water, Rivers & Flooding
 
+**Fixes from the owner's first look (2026-11-22, 314):** three faults of the painted water, seen
+in a new game of seed 2637052590. Rules under "Voxel presentation" and "Current implementation".
+- **The lake climbed its river.** The river's long lowland reach is cut two blocks into a shelf that
+  stands one block over the lake, so its bed lies below the lake's surface, yet it was seeded 0.35 to
+  0.95 deep. The lake flooded it from the mouth upstream, about half a column a second at first, and
+  the drawn current ran from the lake up the river against the river's own, meeting it in a dead gap.
+  A channel below the lake now starts at the lake's level (`RiverLayout.LAKE_LEVEL`).
+- **A lake at the world's edge was a flat sheet** over the ground's grey face, with a shore band and
+  foam along the edge. It is now drawn in section ("The edge of the world").
+- **Streaks at a bend flipped axis per pixel,** which cut cells in slivers and flickered. The way a
+  current runs is now read once for each 1/16 cell, so the seam is a staircase of whole cells.
+
+**Painted water (2026-11-20, 314):** the owner picked a new look for water ("B then C":
+painted first, see-through after). Water is still opaque. It is now drawn in tones by
+depth with a lighter shore, foam along its banks, streaks that ride the current, white
+falls with a churning foot and mist, and a quiet lake with a breeze on it. The rules are
+under "Voxel presentation" below. Four things under the look changed with it:
+- **The colours are the ones the file names.** They were never converted the way terrain
+  colours are, so `#58AFC4` drew near white in sun.
+- **The clock water is drawn by moves every frame** (`WaterManager.smooth_elapsed`). The
+  solver's own clock moves a tick at a time, so everything on the water stepped ten times a
+  second.
+- **The drawn current is a steady one.** The solver moves a river's water in bursts some
+  seconds apart (about eleven in the owner's colony), with no transfer at all between them.
+  `WaterSurfaceMotion` now averages the measure over 24 water seconds for what is drawn.
+- **A fall whose top the cut hides is drawn from the cut down,** with its foot, its mist and
+  its sound. It was not drawn at all.
+
 **Dry-ground skip for area queries (2026-10-22):** `WaterManager.water_columns`
 records every column that has held water since load. It is filled at initialise
 and restore, and from each flush, and it never shrinks. Area scans such as the
@@ -10,7 +38,9 @@ queries (`depth_at`) still ask the solver.
 **Water redraws only visible movement (2026-10-22):** a water tile's mesh keeps
 its last build until a cell it draws (or holds in its one-column border halo) has
 moved by `rendering.redraw_level_step` (1/32 block) since that build, or crossed
-standing depth. Small moves add up against the last build, so slow drift still
+standing depth. Since 2026-11-20 water that comes or goes (crosses standing depth) also
+redraws every tile within six columns, because banks, falls and their foam are measured
+that far (`WaterMeshBuilder.HALO`). Small moves add up against the last build, so slow drift still
 gets drawn. `WaterRenderer` decides this from `WaterManager.surface_changed`;
 `dirty_tiles` now only marks whole-world (re)initialisation. Faces on a tile
 border reach one step below a wet neighbour's level, under its surface, so a
@@ -86,7 +116,9 @@ construction to workers with private snapshots. Coalesced, camera-prioritized
 requests use at most two jobs and a 2 ms soft main-thread preparation/upload
 budget. Slice/reload epochs reject old results; unseen water still simulates.
 Water heights, flooding, appearance and save formats are unchanged.
-`WaterRenderer` copies one tile plus a one-column halo into private containers.
+`WaterRenderer` copies one tile plus its halo into private containers: one ring of
+columns whatever they hold, and five more of water only, read from
+`WaterManager.water_columns` so dry ground is never asked about (2026-11-20).
 `WaterMeshBuilder` turns that copy into geometry and waterfall/splash sites on a
 worker, reading no live node, solver, terrain or GPU state; the main thread polls
 finished jobs (never waits for one) and builds the `ArrayMesh`. The budget and job
@@ -96,7 +128,10 @@ frustum after those inside; every eighth dispatch takes the oldest, so distant
 water still updates, and a tile marked again while waiting keeps its first
 timestamp. A changed tile keeps its old mesh until the new one is ready, an
 exactly unchanged capture reuses it, and a tile with no visible water captures
-empty, so hidden pools and films never rebuild it. A slice or view change hides
+empty, so hidden pools and films never rebuild it. An empty capture keeps which of its
+water stood unseen (`hidden`), so hidden water that only changes level is not captured
+again; before 2026-11-20 a cut over the river captured its hidden tiles about three
+times a second. A slice or view change hides
 the old meshes at once; scene teardown joins outstanding jobs.
 
 Status: **Water simulation, river generation, voxel presentation and soil moisture
@@ -116,6 +151,15 @@ until it runs over the deck and the banks as a film. Measured in the owner's col
 copy) the river fell under the bank top within 15 seconds. This is how the simulation
 behaves, not a rule anyone chose; whether a low deck should let a river through is open. The log bridge
 furniture, whose deck left the water untouched, was retired on 2026-10-27.
+
+**A long flat reach carries almost no current** (measured 2026-11-22, seed 2637052590). The solver
+equalizes the levels of neighbouring columns, so it conducts like diffusion, in a time of length² over
+its conductance, not like a wave. The lowland river there runs 885 columns on one bed (a shelf crossed
+two blocks down, below the lake's surface), and a slope of 0.3 block seeded along it stood where it was
+for twenty minutes of water time (column 600: 19.22 at 100 s, 19.23 at 1,300 s), while the spring's
+water piled up at the reach's head (19.32 to 19.55). Such a river is standing water near
+its lake and shows twinkles, not streaks; its current shows where it falls or runs steep upstream.
+Not changed (to-do, "The lowland river stands still").
 
 Duck navigation reads live water levels and excludes unsafe waterfall approaches
 and cave water. Ducks do not add/extract volume, irrigate soil or change terrain;
@@ -199,14 +243,13 @@ time, so queries and rendering never advance it, and wetting soil takes no water
 from the source. No crop damage is applied. The radius and hours are `irrigation`
 in `water.json`: initial balancing values, not final crop requirements.
 
-Water uses opaque, fractional-height voxel surfaces and separately batched falls,
-cube splashes, restrained square highlights and local water ambience. Damp soil
-and a soil-only moisture overlay explain irrigation. Cave discovery, slicing,
+Water uses opaque, fractional-height voxel surfaces painted by depth, banks, current
+and falls, with mist at falls and local water ambience ("Voxel presentation" below).
+Damp soil and a soil-only moisture overlay explain irrigation. Cave discovery, slicing,
 underground lighting and the shared sound bus still apply.
-Rivers, lakes and pools share one blue-green surface color and animation; depth
-darkens that same color by at most 12%, instead of changing to a separate hue.
-A fall is drawn only where water drops more than one block at a free outlet, set
-0.025 block off the cliff face so the two never flicker against each other.
+A fall is drawn only where water drops more than one block at a free outlet. Its sheet
+leaves the lip at the surface's own edge and its foot stands 0.025 block off the cliff
+face, so the two never flicker against each other.
 Depths below 1/16 block are conserved surface films: damp ground rather than blue
 standing water, without blocking navigation/placement or producing waterfall
 effects or sound. A rule that asks whether ground is under water asks
@@ -235,8 +278,9 @@ rejects negative or over-full volumes, negative totals or times, and duplicated 
 out-of-range cells before the world changes. It requires the natural `wet` and
 `dry` identities and one physical owner for each stone identity, allows a packing
 order only on a placed, allowed stone, and at most one Move plan per stone.
-Water layout version 5 identifies the aligned spring outlet, real cave and wider, bank-aware terrain;
-saves using the earlier river bed are rejected rather than applying incompatible deltas.
+Water layout version 6 adds channels below the lake's surface that start full to it (5 identified the
+aligned spring outlet, real cave and wider, bank-aware terrain); saves using the earlier river bed are
+rejected rather than applying incompatible deltas.
 Raise `RiverLayout.VERSION` whenever generated river terrain or initial volumes
 change; changes to stone art or water appearance keep it. There are no migrations
 for older development saves.
@@ -359,20 +403,86 @@ agriculture and alcohol production.
 
 ## Voxel presentation
 
-**Live appearance pass (2026-10-10, 107):** measured transfer directions,
-including wet-reach equalization, animate sparse voxel highlights. Quiet water
-shimmers in place. Waterfall streaks fall downward; foam and cube splashes stay
-near active lips/landings. Detail fades with distance and with each pixel's
-footprint, and distant splashes are culled. This transient current field is
-indexed by water space (including its floor), respects pause/speed, and never
-changes mass or saved solver state.
-`WaterFlow` records the transfers only as optional telemetry (`surface_flux`),
-which the solver, mass accounting, queues and saves never read. `WaterSurfaceMotion`
-smooths it into the current field and writes a lookup texture by water space, so
-animating currents needs no remesh and stacked pools stay separate. Each quad
-carries its texture slot and kind (surface, fall or foam). The shader crossfades
-two short advection phases instead of scrolling without bound, calm water keeps
-stationary marks, and all motion runs on the water simulation clock.
+**Painted water (2026-11-20, 314; the owner's pick of three shown looks).** One opaque
+look for rivers, lakes, pools and floods, everything on the models' 1:16 cell grid.
+`rendering` in `water.json` holds what the owner may want changed: the seven colours
+(`colors`), where the tones change (`tone_depths`), how wide the shore bands are
+(`shore_bands`), how many streaks a current carries (`streak_density`) and how much
+sunlight water keeps in a cast shadow (`shade_keep`).
+
+- **Tones.** Four tones by depth (shallow under 0.3 block, mid under 1.5, deep under 4,
+  abyss beyond). Water within 0.75 block of a bank is one tone lighter, and the deepest
+  water has a second band out to 2.5 blocks, so a lake has a shore. A slow breeze lays
+  wide lighter patches on still water. A film under 0.35 block takes some of the colour
+  of the ground under it, so a flooded bank reads as wet ground.
+- **Banks.** Foam one to three cells wide along every edge of a water (a bank, or other
+  water at another level), broken into dashes. It piles up where a current runs and
+  slides along with it; on quiet water it comes and goes, with a faint second line that
+  walks out and fades.
+- **Current.** Thin runs of cells and a few two-cell flecks ride the current along its
+  main axis, faster and denser in faster water and white where it quickens toward a lip.
+  Still water has none, only a few twinkles. Two sets of runs crossfade, so the pattern
+  never tears where the pace changes. The way they lie, along x or along z, is read from the current at
+  the middle of each 1/16 cell (`water_current_at_cell`, from the screen derivatives of the mean
+  current), so at a bend the two ways meet on a diagonal staircase of whole cells, with no sliver.
+- **Falls.** A paler sheet with white dashes running down it, a white lip, churn at its
+  foot, and on the pool below foam at the foot and rings that walk out and fade. Small
+  white cubes of mist lift off the foot (`WaterRenderer`, one batch, at most 2,048, only
+  for falls in view within 120 blocks). A step of an eighth of a block or more that is
+  not a fall is drawn as broken white water.
+- **One surface.** Neighbouring columns whose levels are within 0.6 block
+  (`WaterMeshBuilder.JOIN_STEP`) are one water: they share the height of each corner
+  where they meet (the mean of their levels), so a river slopes from column to column
+  instead of stepping, and nothing is drawn between them. Water more than that apart
+  keeps a face between its levels. Nothing is drawn against solid ground.
+- **The cut.** Water whose floor is above the cut is not drawn, as before. Where it
+  falls to water or ground under the cut, the sheet is drawn from the cut down, by the
+  tile it lands in, and its foot foams. `WaterSound` hears it while more than a block
+  of the sheet shows.
+- **The edge of the world.** Water that reaches the edge is drawn in section: a wall standing on the
+  edge from its surface down to its floor (`WaterMeshBuilder.CUT`), a tone for each depth under the
+  surface by the same four tones and depths as the top, so a lake shows how deep it is where the world
+  ends. Beyond the edge counts as more water, so there is no bank, shore band or foam along it. The wall
+  leans out 0.025 block at its foot, clear of the ground's own face; the ground's grey wall shows below
+  the floor. Under a cut it runs from the cut down. `WaterEdgeCutTest` covers it.
+- **Light.** Water is lit like everything else (`water_surface.gdshader` is the shared
+  lighting include with `WATER_SURFACE` defined; other materials no longer carry any
+  water code). It has no gloss. In a cast shadow it keeps 45% of its sunlight, so a
+  river in a gorge still shows its foam.
+
+**How it is built.** Nothing is drawn from a map of the world; each tile's mesh carries
+what its shader needs, so it stays inside the worker pipeline above and stacked pools
+stay separate. `WaterMeshBuilder` documents the layout at its top: a quad's kind
+(surface, fall, step, edge), its depth or height, the ground under a film, which of its
+eight neighbours are not its water, and at its four corners the distance to the nearest
+bank, fall foot and fall lip and the motion slots of the columns meeting there. Banks
+are measured by two sweeps over the tile and its halo; feet and lips spread from each
+fall through the water that joins it. The vertex shader reads the current of the
+columns meeting at each corner and the surface interpolates it, so the current runs
+smoothly across a river with no remesh.
+
+**The current that is drawn (2026-11-20).** `WaterFlow` records transfers only as
+optional telemetry (`surface_flux`), which the solver, mass accounting, queues and saves
+never read. `WaterSurfaceMotion` makes two currents of it, by water space (so stacked
+pools stay separate):
+- `velocities`, the measure a second or so behind (0.85 s). It follows the solver's
+  bursts: in the owner's colony the whole river reach moves about every eleven seconds
+  and records nothing between. `WaterSound` follows this one, as before.
+- `steady`, the same measure averaged over 24 water seconds (`STEADY_SECONDS`), brought
+  up to date every two (`DRAW_SECONDS`). It starts as a plain mean, so a new current shows
+  with its first burst. `current(key)` and the lookup texture hold this one; the marks
+  and the mist follow it. Only currents strong enough to register in `velocities` are
+  gathered, so a lake's thousands of tiny exchanges never join the pass.
+Both respect pause and speed, never change mass or saved state, and are discarded on
+load. All motion runs on the water clock (`smooth_elapsed`, wrapped every 3,600 s for
+the shader's arithmetic: once an hour of running water the marks jump for one frame).
+
+**X-ray** draws its own still water (doc 24); it takes the tone for its depth from the
+same colours (`WaterPalette.tone`).
+
+**Not yet see-through.** The owner chose painted water first and clear water after
+(doc 314, "What is left"). Until then a wholly submerged stone stays hidden by its own
+rule (`WaterStones`), not by the water.
 
 **Water ambience (2026-10-10, 108; recordings 2026-10-28):** recorded waterfall
 rush and gentler brook water replace the former synthesized loops. The two
@@ -387,16 +497,10 @@ controls. Quiet lakes, hidden or drained water stay silent; pause/loading stops
 playback. Stream caches and playback are transient. Its rules are in doc 13,
 under `WorkFeedback` (`WaterSound`).
 
-Retain flat voxel surfaces and blocky shorelines, with readable depth, restrained
-surface movement and visible changing water levels. Falling water gets separate
-block-shaped splash, ripple and sparkle effects responding to actual flow.
+Keep blocky shorelines, readable depth and visible changing water levels. Falling
+water gets separate block-shaped effects responding to actual flow.
 The high spring should read as a landmark: dark rock opening, bright moving water
 at the mouth, and a small splash pool where appropriate.
-
-**Look under review (owner, 2026-10-15, doc 196):** the owner is unhappy with
-today's water appearance and wants to revisit it in a later session. When that work
-starts, agree the look with the owner first and weigh its cost with it; keeping
-today's appearance is not a goal, and the presentation rules above may change.
 
 Use batched geometry, never a scene node per water cell. Separate water materials
 or effects may be needed alongside the chunk pipeline. Normal lighting, slicing

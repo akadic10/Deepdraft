@@ -19,6 +19,7 @@ const Equipment = preload("res://scripts/components/DwarfEquipment.gd")
 const BodyRig = preload("res://scripts/components/DwarfBodyRig.gd")
 const Movement = preload("res://scripts/components/DwarfMovement.gd")
 const WorkExecution = preload("res://scripts/components/DwarfWorkExecution.gd")
+const Greeting = preload("res://scripts/components/DwarfGreeting.gd")
 const COLLISION_LAYER_DWARF := 4   # layer bit 3. NOT layer 1 (camera spring arm
 								   # collides mask 1, terrain only) and NOT
 								   # layer 2 (trees) — see doc 42 Collision Rule.
@@ -36,6 +37,12 @@ var profession_experience: Dictionary = {}
 var work_permissions: Dictionary = {}
 ## A Ranger's catch log (CatchLog.gd, doc 292); saved while it holds anything.
 var catch_log: Dictionary = {}
+## Company (doc 41, "Company"). `social` is the colony's DwarfSocial, handed over by DwarfDirector;
+## a dwarf without one meets nobody. `deeds` is what the dwarf did lately, to talk about: the
+## newest of each kind, {kind: {"hour", "fields"}}. Neither is saved.
+var social: RefCounted
+var deeds: Dictionary = {}
+var _greeting: RefCounted
 
 ## The claimed task id (id, NOT the Task object — doc 16 §2.2). -1 = idle.
 var current_task_id: int = -1
@@ -192,6 +199,7 @@ func setup(p_dwarf_id: int, data: Dictionary) -> void:
 	_reset_part_offsets()
 	walk_finished.connect(_on_walk_finished)
 	_idle_behavior = IdleBehavior.new(self)
+	_greeting = Greeting.new(self)
 	_equipment = Equipment.new(self)
 	_rest_behavior = RestBehavior.new(self)
 	_mood = preload("res://scripts/components/DwarfMood.gd").new()
@@ -214,10 +222,13 @@ func _process(delta: float) -> void:
 	if WorldClock.paused or WorldClock.speed <= 0.0: return
 	_rig.begin_frame()
 	_tick(delta)
+	# A hello is laid over whatever the tick posed.
+	if _greeting != null and _greeting.active(): _greeting.apply(WorldClock.game_seconds(delta))
 	_rig.finish_frame(delta * WorldClock.speed)
 
 
 func _tick(delta: float) -> void:
+	_equipment.pass_time(delta * WorldClock.speed)
 	_mood.tick(delta * WorldClock.game_hours_per_real_second())
 	_food.clock_tick(delta * WorldClock.game_hours_per_real_second())
 	_health.clock_tick(delta * WorldClock.game_hours_per_real_second(), _sleeping)
@@ -250,6 +261,11 @@ func _tick(delta: float) -> void:
 	if is_recreating():
 		_recreation.tick_actor(self,delta * WorldClock.speed)
 		return
+	# With nothing to do, nothing in hand and nowhere to be, a dwarf fetches a better tool of its own
+	# kind when one lies free (doc 318, "Tools find better hands"). It does not break off a walk, a
+	# seat or a chat for it: only standing about between them.
+	if current_task_id < 0 and _task_phase == TaskPhase.NONE and _carried_entries.is_empty() and _movement.move_path.is_empty() \
+			and (_idle_behavior == null or String(_idle_behavior.state) == "waiting") and _equipment.begin_swap_if_due(): return
 	if current_task_id < 0 and _task_phase == TaskPhase.NONE and _idle_behavior != null:
 		if _idle_behavior.tick(delta * WorldClock.speed): return
 	if _work_execution.tick(delta * WorldClock.speed): return
@@ -272,7 +288,12 @@ func receive_task(task_id: int, target_pos: Vector3i, carried_item: Node3D = nul
 	var assignment := TaskManager.get_task(task_id)
 	if assignment == null or assignment.attempt == null: return
 	_work_execution.bind(assignment)
-	if _sleeping or promotion_pending() or is_eating() or is_recreating():
+	# Between jobs is when a dwarf fetches a better tool of its own kind (doc 318, "Tools find
+	# better hands"): a dwarf with work queued is never idle, so it looks as the next job arrives,
+	# and gives that job back when it sets out for the tool.
+	var swapping: bool = not _sleeping and not promotion_pending() and not is_eating() and not is_recreating() \
+		and carried_item == null and _carried_entries.is_empty() and _equipment.begin_swap_if_due()
+	if _sleeping or promotion_pending() or is_eating() or is_recreating() or swapping:
 		# Race guard (should not happen — sleepers leave the idle pool): an
 		# assignment landing in the frame the dwarf fell asleep bounces straight
 		# back to PENDING; releasing is always cheap and legal (§2.8).
@@ -314,6 +335,42 @@ func change_profession(key: String) -> bool:
 
 func promotion_pending() -> bool:
 	return _equipment != null and _equipment.active()
+
+
+# ── Company (doc 41, "Company") ───────────────────────────────────────────────
+
+## Something this dwarf has just done, kept for a while to talk about. `kind` is a topic in
+## data/dwarves/social.json ("made", "felled", "caught"); `fields` say what ({"thing": an id}).
+func note_deed(kind: String, fields: Dictionary = {}) -> void:
+	deeds[kind] = {"hour": WorldClock.elapsed_days() * WorldClock.hours_per_day(), "fields": fields}
+
+
+## A block this dwarf has dug out: ore or a gem is something struck, the rest plain digging.
+func note_mined(block_id: int) -> void:
+	var found := BlockRegistry.get_resource_def(BlockRegistry.get_key(block_id))
+	var drops: Array = found.get("drops", [])
+	if String(found.get("noise_channel", "")) in ["ore", "gem"] and not drops.is_empty(): note_deed("struck", {"thing": String(drops[0].item)})
+	else: note_deed("mined")
+
+
+## Says hello to `other`: a glance, and a wave or a nod, `delay` game seconds from now.
+func greet(other: DwarfAgent, delay: float) -> void:
+	if _greeting != null: _greeting.begin(other, delay)
+
+
+## Nothing in the hands and nothing for them to do: a dwarf that can wave.
+func hands_free() -> bool:
+	return _carried_entries.is_empty() and _task_phase == TaskPhase.NONE and not is_eating() and not is_recreating() and not promotion_pending()
+
+
+## Lays a talking, listening or hello pose over this frame's clip (DwarfBodyRig.talk_overlay).
+func talk_overlay(pose: Dictionary) -> void:
+	_rig.talk_overlay(pose)
+
+
+## Stands breathing and blinking with none of the idle gestures: under a chat's talking pose.
+func stand_still_pose() -> void:
+	_rig.idle_bob(_bob_phase, true)
 
 
 func is_eating() -> bool:
@@ -538,6 +595,11 @@ func get_grill_pose() -> RefCounted: return _rig.grill_pose
 func fire_watched() -> int: return _idle_behavior.fire_watched() if _idle_behavior != null else -1
 func get_tastes() -> RefCounted: return _tastes
 func get_health() -> RefCounted: return _health
+## What this dwarf is saying right now, for the bubble over its head (doc 41, "Company"): {}
+## while it has nothing to say, else {"turn", "picture", "tone"}. `turn` changes with every new
+## thing said; `picture` is a res:// path or ""; `tone` is "plain", "glad" or "sour".
+func speech() -> Dictionary:
+	return _idle_behavior.speech() if _idle_behavior != null else {}
 
 
 ## The dwarf uses these pieces (the bed after a night, a seat and table after a meal or a

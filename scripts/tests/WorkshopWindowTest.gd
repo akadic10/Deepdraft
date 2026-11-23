@@ -18,6 +18,7 @@ const WORKSHOPS := [
 	["carpenter_bench", "Craft items", "pine_plank", "carpenter", "Any Carpenter", "Any Carpenter crafts here"],
 	["mason_bench", "Craft items", "stone_stool", "stonemason", "Any Stonemason", "Any Stonemason crafts here"],
 	["drying_rack", "Dry fish", "dried_fish", "ranger", "Any Ranger", "Any Ranger crafts here"],
+	["mushroom_rack", "Dry mushrooms", "dried_mushrooms", "ranger", "Any Ranger", "Any Ranger crafts here"],
 	["basic_smelter", "Smelt copper", "copper_bar", "blacksmith", "Any Blacksmith", "Any Blacksmith crafts here"],
 	["anvil_stone", "Hammer tools", "copper_pick", "blacksmith", "Any Blacksmith", "Any Blacksmith crafts here"],
 ]
@@ -28,7 +29,7 @@ func _run() -> void:
 	await _setup_crafting_fixture()
 	var content := root.get_node("ContentRegistry")
 	var defs: Dictionary = furniture.get_defs()
-	# The data: no piece names a recipe, and the pieces recipes are made at are these six.
+	# The data: no piece names a recipe, and the pieces recipes are made at are these seven.
 	var naming: Array = defs.keys().filter(func(key: String) -> bool: return defs[key].has("crafting_recipe"))
 	_expect(naming.is_empty(), "no piece's file names a recipe: " + str(naming))
 	var named := {}
@@ -37,9 +38,9 @@ func _run() -> void:
 	var expected: Array = WORKSHOPS.map(func(row: Array) -> String: return FURNITURE + String(row[0]))
 	var unknown: Array = named.keys().filter(func(key: String) -> bool: return not defs.has(key))
 	_expect(unknown.is_empty() and named.size() == expected.size() and expected.all(func(key: String) -> bool: return named.has(key)),
-		"every workshop a recipe names is a piece, and they are the six: %s" % [named.keys()])
-	_expect(content.recipes_at(FURNITURE + "crude_workbench").size() == 15 and content.recipes_at(FURNITURE + "log_stool").is_empty()
-		and content.recipes_at("").size() == 1, "fifteen recipes are made at the crude workbench, none at a stool, and only the workbench itself by hand")
+		"every workshop a recipe names is a piece, and they are the seven: %s" % [named.keys()])
+	_expect(content.recipes_at(FURNITURE + "crude_workbench").size() == 16 and content.recipes_at(FURNITURE + "log_stool").is_empty()
+		and content.recipes_at("").size() == 1, "sixteen recipes are made at the crude workbench, none at a stool, and only the workbench itself by hand")
 	# Each workshop's window: its action, where the action opens crafting, and who crafts there.
 	for index in WORKSHOPS.size():
 		var row: Array = WORKSHOPS[index]
@@ -83,5 +84,5 @@ func _run() -> void:
 	var leaving: Dictionary = furniture.get_explorer_data("installed:%d" % bench.installed_id)
 	_expect(not leaving.actions.any(func(action: Dictionary) -> bool: return action.id == "craft"), "a workbench marked for uninstall offers no crafting")
 	for failure in failures: push_error(failure)
-	if failures.is_empty(): print("WORKSHOP_WINDOW_OK: no piece names a recipe; six workshops by their recipes; each action opens at the first recipe made there; who crafts there, five at the workbench; a stool is no workshop")
+	if failures.is_empty(): print("WORKSHOP_WINDOW_OK: no piece names a recipe; seven workshops by their recipes; each action opens at the first recipe made there; who crafts there, five at the workbench; a stool is no workshop")
 	quit(0 if failures.is_empty() else 1)

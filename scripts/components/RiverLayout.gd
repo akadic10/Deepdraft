@@ -5,7 +5,10 @@ extends RefCounted
 const DIRS := [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]
 const WorldSize = preload("res://scripts/systems/WorldSize.gd")
 const SIZE := WorldSize.WORLD_SIZE_X
-const VERSION := 5 # Aligned spring outlet; saved volume deltas require this base.
+const VERSION := 6 # Channels below the lake start full to its level; saved volume deltas require this base.
+## The lowland lake's surface: the top of its water row, block Y18. It is also the level the
+## dry stone keeps (`outlet_level`).
+const LAKE_LEVEL := 19.0
 
 static func carve(seed_value: int, macro: Dictionary, heights: PackedInt32Array, water: PackedInt32Array, profile: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
@@ -163,7 +166,14 @@ static func carve(seed_value: int, macro: Dictionary, heights: PackedInt32Array,
 		for i in range(run_start,run_end): depths[i] = roundi(lerpf(0.95,0.35,float(i-run_start)/maxi(1,run_end-run_start-1))*1000000.0)
 		run_start = run_end
 	var initial_units: Dictionary = {}
-	for col: Vector2i in columns: initial_units[col] = depths[int(nearest[col][0])]
+	for col: Vector2i in columns:
+		initial_units[col] = depths[int(nearest[col][0])]
+		# A channel cut below the lake's surface is part of the lake, so its water starts at the
+		# lake's level. Seeded shallower, the lake floods it from the mouth upstream for minutes and
+		# the whole reach runs the wrong way while it does (2026-11-22). Reaches above the lake keep
+		# their downhill gradient.
+		var bottom := heights[col.x*SIZE+col.y]+1
+		if bottom < LAKE_LEVEL: initial_units[col] = maxi(int(initial_units[col]),roundi((LAKE_LEVEL-bottom)*1000000.0))
 	var start := line[0]
 	var mouth := Vector3i(start.x,heights[start.x*SIZE+start.y]+1,start.y)
 	var lake: Vector2i = route.back()
@@ -188,7 +198,7 @@ static func carve(seed_value: int, macro: Dictionary, heights: PackedInt32Array,
 	# does not displace stored water or change the minimum retained lake level.
 	var outlet := Vector3i(lake.x,heights[lake.x*SIZE+lake.y]+1,lake.y)
 	return {"columns":columns,"initial_units":initial_units,"route":line,"falls":falls,"spring":mouth,"spring_mouth":mouth,"spring_back":spring_back,
-		"spring_level":float(mouth.y+1),"outlet":outlet,"dry_stone":outlet,"outlet_level":19.0}
+		"spring_level":float(mouth.y+1),"outlet":outlet,"dry_stone":outlet,"outlet_level":LAKE_LEVEL}
 
 ## Leave the cave along its axis before meandering. An immediate sideways step
 ## puts the first bend into the dry approach ledges, pinching the three-cell

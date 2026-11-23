@@ -80,7 +80,7 @@ func _scan(context: Dictionary) -> void:
 	var fall := {"gain":0.0,"weight":0.0,"point":Vector3.ZERO}
 	var river := {"gain":0.0,"weight":0.0,"point":Vector3.ZERO}
 	# Several faces of one waterfall contribute a location, never extra volume.
-	for sites: Array in water_view._splash_sites.values():
+	for sites: Array in water_view.fall_sites.values():
 		for site: Dictionary in sites:
 			var gain := WorkFeedback.spatial_gain(site.point,focus,zoom,_settings.waterfall)
 			if gain<=0 or not _exposed(site.key): continue

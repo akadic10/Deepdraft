@@ -5,8 +5,9 @@ extends MarginContainer
 ## - every category open at once as a group of the picture grid: each design on the
 ##   settlement tile with how many are ready (dimmed when none), its name on hover;
 ## - the chosen design on the pine board: its picture, facts and appeal, its description and
-##   note, its wood as pictures with counts, and how many are ready, on their way and being
-##   crafted;
+##   note, its wood as pictures with counts, for a design that carries quality the qualities of
+##   the pieces ready (doc 318; on the appeal's hover on small screens), and how many are ready,
+##   on their way and being crafted;
 ## - Place under the board, with what it takes to have one when none is ready. The tool
 ##   bar runs the placing, with its keys, Undo and Done (doc 23, "The tool bar").
 ## A click on a picture starts placing it. Sizes follow the screen's height, and the window
@@ -81,6 +82,9 @@ var _description: Label
 var _note: Label
 var _wood_heading: Label
 var _material
+var _quality_heading: Label
+var _qualities   # the qualities of the pieces ready to place: shown, never chosen
+var _measuring := false   # the boards are being measured for the window's height
 var _values := {}
 var _words := {}
 var _actions: HBoxContainer
@@ -214,6 +218,14 @@ func _build_side() -> Control:
 	_material.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_material.item_pressed.connect(_choose_material)
 	content.add_child(_material)
+	# How well the pieces ready to place were made (doc 318). Nothing to choose: the best is placed first.
+	_quality_heading = _text("", MEDIUM.small, INK_SOFT)
+	content.add_child(_quality_heading)
+	_qualities = Grid.new()
+	_qualities.family = UIRegistry.get_icon_family_color("settlement")
+	_qualities.board = true
+	_qualities.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	content.add_child(_qualities)
 	var counts := HBoxContainer.new()
 	counts.add_theme_constant_override("separation", 12)
 	content.add_child(counts)
@@ -439,13 +451,21 @@ func _show_card(key: String) -> void:
 		action = "Place ladder" if stock.available > 0 else "Craft ladder sections first"
 		hint = "" if placing else "Craft sections at a crude workbench."
 	_show_facts(spec.split(" · "))
-	_appeal_label.text = _appeal_text(definition, chosen)
+	_appeal_label.text = _appeal_text(key, definition, chosen)
 	_appeal.visible = not _appeal_label.text.is_empty()
+	_appeal.tooltip_text = "Appeal once installed"
+	if ItemQuality.carries(String(definition.item_key)):
+		_appeal.tooltip_text += "\nBy its design, its wood and how well it was made: of the best piece ready to place."
+		# Small screens have no room for the qualities' row, so the hover names them.
+		var ready := _ready_qualities(key, chosen)
+		if _size == SIZES.small and not ready.is_empty():
+			_appeal.tooltip_text += "\nReady: %s." % ", ".join(PackedStringArray(ready.map(func(entry: Array) -> String: return ItemQuality.counted(String(entry[0]), int(entry[1])))))
 	_hit_points_label.text = _hit_points_text(definition, chosen)
 	_hit_points.visible = not _hit_points_label.text.is_empty()
 	_note.text = note
 	_note.visible = not note.is_empty()
 	_show_woods(key, definition, chosen)
+	_show_qualities(key, definition, chosen)
 	_values.Available.text = str(stock.available)
 	_values.Reserved.text = str(stock.reserved)
 	var crafting := get_tree().get_first_node_in_group("crafting_manager")
@@ -480,7 +500,6 @@ func _show_facts(facts: PackedStringArray) -> void:
 	_facts.move_child(_hit_points, -1)
 
 
-## The appeal it adds once installed: for the chosen wood, or the range across its woods.
 ## Whether a table's guides take this seat (its `seating.chair_keys`): the log and stone stools.
 func _fits_tables(key: String) -> bool:
 	for definition: Dictionary in controller.get_defs().values():
@@ -488,16 +507,33 @@ func _fits_tables(key: String) -> bool:
 	return false
 
 
-func _appeal_text(definition: Dictionary, chosen: String) -> String:
+## The appeal it adds once installed: for the chosen wood, or the range across its woods. For a
+## design that carries quality it is the appeal of the piece Place would take (doc 318): of each
+## wood the best made that is ready, and a Standard one's where none is.
+func _appeal_text(key: String, definition: Dictionary, chosen: String) -> String:
 	if not definition.has("appeal"): return ""
 	var ids: Array = [chosen]
 	if chosen.is_empty() and definition.has("material_group"):
 		ids = CraftMaterials.definitions.keys().filter(func(id: String): return CraftMaterials.definitions[id].group == definition.material_group)
+	var tiered := ItemQuality.carries(String(definition.item_key))
 	var scores: Array[float] = []
-	for id: String in ids: scores.append(float(CraftMaterials.appeal(definition, id).total))
+	for id: String in ids: scores.append(float(CraftMaterials.appeal(definition, ItemQuality.make(id, _best_ready(key, id)) if tiered else id).total))
 	var number := func(value: float) -> String: return ("%.1f" % value).trim_suffix(".0")
 	if is_equal_approx(scores.min(), scores.max()): return number.call(scores.min())
 	return "%s–%s" % [number.call(scores.min()), number.call(scores.max())]
+
+
+## The best quality among the pieces of a design ready to place, of one wood or of any ("");
+## Standard with none ready.
+func _best_ready(key: String, wood: String) -> String:
+	var best := ItemQuality.standard()
+	var found := false
+	var ready: Dictionary = controller.get_quality_stock(key, wood)
+	for tier: String in ready:
+		if int(ready[tier]) > 0 and (not found or ItemQuality.step(tier) > ItemQuality.step(best)):
+			best = tier
+			found = true
+	return best
 
 
 ## A door's or a gate's hit points once installed (doc 62): for the chosen wood, or the range
@@ -522,8 +558,10 @@ func _show_woods(key: String, definition: Dictionary, chosen: String) -> void:
 	if group.is_empty(): return
 	_wood_heading.text = "%s · click one to place only that %s" % [group.to_upper(), group]
 	var counts := controller.get_material_stock(key)
+	# Of a design that carries quality the best-made piece is brought first (doc 318).
+	var brought := "the best-made piece, and the nearest of those" if ItemQuality.carries(String(definition.item_key)) else "whichever piece is nearest"
 	var items: Array = [{"id": ANY, "text": "Any", "caption": "Any " + group if named else "", "selected": chosen.is_empty(),
-		"tooltip": "Any %s\nDwarves bring whichever piece is nearest." % group}]
+		"tooltip": "Any %s\nDwarves bring %s." % [group, brought]}]
 	for id: String in CraftMaterials.definitions:
 		var material: Dictionary = CraftMaterials.definitions[id]
 		if String(material.group) != group: continue
@@ -535,6 +573,39 @@ func _show_woods(key: String, definition: Dictionary, chosen: String) -> void:
 			"dim": count <= 0, "selected": chosen == id, "caption": name if named else "",
 			"tooltip": "%s · %d ready\nPlace only %s pieces." % [name, count, name.to_lower()]})
 	_material.show_groups([{"id": "materials", "items": items}])
+
+
+## The qualities of the pieces of a design ready to place, lowest first, each with its count:
+## of the chosen wood, or of every wood under Any. [[tier, count], ...], only those there are.
+func _ready_qualities(key: String, chosen: String) -> Array:
+	var found: Array = []
+	var ready: Dictionary = controller.get_quality_stock(key, chosen)
+	for tier: String in ItemQuality.tiers():
+		if int(ready.get(tier, 0)) > 0: found.append([tier, int(ready[tier])])
+	return found
+
+
+## How well the pieces ready to place were made, for a design that carries quality (doc 318):
+## its own picture on each quality's tile, lowest first, with how many are ready and the
+## quality's word under it. It is not a choice: the best made is placed first, as the heading
+## says. Nothing for a design that carries none, or with none ready. Small screens keep the
+## board for what placing needs, so there the appeal's hover names the qualities instead.
+func _show_qualities(key: String, definition: Dictionary, chosen: String) -> void:
+	var tiles: Array = []
+	if ItemQuality.carries(String(definition.item_key)) and _size != SIZES.small:
+		var picture := _design_picture(key, definition)
+		for entry: Array in _ready_qualities(key, chosen):
+			tiles.append({"id": String(entry[0]), "picture": picture, "count": int(entry[1]), "tile": ItemQuality.tile(String(entry[0])),
+				"caption": ItemQuality.word(String(entry[0])), "tooltip": ItemQuality.counted(String(entry[0]), int(entry[1]))})
+		# The window's height is measured with the row in place, so the first piece made while it
+		# is open has room on its board.
+		if tiles.is_empty() and _measuring:
+			tiles.append({"id": ItemQuality.standard(), "picture": picture, "count": 1, "caption": ItemQuality.word(ItemQuality.standard())})
+	_quality_heading.visible = not tiles.is_empty()
+	_qualities.visible = not tiles.is_empty()
+	if tiles.is_empty(): return
+	_quality_heading.text = ItemQuality.line("place_heading")
+	_qualities.show_groups([{"id": "qualities", "items": tiles}])
 
 
 func _design_picture(key: String, definition: Dictionary) -> Texture2D:
@@ -597,11 +668,13 @@ func _tallest_side() -> float:
 	UITheme.lay_out_now(window)   # every column takes its width for this size
 	_card.size.x = _card_scroll.size.x   # a board that fits has no scrollbar beside it
 	var tallest := 0.0
+	_measuring = true
 	for entry: Dictionary in _entries:
 		if not controller.get_defs().has(entry.key): continue
 		_show_card(String(entry.key))
 		UITheme.lay_out_now(_card)
 		tallest = maxf(tallest, _card.get_combined_minimum_size().y)
+	_measuring = false
 	refresh()
 	var separation := float(_side.get_theme_constant("separation"))
 	return ceilf(tallest + _actions.get_combined_minimum_size().y + _hint.get_combined_minimum_size().y + separation * 2.0)
@@ -632,6 +705,12 @@ func _apply_size() -> void:
 	_material.caption_size = int(s.label)
 	_material.gap = float(s.wood_gap)   # room for each wood's name under its tile
 	_material.set_tile_size(float(s.wood))
+	_quality_heading.add_theme_font_size_override("font_size", s.label)
+	_qualities.caption_size = int(s.label)
+	# Room for each quality's word under its tile, "Masterwork" being the longest. Small screens show no row.
+	var words: Array = ItemQuality.tiers().map(func(tier: String) -> String: return ItemQuality.word(tier))
+	_qualities.gap = Grid.caption_gap(words, float(s.wood), float(s.wood_gap), int(s.label))
+	_qualities.set_tile_size(float(s.wood))
 	for value: Label in _values.values(): value.add_theme_font_size_override("font_size", s.value)
 	for word: Label in _words.values(): word.add_theme_font_size_override("font_size", s.word)
 	_place.custom_minimum_size.y = float(s.action)

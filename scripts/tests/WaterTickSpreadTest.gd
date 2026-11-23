@@ -30,14 +30,24 @@ func _run() -> void:
 	manager.reset()
 	manager.initialize()
 	var busiest_frame := 0
+	# Water is drawn by a clock that moves with every frame, not a tick at a time.
+	var drawn_clock: float = manager.smooth_elapsed
+	var even := true
+	var stepped := 0
 	for i in TICKS:
 		for seconds: float in FRAMES:
+			var solver_clock: int = manager.elapsed_usec
 			manager.advance(seconds)
 			busiest_frame = maxi(busiest_frame, manager.last_frame_cells)
+			if manager.elapsed_usec != solver_clock: stepped += 1
+			if absf(manager.smooth_elapsed - drawn_clock - seconds) > 0.000002: even = false
+			drawn_clock = manager.smooth_elapsed
 	var spread := _state(manager)
 	check(whole.elapsed == spread.elapsed, "spread ticks keep the water clock")
 	check(whole.flow == spread.flow, "spread ticks leave the same water, queue and totals")
 	check(whole.moisture == spread.moisture, "spread ticks leave the same soil moisture")
+	check(stepped == TICKS, "the solver's clock moves once a tick (%d steps in %d ticks)" % [stepped, TICKS])
+	check(even and is_equal_approx(drawn_clock, TICKS * 0.1), "the clock water is drawn by moves evenly through every tick")
 	check(busiest_tick > 0, "the river keeps the solver busy")
 	check(busiest_frame * 2 <= busiest_tick, "no frame runs most of a tick: %d of %d cells" % [busiest_frame, busiest_tick])
 	# A save between frames finishes the tick in progress, so the saved queue

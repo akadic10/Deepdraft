@@ -6,7 +6,7 @@ extends RefCounted
 ## A room with more than `full_room_tiles` floor tiles counts that share of its total.
 ## RoomManager owns the data and answers for rooms.
 
-## The room's parts, largest first ({key, name, value each, count, material}), what they add up to,
+## The room's parts, largest first ({key, name, value each, count, material, quality}), what they add up to,
 ## its floor tiles, the share its size counts, the score and its word.
 static func score(room: Dictionary, manager: Node) -> Dictionary:
 	var config: Dictionary = manager.appeal_config
@@ -119,12 +119,14 @@ static func _finish(room: Dictionary, parts: Dictionary, manager: Node) -> Dicti
 
 static func _add_piece(parts: Dictionary, piece) -> void:
 	_add(parts, String(piece.furniture_key), String(piece.display_name()), float(CraftMaterials.appeal(piece.def, piece.material_id).total),
-		String(piece.material_id))
+		CraftMaterials.material_of(String(piece.material_id)),   # its wood, whatever its quality
+		ItemQuality.tier_of(String(piece.material_id)))
 
 
 ## Parts of the same kind, name and value are counted together ("2 × Applewood log stool");
-## a piece's part also names its wood (`material`), for the tastes it may meet.
-static func _add(parts: Dictionary, key: String, name: String, value: float, material := "") -> void:
+## a piece's part also names its wood (`material`), for the tastes it may meet, and its quality's
+## code (`quality`, doc 318), for the tile it is shown on. A part that is no piece has neither.
+static func _add(parts: Dictionary, key: String, name: String, value: float, material := "", quality := "") -> void:
 	var id := "%s|%s|%s" % [key, name, value]
-	if not parts.has(id): parts[id] = {"key": key, "name": name, "value": value, "count": 0, "material": material}
+	if not parts.has(id): parts[id] = {"key": key, "name": name, "value": value, "count": 0, "material": material, "quality": quality}
 	parts[id]["count"] = int(parts[id]["count"]) + 1

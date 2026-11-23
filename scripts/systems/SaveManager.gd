@@ -22,7 +22,8 @@ const AUTOSAVE_BACKUP_PATH := "user://saves/autosave.backup.json"
 const AUTOSAVE_TEMP_PATH := "user://saves/autosave.tmp.json"
 const AUTOSAVE_BACKUP_STAGE_PATH := "user://saves/autosave.backup.tmp.json"
 const AUTOSAVE_INTERVAL_SECONDS := 300.0
-const SAVE_SCHEMA_VERSION := 2
+## 3: the cliff passes changed the ground a seed makes (doc 43), so a save from before cannot stand on it.
+const SAVE_SCHEMA_VERSION := 3
 const OWNER_GROUP := "save_state_owner"
 const WORLD_SCENE := "res://scenes/main/debug_world.tscn"
 const TITLE_SCENE := "res://scenes/main/title_screen.tscn"
@@ -860,7 +861,7 @@ func _capture_catalogs() -> Dictionary:
 	for id: String in DwarfAssets.get_trait_data().get("traits", {}):
 		if not id.begins_with("__"): traits[id]=true
 	var catalogs := ContentRegistry.save_catalogs()
-	catalogs.merge({"blocks":blocks,"construction":construction,"woods":woods,"materials":materials,"appeal_words":RoomManager.appeal_word_ids(),
+	catalogs.merge({"blocks":blocks,"construction":construction,"woods":woods,"materials":materials,"qualities":ItemQuality.save_codes(),"appeal_words":RoomManager.appeal_word_ids(),
 		"stats":stats,"stat_steps":DwarfAssets.stat_steps(),"professions":professions,"traits":traits,
 		"event_lines":EventLog.line_codes(),"journal_lines":ColonyJournal.line_codes()})
 	return catalogs

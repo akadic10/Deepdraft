@@ -35,7 +35,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(output))
 	var paths: Array[String] = []
 	var bases := ["assets/models/flora/trees/"] if family=="trees" else ["assets/models/"+family+"/"]
-	if family=="plants": bases=["assets/models/flora/bushes/","assets/models/flora/flowers/","assets/models/flora/reeds/"]
+	if family=="plants": bases=["assets/models/flora/bushes/","assets/models/flora/flowers/","assets/models/flora/reeds/","assets/models/flora/woodland/"]
 	if family=="crops": bases=["assets/models/flora/crops/"]
 	if family=="dwarves": bases=["assets/models/characters/dwarves/"]
 	if family=="wildlife": bases=["assets/models/animals/"]

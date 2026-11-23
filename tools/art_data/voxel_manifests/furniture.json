@@ -41,7 +41,7 @@
         {
           "name": "main",
           "cells": 3392,
-          "visual_triangles": 620,
+          "visual_triangles": 624,
           "occlusion": true,
           "shadow": {
             "stride": 2,
@@ -60,8 +60,8 @@
           ]
         }
       ],
-      "bytes": 75672,
-      "sha256": "fa6b23e398f86be2b26a5c2d5bdea2baefd03e5f42632fff60a2514e68ae489d",
+      "bytes": 76104,
+      "sha256": "01cd66a4ebcfdb41be665d8f5d99b0bbdaaeaeb7f1642cea121aa7baf7108ce8",
       "path": "assets/models/furniture/bench.glb",
       "authoring": {
         "piece": "bench",
@@ -131,6 +131,39 @@
       "path": "assets/models/furniture/drying_rack.glb",
       "authoring": {
         "piece": "drying_rack",
+        "source": "tools/art_data/voxel_hearthblock.json",
+        "direction": "docs/00_dev_roadmap/256_hearthblock_art_pilot.md"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 1764,
+          "visual_triangles": 1556,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 558
+          },
+          "min": [
+            -0.5,
+            0.0,
+            -0.5
+          ],
+          "max": [
+            0.5,
+            1.5625,
+            0.5
+          ]
+        }
+      ],
+      "bytes": 221504,
+      "sha256": "2dbe9810d8df189c12def59798a73d337f8c15c12e99a994f489285232a3cd29",
+      "path": "assets/models/furniture/mushroom_rack.glb",
+      "authoring": {
+        "piece": "mushroom_rack",
         "source": "tools/art_data/voxel_hearthblock.json",
         "direction": "docs/00_dev_roadmap/256_hearthblock_art_pilot.md"
       }
@@ -325,7 +358,7 @@
         }
       ],
       "bytes": 41736,
-      "sha256": "086ea75f4f077e9acebf8be9f0ff7cbe3081e217057d54822707c1f4eb110282",
+      "sha256": "75591691e2a6f433e88bb0d038413eabb23d6d50a1e9a4a0a3a9e84580675994",
       "path": "assets/models/furniture/tool_rack.glb",
       "authoring": {
         "piece": "tool_rack",
@@ -358,7 +391,7 @@
         }
       ],
       "bytes": 124596,
-      "sha256": "09d7b80578f8fd0ab058447557bf938dafe06bc0c02938f2639a8e140c0986ae",
+      "sha256": "39a255bf261978a569873def64fc376d81d2f7c79f2bb8ae04fb01fb5be1c3cf",
       "path": "assets/models/furniture/raw_materials_crate.glb",
       "authoring": {
         "piece": "raw_materials_crate",
@@ -391,7 +424,7 @@
         }
       ],
       "bytes": 131336,
-      "sha256": "7f24c0840dfb5b14a2211ed1b26847805ed6cc1d95dd0f8ce4a5dcdd985117da",
+      "sha256": "6c1f5daa87aadb42f2161b30636962556fbf22e2863e7e22295b814280ae3d76",
       "path": "assets/models/furniture/finished_goods_pallet.glb",
       "authoring": {
         "piece": "finished_goods_pallet",
@@ -404,7 +437,7 @@
         {
           "name": "main",
           "cells": 8322,
-          "visual_triangles": 576,
+          "visual_triangles": 568,
           "occlusion": true,
           "shadow": {
             "stride": 2,
@@ -423,8 +456,8 @@
           ]
         }
       ],
-      "bytes": 74424,
-      "sha256": "e059c8aea63e68c383c3ff8ee16290be096dbd5dcbc9d34bc11f2da8ab3f11c3",
+      "bytes": 73560,
+      "sha256": "fb0574c222cb262c5921ea78ba6552cb5548d70105c19ee6a122fc814f7cd8ff",
       "path": "assets/models/furniture/food_shelf.glb",
       "authoring": {
         "piece": "food_shelf",
@@ -457,7 +490,7 @@
         }
       ],
       "bytes": 182488,
-      "sha256": "d7fc967d14bed2eade0750bdffb7256ae15cf43c6ef6f86f40a2dbef148c07c7",
+      "sha256": "146525952b539f11aa6e0aca5ecefa2491919b562ab06eeeff276d0dadb1604c",
       "path": "assets/models/furniture/board_game_table.glb",
       "authoring": {
         "piece": "board_game_table",
@@ -754,7 +787,7 @@
         }
       ],
       "bytes": 141008,
-      "sha256": "a7ee1ed5d3ea7d6cd2807baa889fb0f159eface2ad1fb59e31d3194820805f4f",
+      "sha256": "6a786fbd0ed97df02216190de36ec04baadf6db455475d9d6724887e558b619a",
       "path": "assets/models/furniture/dining_table.glb",
       "authoring": {
         "piece": "dining_table",
@@ -1259,6 +1292,39 @@
       "path": "assets/models/furniture/parts/drying_rack_fish.glb",
       "authoring": {
         "piece": "parts/drying_rack_fish",
+        "source": "tools/art_data/voxel_hearthblock.json",
+        "direction": "docs/00_dev_roadmap/256_hearthblock_art_pilot.md"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "mushrooms",
+          "cells": 276,
+          "visual_triangles": 852,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 288
+          },
+          "min": [
+            -0.375,
+            0.9375,
+            -0.4375
+          ],
+          "max": [
+            0.5,
+            1.8125,
+            0.4375
+          ]
+        }
+      ],
+      "bytes": 120720,
+      "sha256": "e69e819fbdff12a5682a4c3d07a6e851009a30e24a6d29b1fefec2372aa56123",
+      "path": "assets/models/furniture/parts/mushroom_rack_mushrooms.glb",
+      "authoring": {
+        "piece": "parts/mushroom_rack_mushrooms",
         "source": "tools/art_data/voxel_hearthblock.json",
         "direction": "docs/00_dev_roadmap/256_hearthblock_art_pilot.md"
       }

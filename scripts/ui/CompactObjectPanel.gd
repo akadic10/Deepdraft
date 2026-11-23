@@ -100,7 +100,8 @@ var _title := ""
 var _tone := "fine"
 var _family := ""
 var _family_color := Color.TRANSPARENT
-var _tile_boxes: Dictionary = {}   # family colour -> the picture tile's style
+var _tile_color := Color.TRANSPARENT   # the picture tile's own colour, a good's quality (doc 318); none takes the family's
+var _tile_boxes: Dictionary = {}   # tile colour -> the picture tile's style
 var _picture_path := ""
 var _dock_rect := Rect2()
 var _reserved: Array[Rect2] = []
@@ -222,8 +223,9 @@ func _ready() -> void:
 
 
 ## Show a provider's explorer data (title, rows, details, actions and the optional
-## compact fields family, picture or portrait, badge, status and flavour). Safe to call
+## compact fields family, picture or portrait, tile, badge, status and flavour). Safe to call
 ## on every refresh. `portrait` names a world node to show as a live still, rendered once.
+## `tile` is a Color the picture tile takes in place of the family's: a good's quality.
 func show_data(data: Dictionary) -> void:
 	var layout_changed := false
 	var title := String(data.get("title", "Object"))
@@ -237,6 +239,11 @@ func show_data(data: Dictionary) -> void:
 		_set_dwarf(dwarf)
 		layout_changed = true
 	_set_family(String(data.get("family", "people" if dwarf else "system")))
+	var own: Variant = data.get("tile")
+	var tile: Color = own if own is Color else Color.TRANSPARENT
+	if tile != _tile_color:
+		_tile_color = tile
+		_style_tile()
 	if dwarf:
 		_show_dwarf_rows(data)
 	var portrait: Variant = data.get("portrait")
@@ -429,10 +436,11 @@ func _set_family(family: String) -> void:
 
 
 func _style_tile() -> void:
-	if _family_color.a == 0.0: return
-	var key := _family_color.to_html()
+	var colour := _tile_color if _tile_color.a > 0.0 else _family_color
+	if colour.a == 0.0: return
+	var key := colour.to_html()
 	if not _tile_boxes.has(key):
-		var box := UITheme.icon_tile_style(_family_color).duplicate() as StyleBoxTexture
+		var box := UITheme.icon_tile_style(colour).duplicate() as StyleBoxTexture
 		box.set_content_margin_all(_metrics.tile_pad)
 		_tile_boxes[key] = box
 	_picture_tile.add_theme_stylebox_override("panel", _tile_boxes[key])

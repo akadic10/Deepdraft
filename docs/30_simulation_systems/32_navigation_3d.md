@@ -172,6 +172,17 @@ Dwarves can step up a **maximum of 1 block** (0.5 m) without a jump animation:
 
 Dwarves step down up to 1 block without special animation, symmetrical to step-up.
 
+### Between shelves (2026-11-22)
+
+Every natural cliff is 8 or 12 blocks, taller than a step. Shelves are joined by the world's
+cliff passes ([doc 43](../40_economy_colony/43_mining_materials.md), "Cliff passes"), by
+ladders, and by what the colony digs or builds.
+- A pass is ordinary ground: a floor three columns wide that rises one block a column.
+  NavGrid knows nothing about passes and needed no change.
+- `PassLayoutTest` walks a route through every pass of two worlds, up and down.
+- With the shelves joined, work on another shelf is within a walk. The search limits are
+  unchanged, so a job may now be reached by a long route where it used to be unreachable.
+
 ### Steps finish on their waypoint
 
 `current_cell()` rounds height, so from halfway through a step or rung the actor already counts as

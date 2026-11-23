@@ -9,6 +9,480 @@ milestone doc link, and whether the owner should restart Play or reload the proj
 
 ---
 
+**How to play (2026-11-22):** The game menu and the title screen now have a How to play… page:
+short pages to read again whenever you like, in the game's own pictures. It is step 3 of
+[doc 319](319_first_steps.md), built on the owner's "move to the next steps, I'll test it later".
+Unplayed.
+- **Where.** How to play… on the game menu and on the title screen, each beside Settings… in one
+  row. It opens a page inside the menu window, and Back, ✕ and Esc go back as on Settings.
+- **Eight topics as tabs:** First day (the card's eight steps, and why each), Getting about (the
+  camera, pause and speed, the slice, the views, Events, Inventory), Orders, Storage, Crafting,
+  Rooms, Food and Dwarves. Fifty rows in all, each a picture on its tile, a title and a line or two,
+  some with the keys that do it, which come from the input map.
+- **The words are data** (`data/ui/how_to_play.json`), so a trade, a room or a food is added by
+  editing it. Only what the game does today is written; Trade, animal pasture and hunting are not
+  described.
+- **The title screen's column** now rises on a screen too short for it: it overflowed by 7 px at
+  960×540 with a save on its board.
+- `HowToPlayTest` is new, in the ui area; `GameMenuTest` and `TitleScreenTest` pass as they were,
+  and so does the lint. Rules in doc 23, "How to play".
+- **Pictures** of every topic at 1280×720, 2560×1440 and 960×540, and of the menu's new row and the
+  title: `tmp/proposals_20261111/how_to_play/pictures/`.
+- **Restart Play.** Nothing new to reload (no `class_name`, no autoload).
+
+**Tips that arrive when needed (2026-11-22):** A short word, once, at the moment a new player is stuck.
+It is step 2 of [doc 319](319_first_steps.md), built on the owner's "move to the next steps, I'll
+test it later". Unplayed.
+- **Six tips,** each a toast in a hay band with the picture of the button it names, and the ring on
+  the dock round that button for twenty seconds:
+  - two storage zones of one tile ("A storage zone is a box. Hold the button and drag to make it
+    bigger. Undo takes the last one back."), at once;
+  - goods on the ground and no store at all ("Open Zones, pick Storage and drag a box");
+  - goods on the ground and every store full ("A zone holds one good to a tile");
+  - three dwarves idle for a minute ("Your dwarves are waiting for orders");
+  - night with no campfire or hearth ("A campfire gives light and warmth");
+  - a day old with no food of any kind in the colony.
+- **Once for each player,** kept in the player's own file (`user://tips.cfg`), for every colony. Never in
+  Events and never in a save, so no save ends. Settings → Interface → **Tips** (Show or Hide)
+  switches them off; deleting the file brings them back.
+- **One at a time:** not in a colony's first minute, two minutes apart, and quiet while the First steps
+  card shows (except the one-tile zone tip, which the card cannot prevent).
+- **Not as planned:** a toast takes no clicks, so the ring is the Show me.
+- Fifteen decisions of mine are in the doc (16 to 30). Rules in doc 23, "Tips".
+- `GuideTipsTest` is new, in the ui area, and fails when a tip's moment is changed by five seconds.
+  With all three steps in, every test (260, the gate's 55 among them) and the lint pass.
+  Pictures of each tip in a new world: `tmp/proposals_20261111/first_steps/world/tip_*.png`.
+- **Restart Play.** Nothing new to reload. `debug_world.tscn` gained one more node.
+
+**First steps for a new colony (2026-11-22):** A new player is guided at first and left alone
+after. It is step 1 of [doc 319](319_first_steps.md), built on the owner's "Proceed with your
+recommendations" after an 11-year-old's first game (no idea what to do, and twenty one-tile
+storage zones). Unplayed.
+- **A First steps card** on the left edge: eight steps (plant the flag, chop a tree, gather some
+  stone, make a storage area, make a crude workbench, light a campfire, make a log bed, dig into
+  the rock), each ticked by what the colony has, never by a button. The step to do now says how,
+  shows the pictures of the buttons to press, and has Show me where there is a place (a tree, a
+  stone, the camp).
+- **A ring on the dock** breathes round the next button to press: the dock's own, then the
+  shelf's tile or the menu's entry once it opens. It goes away when the button is pressed.
+- **A new world starts the flag tool by itself,** and the tool bar says "Click where your camp
+  should stand".
+- **A dwarf says each step done,** as a line in Events with Locate to them ("Hema: “Good timber.
+  Now we're getting somewhere.”").
+- **A one-tile storage zone is said out loud,** on the tool bar: "That zone is one tile. Hold the
+  button and drag a box to cover more ground."
+  The order itself now says "1 cell" where it said "1 cells".
+- **It ends by itself.** It shows for four days after the founding; ✕ or the last step hides it
+  for later colonies, and Settings → Interface → First steps brings it back. Progress is kept in
+  the player's own file (`user://first_steps.cfg`), so no save ends.
+- **Not built:** names under the dock's icons (the card's pictures of the buttons do that work),
+  tips that arrive when needed and a How to play book (the plan's steps 2 and 3, waiting for
+  your look at the card), and a gentle start (not recommended in the plan).
+- Fifteen decisions of mine are in the doc, among them the eight steps and their order. Rules in
+  doc 23, "First steps".
+- `FirstStepsTest` is new, in the ui area. The gate (55), the whole ui area (36) and the lint
+  pass.
+- **Pictures** of the card in a new world, from the first screen to a camp under way:
+  `tmp/proposals_20261111/first_steps/world/`.
+- **Restart Play.** Nothing new to reload (no `class_name`, no autoload). `debug_world.tscn`
+  gained one node and already had uncommitted changes. The new scripts' `.gd.uid` files are in
+  the tree already, written by the picture runs.
+
+**Water: the lake edge, the river's direction and its bends (2026-11-22):** The owner's first look at
+the painted water, with two screenshots and one fault described in words: "the lake edge which looks
+weird", "water from the lake is flowing upstream" and a 90 degree bend that "looks bad". All three were
+reproduced in a new world of their seed (2637052590) and fixed the same day
+([doc 314](314_painted_water.md), "From the owner's first look"; rules in doc 33). Unplayed.
+- **The lake at the world's edge shows its depth.** It was a flat sheet over the ground's grey wall,
+  with a shore band and foam along the edge as if it were a beach. It is now cut there like a lake in
+  a glass: a wall from its surface to its floor, banded by depth, and no foam along the edge.
+- **The lake no longer climbs its river.** The river's lowland reach lies below the lake's surface but
+  started shallower, so the lake flooded it from the mouth upstream (still climbing four minutes
+  in) and the streaks ran the wrong way, meeting the river's own in a dead gap. Channels below the lake now start
+  at its level.
+- **Bends are clean.** The streaks' axis flipped pixel by pixel at a corner, leaving slivers and a
+  flicker. It is now read once for each 1/16 cell: a crisp diagonal seam where the runs turn.
+- **You will notice:** the lowland river near its lake is still water now, with twinkles and no
+  streaks. The solver does not carry a current along a long flat channel; before, it only looked alive
+  because the lake was climbing it. Waterfalls and steep reaches upstream run as before. To-do, "The
+  lowland river stands still".
+- **Start a new game.** The river's starting water changed (layout version 6): saves from before no
+  longer load.
+- `WaterEdgeCutTest` and `WaterRiverSeedTest` are new, and each fails without its fix. The water area
+  (18) and the gate (55) pass, and the lint.
+- **Pictures** of before and after: `tmp/water_flow_20261122/before_after.png`.
+- **Restart Play.** Nothing new to reload.
+
+**A balanced diet (2026-11-22):** What dwarves eat now matters. Each food is one of four
+kinds, and a dwarf remembers a kind for three days after eating it. It is step 3 of
+[doc 316](316_woodland_food.md), built on the owner's "proceed with the diet"; the rules are in
+doc 41, "A balanced diet". Unplayed.
+- **Kinds.** Fruit, vegetables (wild garlic among them), fish and mushrooms. Dried fish and
+  dried mushrooms are the kinds they were.
+- **What it does.** One kind alone for three days is "The same food every day": 5 happiness
+  less and work 5% slower. Three kinds are "Well fed": 5 more and 5% faster. Four are "A rich
+  table": 8 more and 5% faster. Two give and take nothing, and a new colony has its first
+  three days before one kind costs anything.
+- **Dwarves choose for it.** A hungry dwarf counts a food up to 16 blocks nearer the longer it
+  has gone without its kind, so it takes its kinds in turn. Stocking the kinds is enough.
+- **Grilling.** A fish to grill no longer comes first straight after a meal of fish, so a
+  colony with a campfire does not end up eating fish alone. With fish alone in the stores a
+  dwarf still grills at every meal.
+- **On the sheet.** Under Food: a tile for each kind, four new small pictures, lit once the
+  kind is eaten, and the diet's line. The thought is on the Mood tab, the journal has its
+  lines, and an unhappy dwarf grumbles about the same food in a chat.
+- **Saves from before no longer load. Start a new game,** again if you started one after the
+  cliff passes: a dwarf's save now holds its diet.
+- **Not run in a colony.** Your saves ended today, so dwarves ate through it only in the
+  tests' small world; a few days of real meals belong in the next colony check.
+- Twelve decisions of mine are in the doc. `DwarfDietTest` is new; the whole suite was run.
+- **Restart Play.** Nothing new to reload.
+
+**Cliff passes (2026-11-22):** The world now cuts clefts through its cliffs, so the shelves
+can be walked between without a ladder ([doc 317](317_cliff_passes.md)). From the owner,
+pointing at the rock sheet: "I do not see that we implemented this option 2 - Cleft with a fresh
+game". It had not been built: the plan of 2026-11-21 was waiting for a go-ahead. Built the same
+day. Unplayed.
+- **Saves from before no longer load. Start a new game.** A cleft can cut through what a
+  colony built and the caves of a seed moved, so the save version went from 2 to 3.
+- **A cleft.** Three blocks wide, its floor one block up a column from the lower shelf to the
+  upper, its walls leaning back a step at the mouth: seven columns long in an earth cliff,
+  eleven in a rock one. Earth clefts have grass treads. A 3-wide door stands in one.
+- **How many.** One in twelve of the places a cleft fits along each cliff, evenly spread, and
+  never fewer than one a cliff: 30 to 62 a world, and 51 in a world of Torvik's seed.
+- **What it changes.** In that world a dwarf at Torvik's old site walks to 97.5% of the dry
+  land, where it was 8.3%, and the map's edge is 418 blocks away on foot, about two minutes.
+  Every shelf but the summit is joined. In 4 seeds of 160, one small pocket of lowland behind
+  water is not.
+- **Nothing grows in a cleft,** in its mouth or on the landing at its top. Trees still grow
+  beside one, and their crowns can hide it from a low camera.
+- **Finding one.** Development → Locate pass takes the camera to the nearest pass and faces
+  its mouth, with the slice off; press again for the next. The World build window counts them.
+- **Not built:** visitors that walk in, the trade road, wider treads for deer, wolves or
+  carts, and a pass onto the summit (to-do, "Cliff passes left for later").
+- **A sheet** of the built clefts, the Locate pass screen and a map of all 51 is at
+  `tmp/proposals_20261111/passes_built/cliff_passes_built.png`.
+- Nineteen decisions of mine are in the doc. `PassLayoutTest` is new; the whole suite was run.
+- **Restart Play.** Reload the project only if you have not since item quality's step 2.
+
+**Item quality on furniture (2026-11-22):** Nine pieces of furniture now come in the five
+tiers, Poor to Legendary. It is step 4, the last, of [doc 318](318_item_quality.md), built on
+the owner's "proceed with step 4". Unplayed.
+- **Which pieces.** The Carpenter's plank dining table, plank bench, board-game table, tool
+  rack, raw materials crate, finished goods pallet and food shelf, and the Stonemason's stone
+  stool and hearth. A Worker's camp goods, the work benches, the fence and the gate carry none.
+  Furniture already built or packed is Standard.
+- **What a tier does.** It is the third part of a piece's appeal, beside its design and its
+  wood: a Poor piece gives a point less, a Fine one a point more, Masterwork 2 and Legendary 4.
+  A Fine oak plank dining table is 2 + 1 + 1 = 4. The appeal badge names the part.
+- **Who makes one.** The best Carpenter or Stonemason, as the best Blacksmith makes the tools.
+  A new one of Average fit makes Poor pieces until level 2, ten batches in. Events tells when
+  their work gets better, and the recipe's appeal figure is for the piece they would make.
+- **Placing.** Place asks for a wood, as before, and takes the best-made piece of it first,
+  not the nearest; any wood takes the best piece of all. Its card counts the tiers in stock.
+  A piece keeps its tier installed, moved, packed again and saved.
+- **How it shows.** As on tools: the tier's word leads the name ("Fine oak plank dining
+  table"), the tile takes the tier's colour, and the piece's panel has a Quality row.
+- **A fix found on the way.** A Keep order for a copper tool never reached its target, so it
+  would have gone on making tools while bars lasted. It now counts every tool in stock.
+- Seven decisions of mine from this step are in the doc, numbered 30 to 36. `FurnitureQualityTest`
+  is new; six older tests now give their crafter a Good fit, so it makes Standard pieces. The
+  whole suite was run.
+- Nothing new to reload beyond step 2's: **reload the project** if you have not since then.
+
+**Tools find better hands (2026-11-22):** Better tools now reach the dwarves by themselves. It
+is step 3 of [doc 318](318_item_quality.md), built on the owner's "proceed with step 3".
+Unplayed.
+- **A promotion takes the best tool.** A new Miner collects the best free pick in the colony,
+  and the nearest of that tier, where it took the nearest of any before.
+- **A dwarf swaps up.** A dwarf holding a pick, saw, chisel or hoe fetches a better-made one
+  when one lies free, and sets the old one down as a spare. It goes between jobs, never from
+  the middle of one. The spare goes to the next dwarf of the trade with a worse tool.
+- **Forbid a tool to keep it.** A forbidden tool is never fetched.
+- **What the sheet says.** The Equipment tab says when a better tool is free and names it, and
+  the dwarf reads "Fetching a better tool" while it walks. A swap is silent: no chime and no
+  line in Events.
+- **The career map** says how well a dwarf makes a trade's goods, or would: "Would make Poor
+  tools · Standard at level 2", under its fit.
+- **Not built in this step:** furniture had no quality yet (step 4, built later the same day:
+  the entry above).
+- Seven decisions of mine from this step are in the doc, numbered 23 to 29, and decision 11
+  changed: the first dwarf to come between jobs takes a better tool, not the nearest one.
+  `ItemQualityTest` covers the step; the whole suite was run.
+- Nothing new to reload beyond step 2's: **reload the project** if you have not since then.
+
+**Item quality on the copper tools (2026-11-22):** The Blacksmith's pick, saw, chisel and hoe
+now come in five tiers: Poor, Standard, Fine, Masterwork and Legendary. It is step 2 of
+[doc 318](318_item_quality.md), built on the owner's picks ("1 A / 2 A / 3 agree", then "I like
+D" for how a tier is shown). Unplayed.
+- **What decides a tier.** The Blacksmith's level added to its fit for the trade, with no dice.
+  A new Blacksmith of Average fit makes Poor tools; one chosen for a Good fit makes Standard
+  ones from the first day; Legendary takes level 5 and an Excellent fit. The Profession tab
+  says what a crafter makes and when that changes ("Makes Poor tools · Standard at level 2").
+- **What a tier does.** 5% of the time of the work the tool is for. A copper pick takes 15, 20,
+  25, 30 or 35% off the digging time. A saw, a chisel or a hoe adds 5% to its holder's work
+  time when Poor, changes nothing when Standard, and takes off 5, 10 or 15% above that. The
+  Equipment tab works the number out for the tool in hand.
+- **Who makes one.** The best Blacksmith in the colony makes the tools, and an order says who
+  it waits for ("Waiting for Durin") while a lesser one stands by. The lesser one still melts
+  bars and draws nails. The recipe's board names the maker and how well ("✓ Durin · Fine").
+- **How it shows.** The tier's word leads the name ("Fine pine copper pick"), and the good's
+  tile takes the tier's colour, the owner's pick: worn grey, the window's own, green, violet,
+  gold. In the storage window, on the good's board in Inventory, in the selected good's panel
+  and on the Equipment tab.
+- **What is told.** Events, when a level makes a crafter's work better: "Durin's work is now
+  Fine." It is the cue to forge again.
+- **Tools already made** are Standard, as are tools from the DEV stamper unless a tier is
+  chosen there. Saves from before keep loading.
+- **Not built in this step:** a dwarf did not yet swap up to a better tool, and a promotion
+  still took the nearest one (step 3, built later the same day: the entry above); furniture
+  has no quality (step 4).
+- **Changed wording:** the four tools' cards no longer state a fixed number, and a Worker's
+  plain tools read "Basic" where they read "Standard".
+- Nine decisions of mine from the build are in the doc, numbered 14 to 22, beside the earlier
+  thirteen. `ItemQualityTest` is new; the gate and the whole suite were run.
+- **Reload the project** (Project → Reload Current Project) before playing: the build adds the
+  `ItemQuality` autoload.
+
+**Item quality, planned (2026-11-22):** No change in play, and nothing is built. From the
+owner: "I wanted to introduce an item quality system but I am not sure if it should apply to
+all items … I don't want to make it too complicated but perhaps the Copper Mining Pick an
+inexpirienced blacksmith makes is of poor quality at first, then if a more experienced
+Blacksmith makes it and that Dwarf is an excellent fit for a Blacksmith, the quality could be
+several tiers higher such as legendary" ([doc 318](318_item_quality.md)).
+- **What other games do.** About thirty colony, farming and life sims were read. The colony
+  sims put quality on finished goods held one at a time (tools, weapons, armour, furniture) and
+  keep it off what is heaped and used up. The farming sims put it on crops, and a stack for
+  every tier is their best-known complaint. Most roll dice, and their players make things
+  again and again for a better roll.
+- **What is proposed.** Five tiers, Poor to Legendary, on the Blacksmith's tools and the
+  trades' furniture, and on nothing else. A crafter's level and fit add up to the tier, with no
+  dice. A tier is 5% of a tool's work and −1 to +4 of a piece's appeal.
+- **The owner's picks,** the same day: "1 A / 2 A / 3 agree". Tools and the trades' furniture
+  carry quality; level and fit decide it, with no dice; the tiers are Poor, Standard, Fine,
+  Masterwork and Legendary.
+- **What waits.** The owner's pick of how a tier is shown. Two sheets in
+  `tmp/item_quality_20261122/` draw four ways in the game's own windows: the word alone, pips,
+  a struck mark on the tile's corner, and the tile's colour. Then three sessions: tools, tools
+  changing hands, furniture. Thirteen decisions of mine are in the doc.
+- Nothing to restart.
+
+**Cliff passes, planned (2026-11-21):** No change in play, and nothing is built. From the
+owner: "I was wondering if I should consider a more natural approach. With the current approach
+I think visitors and even invaders can't actually come to the dwarves without complicated
+ladders", then "A" and "Cleft and Sparse make sense" ([doc 317](317_cliff_passes.md)).
+- **What the review found.** Nothing walks between shelves: every cliff is 8 or 12 blocks and
+  its ledges step in 2s and 3s. In Torvik's world a dwarf can walk to 8.3% of the dry land.
+  Stonehearth has the same cliffs and places its visitors beside the town.
+- **What was picked.** The shelves stay. The world cuts clefts through its cliffs: three
+  blocks wide, one block up a column, a door's width between two walls. About one in twelve of
+  the places one fits, evenly spread, so every shelf but the summit can be walked to from the
+  map's edge. Torvik's world would have about 50.
+- **What waits.** The go-ahead to build, in one session. Saves from before will no longer
+  load, and ten decisions of mine are in the doc.
+- **The sheets** the picks were made from are in `tmp/proposals_20261111/passes/`.
+- Nothing to restart.
+
+**The mushroom rack and dried mushrooms (2026-11-21):** From the owner: "I think the Ranger
+should have a different drying rack for mushroom drying", then, on two sheets of looks, "Let's
+present a new sheet with the Ranger making it." and "1, C / Batch size 4 / Name Mushroom rack /
+two matching logs is good". Step 2 of [doc 316](316_woodland_food.md) is built; the rules are
+in doc 44, "Mushroom rack".
+- **A rack of its own.** The Ranger's second workbench is one thick forked trunk with four
+  pointed stubs, on one tile: Crafters → Ranger → Workshops, two matching logs at the crude
+  workbench, then Place → Food.
+- **Dried mushrooms.** Crafters → Ranger → Food: a Ranger sets four morels or four penny buns
+  on the rack, one kind a batch. They dry there for a day, on show, and come down as four
+  dried mushrooms that keep 30 days, where fresh ones keep three.
+- **The fish rack is unchanged,** and takes no mushrooms.
+- **For the owner's look:** the rack empty and drying, its menu picture and the dried
+  mushrooms' crates (`tmp/wild_food_20261121/art/mushroom_rack_installed.png`), and a real
+  order by the colony's own Ranger in a copy of Torvik
+  (`tmp/wild_food_20261121/check/rack_contact.png`). Eight decisions of mine are in the doc.
+  Not built yet: the balanced diet (step 3).
+- Saves keep loading. Restart Play; no reload of the project is needed.
+
+**Woodland food: morels, penny buns and wild garlic (2026-11-21):** From the owner: "Mushroom
+look A / Garlic look A / hmm no moss all year, mushrooms should spawn elsewhere near trees that
+season, players can plant trees that might host mushrooms the following year / Diet A, but plan
+on more cooked food later such as bread / 5 agree". Step 1 of [doc 316](316_woodland_food.md)
+is built; the rules are in doc 42, "Woodland food".
+- **Three wild foods near old trees.** Morels in spring and penny buns in autumn come up near
+  old oaks and pines on the season's first day and on the day after any day of rain or storm.
+  They stand three days and give 4 a picking. Wild garlic comes up near old oaks on spring's
+  first day, stands all spring and gives 8.
+- **Elsewhere each time.** About one old tree in three carries a plant, chosen afresh at every
+  coming-up, on a tile within five of its trunk. Nothing marks a tree between times.
+- **One picking, and it is gone.** Orders → Harvest plants or the plant's window; a famished
+  dwarf picks one for itself, and a Farmer picks those in a field. They can't be moved,
+  planted or cleared.
+- **Plant trees for more.** A tree the colony grows from seed counts from the year after it
+  was sown.
+- **Events says when they are up,** and Locate goes to the plant nearest the dwarves.
+- **Under pines too,** so high ground, where no bush grows, has a wild food of its own.
+- **To see it without waiting:** the Clock window's "+1 Season" brings a season's first day.
+- **For the owner's look:** the plants in a copy of Torvik (`tmp/wild_food_20261121/check/`),
+  and the crates, the mushroom serving and the inventory pictures, which are new designs
+  (`tmp/wild_food_20261121/art/woodland_art_installed.png`). Eleven decisions of mine are in
+  the doc. Not built yet: drying (step 2) and the balanced diet (step 3).
+- Saves keep loading. Restart Play; no reload of the project is needed.
+
+**Woodland food, planned (2026-11-21):** No change in play, and nothing is built. From the
+owner: "I want some more wild food variety the dwarves can use, I am thinking of mushrooms in
+the fall. Spring also has no wild foragables for Dwarves" ([doc 316](316_woodland_food.md)).
+- **What the count showed.** Spring has wild strawberries, but no food of its own; all five
+  wild foods are fruit; the forest feeds no one, and high ground has almost no wild food.
+- **The plan, on the owner's picks.** Old oaks and pines carry a mushroom patch at their foot:
+  morels after rain in spring and penny buns after rain in autumn, three days at a time. Old
+  oaks carry wild garlic, one generous picking each spring. Neither can be moved or planted,
+  and felling the tree ends them. The Ranger's rack dries mushrooms for winter.
+- **A balanced diet** is in the doc as three ways it could work, at the owner's wish to
+  consider "benefits for a balanced diet, or some type of buffs and debuffs if they only eat
+  one thing ever".
+- **Waiting on the owner:** the looks (the sheet is `tmp/wild_food_20261121/woodland_looks.png`),
+  whether the moss shows all year, the diet, and the go-ahead.
+
+**Dwarves keep company (2026-11-21):** From the owner: "I want to implement Dwarves socializing
+with each other", and on the plan and its five questions, "Proceed with all steps and your
+recommended values". All four steps of [doc 315](315_dwarves_socializing.md) are built; the
+rules are in doc 41, "Company".
+- **A hello.** Two dwarves who come within three blocks, in sight of each other, glance over.
+  One with free hands waves and one with busy hands nods, and nobody stops. It leaves "A
+  friendly hello", +1 for 4 game hours.
+- **A chat.** An idle dwarf with another idle dwarf near walks over, and they talk for 9 to
+  15 seconds in turns, three blocks apart. It leaves both "Had a chat with Birna", +3 for 8
+  game hours. Only the stronger of the hello and the chat counts.
+- **Table talk.** Two dwarves sitting near each other, at a table or round a fire, talk from
+  their seats. After a meal this is how the meal ends.
+- **Work first.** A job, hunger or sleep ends a chat at once, and the other dwarf idles on.
+  A talk of six seconds still counts.
+- **What they say shows.** A picture in a bubble over the speaker (the good it made, ore it
+  struck, a fish, its bed, the weather), a mime of the hands, and the dwarf's panel: "Telling
+  Birna about the copper pick they made." An Unhappy dwarf grumbles first, so two dwarves
+  under a thermometer point at a cold bedroom.
+- **A voice.** A recorded "blah" in runs while a dwarf has the turn, and a "hey" or "hello"
+  in passing, each dwarf at its own pitch. Nobody has listened to it. The listening page is
+  `tmp/dwarf_voices_20261121/review.html`, with three other recorded voices and a made one
+  beside the installed voice.
+- **Charisma, Social and Loner do something now.** A chat with a charming dwarf gives the
+  other up to +5, and with a dull one +1. A Social dwarf looks for a chat twice as often; a
+  Loner never starts one.
+- **Six weather pictures** for the bubbles, and the layer over the dwarves' heads is now
+  `DwarfIndicators`, since it draws the bubbles as well as the need badges.
+- **DEV:** Development → Dwarf tools → DEV: start a chat.
+- Eleven decisions of mine wait in doc 315, and what is left is in `00_todo.md`, "Company
+  left for later".
+- Checked in `DwarfSocialTest`, `DwarfSpeechBubbleTest` and `DwarfVoiceAudioTest`, and by one
+  real chat in a copy of the owner's colony. All 249 tests and the lint pass. Not seen in
+  play and not listened to: pictures are in `tmp/social_20261121/`. Saves keep loading. Reload
+  the project once (Project → Reload Current Project), since a script and a scene node were
+  renamed, then Play.
+
+**Dwarves socializing, planned (2026-11-21):** No change in play, and nothing is built. From the
+owner: "I want to implement Dwarves socializing with each other", with a hello in passing, idle
+dwarves who talk about what they did, table talk, "some cartoony bla bla noise" and gestures
+([doc 315](315_dwarves_socializing.md)).
+- **The plan.** Dwarves meet in three ways: a hello when two pass within three blocks, a chat
+  when an idle dwarf walks over to another, and table talk between dwarves sitting at one table
+  or round one fire. Each leaves a small good thought: +1 for a hello, +3 for a chat.
+- **What they say is shown:** a picture in a bubble over the speaker (the pick they made, a
+  tree, the rain, their bed), a mime with the hands and a mumbling voice.
+- **Four steps:** they meet; what they talk about; the voice; and, if wanted, Charisma and the
+  Social and Loner traits.
+- **Waiting on the owner:** five questions in the doc (the points, whether work ends a chat,
+  the voice, the topics, and character).
+
+**Painted water (2026-11-20):** The owner asked for a review of the water ("show flow of the
+river, waterfalls and the lakes better. Should we consider making it transparent") and, shown
+three looks in a copy of their colony beside today's water, picked "B then C": painted water
+first, see-through water after. Step one is built ([doc 314](314_painted_water.md)); the rules
+are in doc 33, "Voxel presentation".
+- **Water shows its depth.** Four tones, one lighter along every bank and a second shore band
+  on deep water, so a lake has a shore. A film of water over a bank shows the ground through it.
+- **A river shows its current.** Foam along its banks, and thin runs and flecks that ride the
+  current, faster and denser where the water is faster. Still water has a slow breeze and a
+  few twinkles instead. A river also slopes from column to column now, where it stepped.
+- **Falls are white water.** A paler sheet with white running down it, a white lip, churn at
+  the foot, rings that walk out over the pool, and small cubes of mist.
+- **A fall whose top the cut hides is drawn from the cut down,** with its foot and its sound.
+  Under a cut at the grass, the twelve-block fall beside the owner's colony showed only its
+  pool before.
+- **The colours are the ones the file names.** They were never converted the way terrain
+  colours are, so the old water drew near white in sun. X-ray's still water is corrected too.
+  The seven colours and four numbers of the look are in `water.json` (`rendering`).
+- **Water moves every frame.** It stepped ten times a second, with the solver's clock.
+- **The drawn current is a steady one.** Found while building: the solver moves a river in
+  bursts, about three seconds in every eleven in the owner's colony, and nothing between.
+  What is drawn is now that measure averaged over 24 seconds. The river's sound still
+  follows the bursts, as before.
+- Main-thread cost in a copy of the owner's colony is level with the old water: 0.34 ms a
+  frame against 0.32 with the cut on, 0.46 against 0.38 with it off. The water's meshes are
+  less than half the size, because nothing is drawn against solid ground.
+- Twelve decisions of mine wait in doc 314, and see-through water is not built.
+- Checked in `WaterSurfaceMeshTest`, `WaterSurfaceMotionTest`, `WaterTickSpreadTest` and the
+  new `WaterLookTest`. All 246 tests and the lint pass. Not seen in play: pictures of the built
+  water beside the picked look are in `tmp/water_painted_20261120/compare/`. Saves keep loading. Restart Play;
+  no project reload is needed.
+
+**A recipe's one good has one name on its board (2026-11-16):** The last of the four decisions
+of doc 313 the owner looked at again. Shown what rough stone was called before and after
+copper nails, and that two boards still said "3 stone" over an order that said "3 rough
+stones", the owner kept "rough stones" with the boards made to match
+([doc 313](313_copper_nails.md), "One name for rough stones").
+- **The anvil stone's and the stone stool's boards say rough stones:** "INGREDIENTS · 3 rough
+  stones" and "INGREDIENTS · 1 rough stone", where they read "3 stone" and "1 stone". The line
+  under it reads "3 rough stones · 5 available".
+- **The copper boards follow the same rule,** because it holds for every recipe that can take
+  one good alone: the four copper tools and the nails head "1 copper bar" (they read "1 copper
+  bars") and the copper bar heads "2 copper ore" (it read "2 ore").
+- Recipes that take one of several goods are unchanged ("4 planks", "2 fish", "2 timber"), and
+  so are the short words in hints and status lines ("Click a stone to allow it.").
+- The owner also agreed that the plank pieces are what takes nails. All four decisions looked
+  at again are settled.
+- Checked in `CopperNailTest`, which reads the words for eight recipes and the anvil stone's
+  real board. All 245 tests and the lint pass. Not seen in play. Saves from before keep loading. Restart Play; no
+  project reload is needed.
+
+**Plank furniture shows copper nail heads (2026-11-16):** The owner, shown the seven plank
+pieces with a copper nail head in place of each wooden peg and eight ways of drawing the head:
+"I would go with "One cell" for copper heads" ([doc 313](313_copper_nails.md), "Copper nail
+heads").
+- **A copper nail head stands wherever a board is fixed** on the Carpenter's seven plank
+  pieces: the two tables, the bench, the pallet, the crate, the food shelf and the tool rack.
+  It is one cell, flush, in the copper bar's own colour, on the middle of its board, where a
+  dark wooden peg two cells square stood. Pieces already standing in a colony change with the
+  rest, and so do the seven menu pictures.
+- **Three marks stay wood,** because they are not nails: the tool rack's three hooks, the two
+  pegs that hold the bench's stretcher and the board-game table's lines.
+- **The heads are small on purpose:** copper dots at midday, fainter by torch, and out of sight
+  on the food shelf's ends from a steep camera. Without the dark pegs the pieces are plainer.
+- A piece shows more heads than its recipe takes nails, as it showed more pegs: a dining table
+  takes four and shows twelve. Not changed.
+- Checked: the installed models photographed in the game's world beside the earlier pictures
+  (`tmp/proposals_20261111/heads_built/nail_heads_built.png`) and the art pipeline's 76 tests.
+  All 245 tests and the lint pass. Not seen in play. Saves from before keep loading. Restart
+  Play; no project reload is needed.
+
+**A piece's nails are one crate (2026-11-16):** The owner looked again at four of doc 313's
+decisions. Shown a real dining table order, where the Carpenter carried four small crates for
+four nails and set them down pushed into each other: "I think we said 24 nails can fit in a
+crate" ([doc 313](313_copper_nails.md), "One crate for a piece's nails").
+- **A plank piece's nails travel and wait as one crate.** They are still lifted one at a time,
+  from a crate on the ground or out of storage, but each after the first joins the small crate
+  already in the Carpenter's arms, one hand gathering while the other holds it. One crate
+  holding two or four is carried to the bench and waits beside it. The order takes as long as
+  it did.
+- **Interrupted work keeps it.** A Carpenter who stops with that crate at the bench leaves it
+  to the order whole, and a save and a load keep it.
+- Nothing else about nails changed, and fish for the drying rack still travel as two small
+  crates (the recipe's own ingredient is not joined: its last unit is worked in hand).
+- Checked in a real order photographed before and after
+  (`tmp/copper_nails_20261116/staging_sheet.png`) and in `CopperNailTest`, with nails from a
+  loose crate and from the pallet; a storage zone hands a nail out the same way and was not run
+  on its own. Not seen in play. The
+  other three decisions (the pegs in the drawings, what takes nails, "rough stones") wait for
+  the owner's picks. Saves from before keep loading. Restart Play; no project reload is needed.
+
 **Fishing and fields take damp ground (2026-11-16):** From the owner's play: "I can't place a
 fishing zone", which looked like the zone tools' merge (doc 312). It was not: the last commit's
 rule gives the same answer on every cell beside the colony's river (192 cells, none differ).

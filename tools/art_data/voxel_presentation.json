@@ -1,6 +1,6 @@
 {
-  "description": "Small non-casting 1:16 actor overlays and cached food servings, authored in integer cells. Neutral (pure white) cells receive the food's serving tint; the other colours stay as drawn. A serving's origin is where DwarfFoodBehavior holds a meal, 2.24 cells over the palm and 1.28 forward: the mitten and its cuff hide what lies under y 2.76 and behind z 1.72, so the vegetables' servings (doc 309) carry their food above the cuff. No quantities or nutrition are owned here.",
-  "palette": {"neutral":"FFFFFF","crease":"A0A0A0","wood":"63502B","leaf":"70854A","stalk":"6B6A3A"},
+  "description": "Small non-casting 1:16 actor overlays and cached food servings, authored in integer cells. Neutral (pure white) cells receive the food's serving tint; the other colours stay as drawn. A serving's origin is where DwarfFoodBehavior holds a meal, 2.24 cells over the palm and 1.28 forward: the mitten and its cuff hide what lies under y 2.76 and behind z 1.72, so the vegetables' servings (doc 309) carry their food above the cuff, and so does the mushroom (doc 316): a pale stem that keeps its colour under a cap in the food's tint. No quantities or nutrition are owned here.",
+  "palette": {"neutral":"FFFFFF","crease":"A0A0A0","wood":"63502B","leaf":"70854A","stalk":"6B6A3A","mushroom_stem":"EADDBF"},
   "parts": {
     "eyelids": [
       ["box",[-9,-6,38,41,10,11],"neutral"],
@@ -50,6 +50,11 @@
       ["box",[2,3,4,5,1,2],"neutral"],
       ["box",[-1,0,4,5,-2,-1],"neutral"],
       ["box",[1,2,3,4,-2,-1],"neutral"]
+    ],
+    "serving_mushroom": [
+      ["box",[-1,1,2,5,-1,1],"mushroom_stem"],
+      ["cutbox",[-2,2,5,7,-2,2,1],"neutral"],
+      ["box",[-1,1,7,8,-1,1],"neutral"]
     ]
   }
 }

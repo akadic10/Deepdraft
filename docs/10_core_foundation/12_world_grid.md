@@ -249,7 +249,7 @@ Entity meshes use world units, **1 unit = 1 block**, with root scale 1. A tree 4
 - **Damage**: `entity.take_damage(amount)` — reduces the entity's health value.
 - **Death**: When health reaches 0: (1) loot items spawn at the entity's grid position, (2) the node is freed, (3) PlacedEntityRegistry removes the entry. **Nothing in the terrain grid is modified.**
 
-### Save Format (schema version 2)
+### Save Format (schema version 3)
 
 `SaveManager` owns the manual JSON at `user://saves/quicksave.json`, the independent
 five-minute JSON at `user://saves/autosave.json`, and the player's named saves in
@@ -263,7 +263,7 @@ state. An abridged example: a real save carries every owner's section, and the v
 
 ```json
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "project": "Deepdraft",
   "saved_at_utc": "2026-07-18T12:00:00Z",
   "world_seed": 123456789,

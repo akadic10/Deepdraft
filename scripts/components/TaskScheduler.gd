@@ -1126,14 +1126,16 @@ func types_for(agent: DwarfAgent) -> Array[int]:
 
 
 ## A craft order goes to the career that makes its section (doc 292): Rudimentary orders to
-## Workers, the Ranger's to Rangers. A lease whose order is gone stays takeable, so the craft
-## matcher can cancel it.
+## Workers, the Ranger's to Rangers. An order for a good that carries quality goes only to the
+## best of that career (doc 318), which the order answers for itself. A lease whose order is
+## gone stays takeable, so the craft matcher can cancel it.
 func crafts(agent: DwarfAgent, task: Task) -> bool:
 	if not Task.Type.CRAFT in types_for(agent): return false
 	var source: Object = _work_sources.get(task.source_id)
 	if not is_instance_valid(source): return true
 	var recipe: Variant = source.get("recipe")
-	return DwarfAssets.craft_section(agent.profession) == (String(recipe.get("section", "rudimentary")) if recipe is Dictionary else "rudimentary")
+	if DwarfAssets.craft_section(agent.profession) != (String(recipe.get("section", "rudimentary")) if recipe is Dictionary else "rudimentary"): return false
+	return not source.has_method("takes_crafter") or bool(source.call("takes_crafter", agent))
 
 
 ## Whether a matcher may give this dwarf work of this type: types_for, and a career that names

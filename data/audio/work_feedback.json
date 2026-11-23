@@ -152,6 +152,20 @@
       "res://assets/audio/dwarves/snore_02.wav",
       "res://assets/audio/dwarves/snore_03.wav"
     ],
+    "__comment_voice": "A dwarf's voice (doc 41, Company), played by WorkFeedback.play_voice: chatter, one clip after another while a dwarf has the turn in a chat, and hello, as two dwarves pass. Recorded clips, built by tools/generate_voice_audio.py from tools/audio_sources/dwarf_voices/: a man saying 'blah' in runs of one to five, and a man saying 'hey', 'hello' and 'yo'. Each dwarf has its own pitch, from pitch_low to pitch_high in the kind's profile; the two kinds share the voice group, so two voices at most are heard at once.",
+    "chatter": [
+      "res://assets/audio/dwarves/voice/chatter_01.wav", "res://assets/audio/dwarves/voice/chatter_02.wav",
+      "res://assets/audio/dwarves/voice/chatter_03.wav", "res://assets/audio/dwarves/voice/chatter_04.wav",
+      "res://assets/audio/dwarves/voice/chatter_05.wav", "res://assets/audio/dwarves/voice/chatter_06.wav",
+      "res://assets/audio/dwarves/voice/chatter_07.wav", "res://assets/audio/dwarves/voice/chatter_08.wav",
+      "res://assets/audio/dwarves/voice/chatter_09.wav", "res://assets/audio/dwarves/voice/chatter_10.wav",
+      "res://assets/audio/dwarves/voice/chatter_11.wav", "res://assets/audio/dwarves/voice/chatter_12.wav"
+    ],
+    "hello": [
+      "res://assets/audio/dwarves/voice/hello_01.wav",
+      "res://assets/audio/dwarves/voice/hello_02.wav",
+      "res://assets/audio/dwarves/voice/hello_03.wav"
+    ],
     "footstep_stone": [
       "res://assets/audio/dwarves/footsteps/stone_01.wav", "res://assets/audio/dwarves/footsteps/stone_02.wav",
       "res://assets/audio/dwarves/footsteps/stone_03.wav", "res://assets/audio/dwarves/footsteps/stone_04.wav",
@@ -184,6 +198,20 @@
         "zoom_reference": 18.0, "zoom_exponent": 1.5, "max_zoom": 60.0,
         "level_db": -9.0, "cooldown_seconds": 1.0, "max_voices": 2,
         "pause_with_simulation": true, "requires_sleep_pose": true
+      },
+      "chatter": {
+        "near_radius": 3.0, "far_radius": 22.0,
+        "zoom_reference": 18.0, "zoom_exponent": 1.5, "max_zoom": 60.0,
+        "level_db": -15.0, "cooldown_seconds": 0.05, "voice_group": "voices", "max_voices": 2,
+        "pitch_low": 0.86, "pitch_high": 1.18,
+        "pause_with_simulation": true, "silence_during_loading": true
+      },
+      "hello": {
+        "near_radius": 3.0, "far_radius": 22.0,
+        "zoom_reference": 18.0, "zoom_exponent": 1.5, "max_zoom": 60.0,
+        "level_db": -13.0, "cooldown_seconds": 0.15, "voice_group": "voices", "max_voices": 2,
+        "pitch_low": 0.86, "pitch_high": 1.18,
+        "pause_with_simulation": true, "silence_during_loading": true
       },
       "fish_cast": {
         "near_radius": 3.0, "far_radius": 26.0, "zoom_reference": 18.0, "zoom_exponent": 1.6, "max_zoom": 64.0,

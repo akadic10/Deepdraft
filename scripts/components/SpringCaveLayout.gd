@@ -2,6 +2,16 @@ extends RefCounted
 
 const WorldSize = preload("res://scripts/systems/WorldSize.gd")
 
+## The ground a spring cave may take, known before it is built: from the lip in front of its mouth
+## to its deepest reach into the cliff, and its widest chamber to each side. Cliff passes keep
+## clear of it (doc 43).
+static func reach(river: Dictionary, profile: Dictionary) -> Rect2i:
+	var mouth: Vector3i = river.get("spring_mouth",river.spring)
+	var origin := Vector2i(mouth.x,mouth.z)
+	var deepest: Vector2i = origin+river.spring_back*int(profile.search_depth)
+	return Rect2i(origin,Vector2i.ONE).merge(Rect2i(deepest,Vector2i.ONE)).grow(4)
+
+
 ## A real, surface-connected cavity. The heightmap still describes the roof;
 ## column spans describe the stream bed and the raised, walkable ledges below it.
 static func build(seed_value: int, river: Dictionary, heights: PackedInt32Array, profile: Dictionary) -> Dictionary:

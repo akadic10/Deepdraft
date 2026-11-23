@@ -25,6 +25,9 @@
     "  work_speed_bonus_per_level: less work time for each level above 1, at the career's own work: the Miner's digging, the",
     "  Carpenter's and the Stonemason's crafting; its rewards read experience.speed_text (default: less digging time).",
     "  field_tool: the hand tool a career works a field with (doc 309: the Farmer's copper hoe, in its tilling swing).",
+    "  quality_goods: what the career's page makes that carries quality, as its Profession tab names it (doc 318: the",
+    "  Blacksmith's 'tools', the Carpenter's and the Stonemason's 'furniture'). A career with it has work of a tier: its",
+    "  level and its fit pick the tier of each such good.",
     "  hat: the model a dwarf of the career wears on its head (doc 304): costume, not a good; none for the Worker and for a",
     "  career still planned. hat_light: the hat's candle (the Miner's): color, energy, range and attenuation of its light and its",
     "  position before the brow (blocks, in the head's frame); glow_energy and glow_range of the flame's own small glow on the",
@@ -35,7 +38,7 @@
 
   "promotion_screen": [
     {"role": "worker", "position": [274, 12], "summary": "A versatile colony member. Mines, gathers, hauls, builds and crafts the first camp's goods.", "availability": "No requirements. Return to Worker at any time."},
-    {"role": "ranger", "position": [0, 116], "summary": "Fishes the colony's waters and dries the catch on the rack. Hunting comes later.", "starter_tool": "base:item:ranger_kit", "availability": "Requires one available Ranger's kit. Promotion completes after the dwarf collects it."},
+    {"role": "ranger", "position": [0, 116], "summary": "Fishes the colony's waters and dries the catch, and the woods' mushrooms, on its racks. Hunting comes later.", "starter_tool": "base:item:ranger_kit", "availability": "Requires one available Ranger's kit. Promotion completes after the dwarf collects it."},
     {"role": "blacksmith", "position": [108, 116], "summary": "Melts copper at the basic smelter and hammers it on the anvil stone into the tools that open the other trades. They make both first. Helps with general colony work when there is nothing to make.", "starter_tool": "base:item:stone_hammer", "availability": "Requires one available stone hammer. Promotion completes after the dwarf collects it."},
     {"role": "miner", "position": [224, 116], "summary": "Keeps the tunnels moving, a copper pick in hand. Prioritizes mining within work priorities, then helps with permitted general work.", "starter_tool": "base:item:copper_pick", "availability": "Requires one available copper pick. Promotion completes after the dwarf collects it."},
     {"role": "carpenter", "position": [332, 116], "summary": "Works timber at the carpenter's bench, which they make first: storage, tables, fences and games. Helps with general colony work when there is nothing to make.", "starter_tool": "base:item:copper_saw", "availability": "Requires one available copper saw. Promotion completes after the dwarf collects it."},
@@ -47,7 +50,7 @@
     {"id": "gather", "label": "Gather", "description": "Chop trees, gather stone, harvest wild plants and clear or uproot plants.", "tasks": ["FELL_TREE", "CLEAR_BOULDER", "GATHER_SCREE", "HARVEST_SHRUB", "CLEAR_SHRUB", "CLEAR_PLANT", "UPROOT_SHRUB", "HARVEST_TREE"]},
     {"id": "mine", "label": "Mine", "description": "Mine designated terrain. Miners gain experience for completed blocks.", "tasks": ["MINE"]},
     {"id": "build", "label": "Build", "description": "Place and remove furniture, ladders and plants, including carrying their supplies.", "tasks": ["FETCH_BUILD", "UNINSTALL"]},
-    {"id": "craft", "label": "Craft", "description": "Craft the career's own recipes: Workers at the workbench; Carpenters, Stonemasons and Blacksmiths their own, before other work; Rangers hang fish on the drying rack and take them down dried; Blacksmiths take cast copper off the smelter.", "tasks": ["CRAFT", "COLLECT"]},
+    {"id": "craft", "label": "Craft", "description": "Craft the career's own recipes: Workers at the workbench; Carpenters, Stonemasons and Blacksmiths their own, before other work; Rangers hang fish and mushrooms on their racks and take them down dried; Blacksmiths take cast copper off the smelter.", "tasks": ["CRAFT", "COLLECT"]},
     {"id": "fish", "label": "Fish", "description": "Fish from Fishing zones until the colony keeps enough fish. Rangers only.", "tasks": ["FISH"]},
     {"id": "farm", "label": "Farm", "description": "Hoe, sow and harvest the colony's fields. Farmers only.", "tasks": ["FARM"]}
   ],
@@ -66,7 +69,7 @@
       "promotion_enabled": true,
       "equipment_preview": {
         "default_name": "Basic work tools",
-        "default_description": "Standard tools for general colony work. No crafted upgrade equipped.",
+        "default_description": "Plain tools for general colony work. No crafted upgrade equipped.",
         "upgrade_name": "Profession tools",
         "upgrade_description": "Rangers and Blacksmiths collect a tool a Worker makes. Miners, Carpenters and Stonemasons collect one a Blacksmith hammers from copper.",
         "upgrade_method": "Make a Ranger's kit or a stone hammer under Rudimentary › Starter tools, or have a Blacksmith make a copper tool, then choose the career in Profession."
@@ -98,7 +101,7 @@
       "work_speed_bonus_per_level": 0.05,
       "stats": ["base:stat:strength", "base:stat:toughness"],
       "experience": {
-        "earned_by": "MINE", "noun": "blocks mined", "noun_one": "block mined", "per": "One experience per completed block. The copper pick takes a fifth off the digging time, and each level takes off more. Walking speed stays unchanged.", "master": "Master Miner", "to_go": "more blocks", "to_go_one": "more block", "disabled": "Mining disabled",
+        "earned_by": "MINE", "noun": "blocks mined", "noun_one": "block mined", "per": "One experience per completed block. A copper pick of Standard make takes a fifth off the digging time, and each level takes off more. Walking speed stays unchanged.", "master": "Master Miner", "to_go": "more blocks", "to_go_one": "more block", "disabled": "Mining disabled",
         "rewards": [{"level": 1, "text": "Mining focus"}]
       }
     },
@@ -149,6 +152,7 @@
       "stats": ["base:stat:strength", "base:stat:wits"],
       "work_first": ["CRAFT"],
       "craft_section": "stonemason",
+      "quality_goods": "furniture",
       "craft_tool": "res://assets/models/characters/dwarves/tools/stone_maul.glb",
       "craft_motion": "tap",
       "craft_work": "stonework",
@@ -214,6 +218,7 @@
       "stats": ["base:stat:wits", "base:stat:strength"],
       "work_first": ["CRAFT"],
       "craft_section": "carpenter",
+      "quality_goods": "furniture",
       "craft_tool": "res://assets/models/characters/dwarves/tools/stone_adze.glb",
       "craft_motion": "adze",
       "work_speed_bonus_per_level": 0.05,
@@ -243,6 +248,7 @@
       "stats": ["base:stat:strength", "base:stat:wits"],
       "work_first": ["COLLECT", "CRAFT"],
       "craft_section": "blacksmith",
+      "quality_goods": "tools",
       "craft_tool": "res://assets/models/characters/dwarves/tools/stone_maul.glb",
       "craft_motion": "blow",
       "craft_work": "stonework",

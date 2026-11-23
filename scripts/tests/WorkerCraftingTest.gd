@@ -61,8 +61,21 @@ func _mason_bench_at(cell: Vector3i, yaw := 0) -> void:
 
 func _career_bench_at(profession: String, key: String, cell: Vector3i, yaw: int) -> void:
 	worker.profession = profession
+	_standard_work(profession)
 	tasks.work_policy_changed()
 	furniture._install(key, furniture.get_defs()[key], cell, yaw, "base:material:pine")
+
+## Gives the fixture's crafter a Good fit for a trade, so the pieces it makes at level 1 are of
+## Standard make and keep their plain names and appeal (doc 318: a Poor piece is named Poor and
+## gives a point less; ItemQualityTest has the tiers' checks). The second stat is raised first:
+## the main one times the trade's own work, which then takes as long as before.
+func _standard_work(profession: String) -> void:
+	var assets := root.get_node("DwarfAssets")
+	var pair: Array = assets.profession_stats(profession)
+	if pair.size() < 2: return
+	for id: String in [String(pair[1]), String(pair[0])]:
+		while int(assets.profession_fit(profession, worker.stats)) < 4 and int(worker.stats.get(id, 3)) < int(assets.stat_steps()):
+			worker.stats[id] = int(worker.stats.get(id, 3)) + 1
 
 func _run() -> void:
 	create_timer(100).timeout.connect(func(): push_error("Worker crafting timed out"); quit(1))

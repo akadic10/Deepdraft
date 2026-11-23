@@ -6,6 +6,7 @@ const DATA_PATH := "res://data/terrain/surface_details.json"
 ## The flora folder: "*_bush.json" wild shrubs load here, "*_tree.json"
 ## species load in ContentRegistry through flora_files().
 const FLORA_DIR := "res://data/flora/"
+const WOODLAND_PATH := "res://data/flora/woodland_plants.json"
 const JsonData = preload("res://scripts/registries/JsonData.gd")
 var definitions: Dictionary = {}
 
@@ -22,6 +23,29 @@ func _init() -> void:
 		definitions[key] = definition
 	for path: String in flora_files("_bush.json"):
 		_load_shrub(path.get_file().trim_suffix("_bush.json"))
+	_load_woodland()
+
+
+## Woodland food (doc 42): wild crops that come up near old trees and go again. Each is one
+## tile with one model and one picking; the manager's stone and plant code reads the same
+## fields from it as from the others (`harvest`, `clearing`).
+func _load_woodland() -> void:
+	var parsed := JsonData.read_dict(WOODLAND_PATH)
+	for key: String in parsed:
+		if key.begins_with("__"): continue
+		var definition: Dictionary = (parsed[key] as Dictionary).duplicate(true)
+		if String(definition.get("model", "")).is_empty() or String(definition.get("item", "")).is_empty():
+			push_error("SurfaceDetailRegistry: invalid woodland plant " + key)
+			continue
+		definition["kind"] = "woodland"
+		definition["category"] = key.get_slice(":", key.get_slice_count(":") - 1)
+		definition["blocking"] = false
+		definition["footprint"] = 1
+		definition["models"] = [definition.model]
+		definition["harvest"] = {"item": definition.item, "count": int(definition.count), "work_seconds": float(definition.work_seconds)}
+		definition["clearing"] = {"method": "gather", "work_seconds": float(definition.work_seconds), "item": "", "count": 0,
+			"feedback_block": "base:terrain:surface:dirt"}
+		definitions[key] = definition
 
 
 func _load_shrub(species: String) -> void:

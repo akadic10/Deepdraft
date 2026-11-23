@@ -210,7 +210,7 @@
 
     "base:trait:loner": {
       "display_name": "Loner",
-      "description": "Prefers their own company. Thrives on solo mining assignments; struggles in a busy common room.",
+      "description": "Prefers their own company. Never starts a chat, shrugs off a hello and takes little from talk.",
       "polarity": "negative",
       "rarity_weight": 60,
       "exclusion_group": "social_preference"
@@ -241,7 +241,7 @@
 
     "base:trait:social": {
       "display_name": "Social",
-      "description": "Mood lifts noticeably when working alongside others. Suffers quietly in solo assignments.",
+      "description": "Seeks out a chat twice as often as most, and comes away from each a little happier.",
       "polarity": "positive",
       "rarity_weight": 55,
       "exclusion_group": "social_preference"

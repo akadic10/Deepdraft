@@ -25,17 +25,32 @@ should follow the crate approach just like most food.").
   the crate stays where it is with the rest. A piece's nails are one load, so they come in a
   trip of their own, before the planks ("Trips", below, which also has the fix that lets a
   later trip find a fuller crate).
+- **A piece's nails are one crate.** The first nail lifted is a small crate in the Worker's
+  arms and each further one joins it, so a table's four nails travel and wait beside the bench
+  as one crate holding four (owner, 2026-11-16, of four small crates for four nails: "I think
+  we said 24 nails can fit in a crate"). "Trips", below, has the rule; it holds for any fixed
+  good kept several to a crate.
 - **Words.** A fixed ingredient a recipe takes several of is counted in the item's own words
   (`CraftingManager.goods_words`, from the item's `plural_name`): the board heads
   "INGREDIENTS · 4 planks · 4 copper nails" and lists "4 copper nails · 12 available", and an
   order reads "Waiting for 4 copper nails". One of a good keeps its name alone ("Waiting for
   Rough stone"). A recipe's own good is worded the same way where the item names its plural:
   "Waiting for 1 copper bar", "Waiting for 3 rough stones".
+- **One good, one name on its board** (the owner, 2026-11-16, keeping "rough stones"). A recipe
+  whose own ingredient can be one good alone counts it in that good's words on its board too,
+  and lists it as a fixed good is listed: the anvil stone's board heads "INGREDIENTS · 3 rough
+  stones" and reads "3 rough stones · 5 available", a copper tool's "1 copper bar", the copper
+  bar's "2 copper ore" (`CraftingManager.own_goods_words`, `own_goods_line`). A recipe that
+  takes one of several goods keeps their kind's word and counts what the player has allowed:
+  "INGREDIENTS · 4 planks", "4 planks · 12 allowed planks available"; so do "2 fish" and
+  "2 timber". The short words in a hint or a status stay ("Click a stone to allow it.",
+  "Carrying a bar to the anvil stone").
 - **The board at 1080p.** The nails' line made the pallet's and the food shelf's boards a line
   too tall, so their `purpose` is two lines now. `CraftingBrowserTest` says how many lines a
   board's words and ingredients take when one does not fit.
-- **The models are unchanged.** The plank pieces' descriptions say nailed; their knot-dark pegs
-  stand where the nails are (doc 64).
+- **The models show them.** The plank pieces' descriptions say nailed, and a nail's head, one
+  copper cell, stands wherever a board is fixed (the owner's pick, 2026-11-16; doc 64, "A
+  nail's head is one copper cell").
 
 **The anvil stone (2026-11-14, doc 310):** the Blacksmith's second station, where a bar is
 hammered into a tool (owner: "I think the smelter should not be that workstation, does the
@@ -124,6 +139,22 @@ fish dried instantly, I don't think we want it to work that way"):
   window lists each batch under the queue (DRYING).
 - **Saves** keep each batch: its rack, fish and the hour it was hung. A rack removed or marked
   for uninstall before its batch comes down drops the fish beside it, dried if they were.
+
+**Mushroom rack (2026-11-21, doc 316):** the Ranger's second workbench, from the owner: "I think
+the Ranger should have a different drying rack for mushroom drying". Crafters → Ranger →
+Workshops offers it for two matching logs and 12 seconds at a crude workbench; Rangers make it,
+and it is installed through Place → Food on one tile. It is rough camp work like the fish rack
+(the owner's pick, C, from a sheet of rough options: one thick forked trunk with four pointed
+stubs). Crafters → Ranger → Food → Dried mushrooms takes four morels or four penny buns, one
+kind a batch, to an installed rack. Setting them on its points takes 12 seconds, and everything
+else is the drying rack's rule with other goods: a day on the rack on show (`batch_hours`, the
+piece's own `batch_model`), one batch a rack, a COLLECT lease when dry, four dried mushrooms
+beside the rack, a Drying row in its window ("4 penny buns · about 14 hours left"), mushrooms
+on a rack that don't spoil, and saves that keep each batch. Its orders wait "for 4 matching
+mushrooms" and, with every rack busy, "for a free mushroom rack". Dried mushrooms are one good
+for both kinds, keep 30 days and are never an ingredient again. The Ranger's catch log counts
+fish only. The fish rack takes no mushrooms and the mushroom rack no fish: each is the bench of
+its one recipe.
 
 Dried fish keep 30 days at 20°C (doc 42, "Spoilage") and are never an ingredient again. Only Rangers dry fish: a recipe's `section` names the page
 it sits on, and the career whose `craft_section` it is makes its orders (doc 41). With no
@@ -257,7 +288,8 @@ unconsumed timber (doc 120).
 selected timber. Wood follows packed goods, storage, carried/equipped items,
 installation and saves. Maintain counts only outputs made from allowed wood;
 Place selects a wood within its existing design card. Appeal is design plus a
-scaled material bonus, with future copper/gold tuning separate from recipes (doc 118).
+scaled material bonus, with future copper/gold tuning separate from recipes (doc 118),
+and since 2026-11-22 the piece's workmanship ("Quality" below).
 - A recipe opts in with `material_group`. The batch's first log fixes its wood, and the
   material of the last log is read just before that log is consumed, so interrupted
   work keeps the original goods. Names read "Oak log stool"
@@ -267,6 +299,64 @@ scaled material bonus, with future copper/gold tuning separate from recipes (doc
   share a stack or a storage slot. A ladder keeps one material per built section and gives
   them back in order. Packed crates keep their neutral art; a crate of log torches shows
   its wood (doc 62).
+
+**Quality (2026-11-22, doc 318):** thirteen goods carry quality, in five tiers: Poor,
+Standard, Fine, Masterwork and Legendary.
+- The Blacksmith's four copper tools: the pick, the saw, the chisel and the hoe.
+- Nine pieces of furniture: the Carpenter's plank dining table, plank bench, board-game table,
+  tool rack, raw materials crate, finished goods pallet and food shelf, and the Stonemason's
+  stone stool and hearth.
+
+Weapons and armour come with the Forge. A material, a food, a Worker's camp good (the log bed,
+the doors, the log stool, torches, the campfire, the ladder), a work station and a fence never
+carry it.
+- **What decides it.** The maker's level in the trade (1 to 5) added to its fit for it (Poor 1
+  to Excellent 5): 2 to 4 is Poor, 5 or 6 Standard, 7 or 8 Fine, 9 Masterwork and 10
+  Legendary. There is no chance in it: every piece a crafter makes at one level is of one
+  tier. The sums are in `data/items/quality.json`, and `ItemQuality.tier_for` reads them.
+- **When.** The dwarf who finishes the piece gives it the tier of its work at that moment
+  (`WorkerCraftOrder.complete_build`, through `ItemQuality.stamp`). The batch that brings a
+  level is still the old level's work.
+- **Who.** A good that carries quality is made by the best of its trade (doc 31, "The best
+  crafter"). The recipe's board names them and how well they would make it ("Durin · Fine").
+- **What it does.** Each tier is 5% of the time of the work the tool is for. A copper pick
+  takes 15, 20, 25, 30 or 35% off the digging time. A saw or a chisel adds 5% to its holder's
+  crafting time when Poor, changes nothing when Standard, and takes off 5, 10 or 15% above
+  that; a hoe does the same to every job in a field. It multiplies with the holder's levels
+  and stats (doc 41). A tool names its work in `items.json` (`equipment.work`).
+- **What it does to furniture.** Workmanship is the third part of a piece's appeal, beside its
+  design and its wood: Poor takes a point off, Standard changes nothing, Fine adds 1,
+  Masterwork 2 and Legendary 4 (`appeal` in `quality.json`; `CraftMaterials.appeal` returns
+  `design`, `material`, `quality` and `total`). A Fine oak plank dining table is 2 + 1 + 1 = 4.
+  The points are not scaled by the design's `material_factor`. A tier never changes a piece's
+  model.
+- **Placing.** A placement asks for a wood, never for a quality. Any quality of the wood meets
+  it (`CraftMaterials.is_of`), and the best-made piece is taken before the nearest: the
+  searches count a tier for more than any distance (`ItemQuality.BEST_FIRST` as their
+  `quality_margin`). Any wood takes the best piece there is. A piece being moved asks for its
+  own make. The piece keeps its make installed, moved, packed again and saved.
+- **Counting.** Stock by wood adds a wood's qualities together
+  (`FurniturePlacementController.spare_by_material`, `get_material_stock`), so Place's woods
+  and a Keep order count every tier; `get_quality_stock` gives a wood's pieces by tier for
+  Place's card. A Keep order for a copper tool counts every one of them: its wood is its
+  haft's, not an ingredient to choose by.
+- **How a good keeps it.** In its make, the value its `material_id` holds (doc 13, "A good's
+  make"). So the tier follows the good wherever its wood does, two tiers never share a stack
+  or a storage slot, and a good with no tier recorded is Standard.
+- **Its name.** The tier's word leads it, before the wood: "Fine oak copper pick". A Standard
+  good has no word (`CraftMaterials.product_name`).
+- **What is told.** Events, when a level raises the tier of a crafter's work: "Durin's work is
+  now Fine." There is no line for each piece. The Profession tab says what the crafter makes
+  and when that changes ("Makes Standard tools · Fine at level 4").
+- **Tools find better hands.** A promotion takes the best free tool of its kind, and the
+  nearest of that tier. A dwarf already holding a tool fetches a better-made one between
+  jobs when one lies free, and sets the old one down as a spare for the next dwarf (doc 41,
+  "Swapping up"). So forging again after "Durin's work is now Fine." is enough: the better
+  tools reach the trades by themselves, the best to whoever comes between jobs first. A
+  forbidden tool is never taken.
+- **A trade says so** with `quality_goods` in `professions.json` (the Blacksmith's "tools"),
+  and a good with `quality` in `items.json`. A new good that should carry quality needs only
+  that flag: the stamp, the stores, the names, the tiles and the save follow from the make.
 - A placement plan's chosen wood (`required_material_id`, saved with the plan) binds its
   claim, storage withdrawal and redirected hauls; Any takes the nearest.
 - Appeal (`design`, `material_factor`) lives only in the furniture definitions
@@ -399,6 +489,16 @@ remain design specifications, not live conversion systems.
   - Units of one kind that travel in crates share one crate's load, as a hauler carries
     a crate (`WorkerCraftOrder._load_with`), so both fish of a drying batch go in one
     trip. A log or a stone is one to a crate, so they still go four at a time.
+  - A fixed good kept several to a crate is one crate in the Worker's arms and beside the
+    bench (a piece's nails, doc 313). Each unit after the first of its run joins the crate
+    already carried (`WorkerCraftOrder.take_planting_item`, `ItemDropManager.join_cargo`, as
+    a picker's basket takes fruit), with one hand gathering while the other holds it. So a
+    good an order carries or has set down may hold several of the batch's units, and the
+    order counts units by what its goods hold, not by how many goods there are (`_units`,
+    `_fits_fixed`). The recipe's own ingredient is never joined: each of its units stays a
+    good of its own, because the last is worked in the Worker's hands. A crate left beside
+    the bench by an interrupted Worker is claimed whole when it holds no more of that good
+    than the batch still takes, and a save names it once.
   - A Log bed takes one trip; a hearth two, four stones and then two logs.
 - **Interruption.** Sleep, a meal, lost access or a broken route stop the Worker, not
   the order (owner report 2026-10-30: a hauler stored a hearth's stones and logs while

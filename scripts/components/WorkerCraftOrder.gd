@@ -2,7 +2,9 @@ extends RefCounted
 
 ## One player order, one batch lease. Ingredients stay physical until the final
 ## set-down commits output. A trip carries as many of the next ingredients as the
-## carrying limit allows when they lie near the first (doc 44, "Trips"). Goods set
+## carrying limit allows when they lie near the first (doc 44, "Trips"). A fixed good kept
+## several to a crate travels and is set down as one crate holding the batch's count of it
+## (a piece's nails, doc 313), so goods are counted by what they hold (_units). Goods set
 ## down beside the bench belong to the order, not the Worker: an interrupted Worker
 ## leaves them there, the bench goes to the next order in turn, and when this order's
 ## turn comes again a Worker fetches only what is missing at that bench (doc 44,
@@ -104,7 +106,7 @@ func reserve_fetch(dwarf_id: int, from: Vector3i) -> Dictionary:
 			if plan.material.get("node") == staged_items.back(): item = _lift_last_staged(dwarf_id)
 		elif String(plan.material.key) in next_ingredient_keys(): item = manager.reserve_material_quote(plan.material,dwarf_id)
 		if item == null: return {}
-		if timber_key.is_empty() and staged_items.size() >= fixed_keys().size():
+		if timber_key.is_empty() and _staged_units() >= fixed_keys().size():
 			timber_key = manager.items.item_key_of(item)
 		worker_id = dwarf_id
 		bench_id = int(plan.bench_id)
@@ -146,14 +148,15 @@ func _reserve_next(from: Vector3i) -> Dictionary:
 		if bench_id>=0 and not manager.bench_valid(bench_id,id): return {}
 		item = manager.reserve_material_quote(plan.material,worker_id)
 		if item==null: return {}
-		if staged_items.size()>=fixed_keys().size() and timber_key.is_empty(): timber_key = manager.items.item_key_of(item)
+		if _staged_units()>=fixed_keys().size() and timber_key.is_empty(): timber_key = manager.items.item_key_of(item)
 		_delivery_stand = plan.delivery_stand
 		work_cell = _delivery_stand
 		picked_up = false
 		return {"item":item,"pickup_stand":plan.pickup_stand,"heavy":String(manager.items.get_item_def(plan.material.key).get("weight_class","light"))=="heavy"}
 	var extras: Array[String] = fixed_keys()
-	if staged_items.size() < extras.size():
-		var keys: Array[String] = [extras[staged_items.size()]]
+	var staged := _staged_units()
+	if staged < extras.size():
+		var keys: Array[String] = [extras[staged]]
 		item = manager.reserve_material(keys, from, worker_id)
 	else:
 		if timber_key.is_empty():
@@ -190,7 +193,7 @@ func _total() -> int:
 ## Every ingredient lies beside the bench, an interrupted Worker's last log
 ## included: the next Worker lifts that log to work instead of fetching another.
 func _all_staged() -> bool:
-	return staged_items.size() >= _total()
+	return _staged_units() >= _total()
 
 ## The last staged log, as a read-only quote for comparing Workers; {} unless
 ## every ingredient is staged.
@@ -217,17 +220,18 @@ func needs_trip_plan() -> bool:
 
 func next_ingredient_keys() -> Array[String]:
 	var extras: Array[String] = fixed_keys()
-	if staged_items.size()<extras.size(): return [extras[staged_items.size()]]
+	var staged := _staged_units()
+	if staged<extras.size(): return [extras[staged]]
 	if not timber_key.is_empty(): return [timber_key]
 	return manager.batch_ingredient_keys(recipe,manager.stock_snapshot(),allowed_ingredients,id)
 
 ## Something carried must be set down before work: the batch is not all here yet,
 ## or the trip brought more than the one log worked in hand.
 func needs_ingredient_delivery() -> bool:
-	return staged_items.size() < _total() - 1 or carried.size() > 1
+	return _staged_units() < _total() - 1 or carried.size() > 1
 
 func pending_timber_count() -> int:
-	var logs := maxi(0,_gathered().size()-fixed_keys().size())
+	var logs := maxi(0,_units(_gathered())-fixed_keys().size())
 	return maxi(0,int(recipe.ingredient_count)-logs)
 
 ## Staged, carried and reserved ingredients, in the order the batch needs them.
@@ -237,6 +241,43 @@ func _gathered() -> Array[Node3D]:
 	goods.append_array(carried)
 	if is_instance_valid(item) and item not in goods: goods.append(item)
 	return goods
+
+## How many of the batch's units a good stands for: one, but for a crate of a fixed good the
+## Worker carries or has set down, which holds a run of them (a piece's nails). A crate only
+## reserved gives the one unit that will leave it at pickup.
+func _held(node: Node3D) -> int:
+	if not is_instance_valid(node) or (node == item and not picked_up): return 1
+	return manager.items.quantity_of(node)
+
+func _units(goods: Array[Node3D]) -> int:
+	var units := 0
+	for node: Node3D in goods: units += _held(node)
+	return units
+
+func _staged_units() -> int:
+	return _units(staged_items)
+
+func _carried_units() -> int:
+	return _units(carried)
+
+## The gathered good that holds the batch's unit at `index`; null when it is not gathered yet.
+func _good_at(index: int) -> Node3D:
+	var at := 0
+	for node: Node3D in _gathered():
+		at += _held(node)
+		if index < at: return node
+	return null
+
+## Whether a good is the batch's fixed goods from unit `at` on: one of them, or a crate holding
+## a run of the same one and no more than the batch still takes.
+func _fits_fixed(node: Node3D, at: int) -> bool:
+	var extras: Array[String] = fixed_keys()
+	var key: String = manager.items.item_key_of(node)
+	var held: int = manager.items.quantity_of(node)
+	if held < 1 or at + held > extras.size(): return false
+	for unit in range(at, at + held):
+		if extras[unit] != key: return false
+	return true
 
 ## The keys that can fill the batch's unit at this index.
 func _keys_at(index: int) -> Array[String]:
@@ -249,7 +290,7 @@ func _keys_at(index: int) -> Array[String]:
 ## the carrying limit (doc 44, "Trips"); {} when the trip heads for the bench.
 func reserve_trip_extra(dwarf_id: int, from: Vector3i) -> Dictionary:
 	if dwarf_id != worker_id or not picked_up or carried.is_empty(): return {}
-	var index := staged_items.size() + carried.size()
+	var index := _staged_units() + _carried_units()
 	if index >= _total(): return {}
 	var hauling: Dictionary = TaskManager.get_config_section("hauling")
 	var keys: Array[String] = []
@@ -290,7 +331,7 @@ func _load_with(key: String) -> int:
 	var units := {key: 1}
 	for node: Node3D in carried:
 		var carried_key: String = manager.items.item_key_of(node)
-		units[carried_key] = int(units.get(carried_key,0)) + 1
+		units[carried_key] = int(units.get(carried_key,0)) + _held(node)
 	var load := 0
 	for each: String in units:
 		load += ceili(float(units[each])/manager.items.item_capacity(each))*_carry_cost(each)
@@ -301,11 +342,14 @@ func _load_with(key: String) -> int:
 func held_counts() -> Dictionary:
 	var counts := {"extras":{}, "timber":{}}
 	var extras: int = fixed_keys().size()
-	for index in range(staged_items.size()):
-		if not is_instance_valid(staged_items[index]): continue
-		var group: Dictionary = counts.extras if index < extras else counts.timber
-		var key: String = manager.items.item_key_of(staged_items[index])
-		group[key] = int(group.get(key,0)) + 1
+	var at := 0
+	for node: Node3D in staged_items:
+		var held := _held(node)
+		if is_instance_valid(node):
+			var group: Dictionary = counts.extras if at < extras else counts.timber
+			var key: String = manager.items.item_key_of(node)
+			group[key] = int(group.get(key,0)) + held
+		at += held
 	return counts
 
 ## Sets the trip's goods down beside the bench. When they complete the batch, its
@@ -315,13 +359,16 @@ func stage_ingredient(dwarf_id: int) -> bool:
 	if not staged_valid() or not NavGrid.is_walkable(work_cell): return false
 	if not String(recipe.workshop).is_empty() and not manager.bench_valid(bench_id,id): return false
 	if not needs_ingredient_delivery(): return false
-	var extras: Array[String] = fixed_keys()
-	var keep: Node3D = carried.back() if staged_items.size() + carried.size() >= _total() else null
+	var fixed: int = fixed_keys().size()
+	var keep: Node3D = carried.back() if _staged_units() + _carried_units() >= _total() else null
 	var put_down: Array[Node3D] = carried.filter(func(node: Node3D) -> bool: return node != keep)
-	for index in range(put_down.size()):
-		var at := staged_items.size() + index
-		var expected: String = extras[at] if at < extras.size() else timber_key
-		if not is_instance_valid(put_down[index]) or manager.items.item_key_of(put_down[index]) != expected or manager.items.quantity_of(put_down[index]) != 1: return false
+	var at := _staged_units()
+	for node: Node3D in put_down:
+		if not is_instance_valid(node): return false
+		if at < fixed:
+			if not _fits_fixed(node, at): return false
+		elif manager.items.item_key_of(node) != timber_key or manager.items.quantity_of(node) != 1: return false
+		at += manager.items.quantity_of(node)
 	for node: Node3D in put_down:
 		# Rejoin the ordinary loose-item owner before the next trip. This keeps
 		# saving, inventory and support-loss handling on their existing paths.
@@ -344,13 +391,39 @@ func staged_valid() -> bool:
 	return true
 
 ## A crate of fish may hold several. Only one unit leaves it at pickup; a single log is
-## taken whole.
+## taken whole. A further unit of a fixed good kept several to a crate joins the crate the
+## Worker already carries, so a piece's nails travel and are set down as one crate (doc 313).
 func take_planting_item(node: Node3D, dwarf_id: int) -> Node3D:
+	var cargo: Node3D = node
 	if manager.items.quantity_of(node) <= 1:
-		return node if not manager.items.take(node).is_empty() else null
-	var cargo: Node3D = manager.items.take_quantity(node, 1, dwarf_id)
-	if cargo != null and node == item: item = cargo
+		if manager.items.take(node).is_empty(): return null
+	else:
+		cargo = manager.items.take_quantity(node, 1, dwarf_id)
+		if cargo == null: return null
+	var crate := _crate_for(manager.items.item_key_of(cargo), CraftMaterials.of_item(cargo))
+	if crate != null:
+		manager.items.join_cargo(crate, cargo)
+		cargo = crate
+	if node == item: item = cargo
 	return cargo
+
+## Whether lifting this good adds it to the crate already carried, which the pickup then
+## shows: one hand gathers while the other holds the crate (DwarfCarryWork).
+func joins_carried(node: Node3D) -> bool:
+	return is_instance_valid(node) and _crate_for(manager.items.item_key_of(node), CraftMaterials.of_item(node)) != null
+
+## The crate the Worker carries that the next unit lifted joins: the same fixed good of the same
+## make, kept several to a crate, with room. Null for the first of a run, for a good that is one
+## to a crate (a stone, a log) and for the recipe's own ingredient, whose last unit is worked
+## in hand.
+func _crate_for(key: String, material: String) -> Node3D:
+	if carried.is_empty() or not is_instance_valid(carried.back()): return null
+	var crate: Node3D = carried.back()
+	var extras: Array[String] = fixed_keys()
+	var index := _staged_units() + _carried_units()
+	if index >= extras.size() or extras[index] != key: return null
+	if manager.items.item_key_of(crate) != key or CraftMaterials.of_item(crate) != material: return null
+	return crate if manager.items.quantity_of(crate) < manager.items.item_capacity(key) else null
 
 func notify_picked_up(_dwarf_id: int) -> void:
 	picked_up = true
@@ -424,12 +497,12 @@ func restore_goods(goods: Array, saved_bench: int) -> void:
 
 ## Claims a loose good as the next staged ingredient if it is the one the batch needs.
 func _claim(node: Node3D) -> bool:
-	var extras: Array[String] = fixed_keys()
-	if _all_staged() or manager.items.quantity_of(node) != 1: return false
+	if _all_staged(): return false
 	var key: String = manager.items.item_key_of(node)
-	if staged_items.size() < extras.size():
-		if key != extras[staged_items.size()]: return false
-	elif key not in allowed_ingredients or (not timber_key.is_empty() and key != timber_key): return false
+	var staged := _staged_units()
+	if staged < fixed_keys().size():
+		if not _fits_fixed(node, staged): return false
+	elif manager.items.quantity_of(node) != 1 or key not in allowed_ingredients or (not timber_key.is_empty() and key != timber_key): return false
 	if not manager.items.reserve(node, claim_owner_id()): return false
 	staged_items.append(node)
 	staged_cells.append(manager.items.item_floor_cell(node))
@@ -448,9 +521,8 @@ func _beside_bench(cell: Vector3i) -> bool:
 
 ## The batch's first log gathered keeps its species; with none the next log chooses it.
 func _settle_timber() -> void:
-	var extras: int = fixed_keys().size()
-	var goods := _gathered()
-	timber_key = manager.items.item_key_of(goods[extras]) if goods.size() > extras and is_instance_valid(goods[extras]) else ""
+	var first := _good_at(fixed_keys().size())
+	timber_key = manager.items.item_key_of(first) if is_instance_valid(first) else ""
 
 func _release_claim() -> void:
 	if manager.bench_claims.get(bench_id, -1) == id: manager.bench_claims.erase(bench_id)
@@ -560,14 +632,27 @@ func complete_build(dwarf_id: int) -> void:
 		staged.queue_free()
 	staged_items.clear()
 	staged_cells.clear()
-	# Fish hung on the rack dry there (doc 292), copper ore melts in the smelter (doc 297): the
-	# batch stays on its workshop, which gives the output when its career takes it down.
-	if is_batch(): manager.hang_batch(self)
-	else: manager.items.spawn_drop(String(recipe.output), int(recipe.output_count), work_cell+Vector3i.UP, output_material_id)
-	# A crafting career earns one experience a batch (doc 293: the Carpenter and the Stonemason).
 	var agent = TaskManager.get_agent(dwarf_id)
+	# Fish hung on the rack dry there (doc 292), copper ore melts in the smelter (doc 297): the
+	# batch stays on its workshop, which gives the output when its career takes it down. A good
+	# that carries quality takes the tier of its maker's work as it is finished (doc 318).
+	if is_batch(): manager.hang_batch(self)
+	else: manager.items.spawn_drop(String(recipe.output), int(recipe.output_count), work_cell+Vector3i.UP,
+		ItemQuality.stamp(String(recipe.output), output_material_id, agent))
+	# A batch left on its workshop is not made yet: taking it down is (CraftingManager).
+	if is_instance_valid(agent) and not is_batch(): agent.note_deed("made", {"thing": String(recipe.output)})
+	# A crafting career earns one experience a batch (doc 293: the Carpenter and the Stonemason).
 	if is_instance_valid(agent) and DwarfAssets.earns_by(agent.profession, "CRAFT"):
+		var before := ItemQuality.work_of(agent)
 		agent.profession_experience[agent.profession] = maxi(0, int(agent.profession_experience.get(agent.profession, 0))) + 1
+		# A level can raise the tier of the crafter's work, which Events tells: the cue to make
+		# its goods again (doc 318, "What is told"). No line for each piece.
+		var after := ItemQuality.work_of(agent)
+		if after != before and not ItemQuality.trade_goods(agent.profession).is_empty():
+			var options := {"dwarves": [agent.dwarf_id]}
+			var definition := DwarfAssets.profession_definition(agent.profession)
+			if definition.has("icon"): options.picture = String(definition.icon)
+			EventLog.post("colony", "work_better", {"name": agent.dwarf_name, "quality": after}, options)
 	if not maintain: quantity -= 1
 	progress = 0.0
 	item = null # consumed with the batch
@@ -595,3 +680,8 @@ func serialize() -> Dictionary:
 
 func work_waiting_reason() -> String:
 	return manager.waiting_reason(self,manager.stock_snapshot())
+
+## Whether this dwarf may take the order by the quality of its work: a good that carries quality
+## is made by the best of its trade (doc 318, "Who makes it").
+func takes_crafter(agent: DwarfAgent) -> bool:
+	return manager.makes_best(recipe, agent)

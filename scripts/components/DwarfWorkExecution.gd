@@ -248,8 +248,8 @@ func _begin_swinging() -> void:
 		_skip_zone_block(source)
 		return
 	_swings_left = int(work["swings"])
-	# The Miner's copper pick (doc 306), practice (its level) and Strength (doc 41 "Stats") shorten each swing.
-	_swing_time = float(work["swing_time"]) * DwarfAssets.mining_duration_multiplier(agent.profession, agent.profession_experience, agent.get_equipment().tool_key()) / agent.work_rate("mining")
+	# The Miner's copper pick (doc 306) and how well it was made (doc 318), practice (its level) and Strength (doc 41 "Stats") shorten each swing.
+	_swing_time = float(work["swing_time"]) * DwarfAssets.mining_duration_multiplier(agent.profession, agent.profession_experience, agent.get_equipment().tool_key(), agent.get_equipment().tool_make()) / agent.work_rate("mining")
 	_swing_timer = _swing_time
 	task_phase = DwarfAgent.TaskPhase.ZONE_SWINGING
 	_face_cell(_zone_block)
@@ -313,7 +313,9 @@ func _process_swinging(delta: float) -> void:
 	# drops, X0) and marks zone progress.
 	task_phase = DwarfAgent.TaskPhase.NONE
 	rig.reset_part_offsets()
+	var dug := WorldData.get_live_block(_zone_block.x,_zone_block.y,_zone_block.z)
 	var committed := source != null and commit(agent.dwarf_id,"mine:%s" % _zone_block,func(): return source.commit_mined(agent.dwarf_id))
+	if committed: agent.note_mined(dug)   # something to talk about (doc 41, "Company")
 	if committed and DwarfAssets.earns_by(agent.profession, "MINE"):
 		# The final commit may end the zone lease synchronously. Award first.
 		agent.profession_experience[agent.profession] = maxi(0, int(agent.profession_experience.get(agent.profession, 0))) + 1
@@ -565,6 +567,8 @@ func _process_felling(delta: float) -> void:
 	# A field's handwork is heard as it ends (doc 309): a tile sown, a ripe one pulled.
 	var hand_cue: String = {"sow": "farm_sow", "harvest": "farm_pull"}.get(String(source.get("job")), "") if source.get("task_type") == Task.Type.FARM else ""
 	if bool(source.call("advance_work", agent.dwarf_id, delta)):
+		# A tree felled is something to talk about (doc 41, "Company").
+		if source.get("task_type") == Task.Type.FELL_TREE: agent.note_deed("felled")
 		if not hand_cue.is_empty() and agent.is_visible_in_tree():
 			WorkFeedback.play_farming(hand_cue, agent.to_global(_fell_contact), int(source.get("origin").y))
 		# A batch taken off its workshop is heard as its recipe says: the cast bar off the casting stone (doc 44).
@@ -682,7 +686,10 @@ func tick(delta: float) -> bool:
 		_fell_try_stand()
 		return true
 	if task_phase == DwarfAgent.TaskPhase.FELL_WORKING:
-		_process_felling(work_delta*agent.work_rate(_timed_kind()))   # Strength fells and clears stones (doc 41 "Stats")
+		# Strength fells and clears stones (doc 41 "Stats"); a Farmer's hoe moves the field work by its quality (doc 318).
+		var kind := _timed_kind()
+		var share := DwarfAssets.field_duration_multiplier(agent.profession, agent.get_equipment().tool_key(), agent.get_equipment().tool_make()) if kind == "farming" else 1.0
+		_process_felling(work_delta*agent.work_rate(kind)/share)
 		return true
 	if task_phase == DwarfAgent.TaskPhase.FELL_MOVING and not movement.move_path.is_empty() \
 			and not NavGrid.is_navigable(movement.move_path[movement.move_index]):
@@ -716,8 +723,10 @@ func tick(delta: float) -> bool:
 			var motion := String(craft.call("work_motion"))
 			var before := float(craft.get("progress"))/FellingPose.CYCLE_SECONDS
 			var share_before := float(craft.call("work_share"))
-			# Wits crafts, Strength works stone (doc 41 "Stats"); a crafting career's level saves time (doc 293).
-			var rate := agent.work_rate(_timed_kind())/DwarfAssets.craft_duration_multiplier(agent.profession,agent.profession_experience)
+			# Wits crafts, Strength works stone (doc 41 "Stats"); a crafting career's level saves time (doc 293),
+			# and its saw or its chisel moves the time by its quality (doc 318).
+			var rate := agent.work_rate(_timed_kind())/DwarfAssets.craft_duration_multiplier(agent.profession,agent.profession_experience,
+				agent.get_equipment().tool_key(),agent.get_equipment().tool_make())
 			exec_timer = float(craft.call("advance_craft", work_delta*rate))
 			var after := float(craft.get("progress"))/FellingPose.CYCLE_SECONDS
 			var contact := _craft_pose(craft)

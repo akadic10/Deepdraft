@@ -44,6 +44,7 @@ var _window_manager: UIWindowManager = null
 var _world_info_overlay: CanvasLayer
 var _block_inspector_overlay: CanvasLayer
 var _slice_controller: Node = null
+var _passes_shown: Dictionary = {}   # DEV Locate pass: the passes it has been to, by their base column
 var _xray_controller: Node = null
 var _appeal_view: Node = null
 var _temperature_view: Node = null
@@ -177,6 +178,11 @@ func _build_toasts() -> void:
 ## never land in the event log.
 func show_persistence_status(message: String, is_error: bool = false) -> void:
 	if _toasts != null: _toasts.show_message(message, is_error)
+
+
+## A tip as a toast (doc 319): its words and the picture of the button it points at, for `seconds`.
+func show_tip(text: String, picture: String, seconds: float) -> void:
+	if _toasts != null: _toasts.show_tip(text, picture, seconds)
 
 
 func _build_root() -> void:
@@ -467,6 +473,20 @@ func dock_top() -> float:
 	return _dock_panel.position.y if _dock_panel != null else get_viewport().get_visible_rect().size.y
 
 
+## The button the first steps' ring circles (doc 319), for a dock button and one entry of its
+## menu: the entry itself while its shelf or menu is showing, else the dock's own button.
+func guide_button(dock_id: String, entry_id := "") -> Control:
+	var entry: Control = null
+	var items: Array = UIRegistry.get_menu(dock_id).get("items", []) if not entry_id.is_empty() else []
+	for item: Dictionary in items:
+		if String(item.id) != entry_id: continue
+		if _orders != null and _orders.is_open(dock_id): entry = _orders.shelf_button(String(item.target))
+		if entry == null and _panel_container.visible and _active_panel_target == dock_id:
+			for button: Node in _panel_body.get_children():
+				if button.get_meta("entry_id", "") == entry_id: entry = button
+	return entry if is_instance_valid(entry) and entry.is_visible_in_tree() else _button_by_target.get(dock_id)
+
+
 func _close_action_panel() -> void:
 	_panel_container.hide()
 	_panel_connector.hide()
@@ -688,6 +708,7 @@ func _open_action_panel(target: String) -> void:
 		icon_button.name = String(entry.id).to_pascal_case()
 		if String(entry.action) == "open_crafting":
 			icon_button.name = "Crafter" + String(entry.target).to_pascal_case()
+		icon_button.set_meta("entry_id", String(entry.id))
 		icon_button.custom_minimum_size = Vector2(64, 64)
 		icon_button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		icon_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -722,9 +743,28 @@ func _dispatch_command(id: String) -> bool:
 			var events := get_tree().get_first_node_in_group("world_events")
 			if events != null:
 				if _toasts != null: _toasts.show_message(events.dev_status(), false, 6.0)
+		"locate_pass_development":
+			_locate_next_pass()
 		_:
 			return false
 	return true
+
+
+## DEV: takes the camera to the nearest cliff pass it has not shown yet, facing its mouth with the
+## slice off; every pass has its turn, then they start again.
+func _locate_next_pass() -> void:
+	var rig := _camera_rig()
+	if rig == null: return
+	var cleft: Dictionary = WorldGenerator.nearest_pass(rig.global_position, _passes_shown)
+	if cleft.is_empty():
+		_passes_shown.clear()
+		cleft = WorldGenerator.nearest_pass(rig.global_position)
+	if cleft.is_empty():
+		if _toasts != null: _toasts.show_message("This world has no cliff passes.", false, 4.0)
+		return
+	_passes_shown[cleft.base] = true
+	if _slice_controller != null: _slice_controller.deactivate_if_active()
+	rig.focus_from(Vector3(cleft.foot + cleft.head) * 0.5 + Vector3(0.5, 0.0, 0.5), Vector2(cleft.out), 64.0)
 
 
 ## Window toggles route through UIWindowManager (doc 24). The remaining

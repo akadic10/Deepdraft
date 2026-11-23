@@ -22,7 +22,11 @@ extends Node3D
 const SLICE_OFF_Y: int = SliceController.MAX_SLICE_Y
 const Inspection = preload("res://scripts/components/DwarfInspection.gd")
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
+const Social = preload("res://scripts/components/DwarfSocial.gd")
 var _picking := Picking.new()
+## The colony's company (doc 41, "Company"): hellos in passing and chats. Every dwarf spawned or
+## restored here is handed it, and it is ticked from _process.
+var _social := Social.new()
 
 var _camera_rig: Node3D = null
 var _factory := DwarfFactory.new()
@@ -58,6 +62,14 @@ func _ready() -> void:
 	var slice_controller := get_node_or_null(slice_controller_path)
 	if slice_controller != null and slice_controller.has_signal("slice_changed"):
 		slice_controller.connect("slice_changed", _on_slice_changed)
+
+
+func _process(delta: float) -> void:
+	_social.tick(delta)
+
+
+func get_social() -> RefCounted:
+	return _social
 
 
 func is_walk_test_active() -> bool:
@@ -272,6 +284,7 @@ func _spawn_one(wx: int, wz: int) -> bool:
 	_birth_index += 1
 	# Stand on the TOP face of the surface block, centred on the cell.
 	agent.position = Vector3(float(wx) + 0.5, float(ground_y + 1), float(wz) + 0.5)
+	agent.social = _social
 	add_child(agent)
 	preload("res://scripts/components/UndergroundLighting.gd").bind_world_tree(agent)
 	agent.apply_slice(_slice_y)
@@ -367,6 +380,7 @@ func restore_state(state: Dictionary) -> void:
 	_birth_index = maxi(int(state.get("birth_index", 0)), 0)
 	settlement_anchor = SaveManager.unpack_v3i(state.get("settlement_anchor", [-1, -1, -1]))
 	_used_names.clear()
+	_social.reset()
 	var item_manager := ItemDropManager.find(get_tree())
 	for raw in state.get("roster", []):
 		if not (raw is Dictionary):
@@ -390,6 +404,7 @@ func restore_state(state: Dictionary) -> void:
 		var agent := _factory.spawn(data, dwarf_id)
 		agent.position = SaveManager.unpack_v3(entry.get("position", []))
 		agent.rotation.y = float(entry.get("rotation_y", 0.0))
+		agent.social = _social
 		add_child(agent)
 		preload("res://scripts/components/UndergroundLighting.gd").bind_world_tree(agent)
 		agent.restore_saved_runtime(entry)
@@ -463,6 +478,19 @@ func _dev_hurt_dwarf() -> void:
 		return
 	var taken: float = target.dev_hurt(float(TaskManager.get_config_section("health").get("dev_hurt", 30)))
 	print("DwarfDirector: DEV hurt — %s lost %d hit points and is %s." % [target.dwarf_name, roundi(taken), target.get_health().word()])
+
+
+## Starts a chat at once (doc 41, "Company"): the selected dwarf, else the first idle one, with
+## the nearest idle dwarf on its level, whatever the waits between chats.
+func _dev_start_chat() -> void:
+	var explorer := get_tree().get_first_node_in_group("object_explorer")
+	var target: DwarfAgent = explorer.selected_dwarf(self) if explorer != null else null
+	for agent in _agents:
+		if target == null and is_instance_valid(agent) and not agent.is_sleeping() and agent.current_task_id < 0: target = agent
+	if target == null:
+		print("DwarfDirector: DEV chat — no idle dwarf.")
+		return
+	print("DwarfDirector: DEV chat — %s" % _social.dev_chat(target))
 
 
 ## Drop rest to its threshold, preferring a working dwarf to exercise release.
@@ -591,6 +619,11 @@ func _register_dev_window() -> void:
 		button_size, "dev")
 	hurt.pressed.connect(_dev_hurt_dwarf)
 	column.add_child(hurt)
+	var chat := UITheme.make_button("DEV: start a chat",
+		"The selected dwarf, or the first idle one, walks over to the nearest idle dwarf on its level and they talk, whatever the waits between chats.",
+		button_size, "dev")
+	chat.pressed.connect(_dev_start_chat)
+	column.add_child(chat)
 
 	var spawn := UITheme.make_button("DEV: Spawn %d at camera" % squad_size,
 		"Generates the next %d roster dwarves on walkable ground around the camera. Deterministic per world seed." % squad_size,

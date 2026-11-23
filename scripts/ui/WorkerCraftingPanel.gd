@@ -549,8 +549,7 @@ func _show_recipe(recipe: Dictionary, totals: Dictionary) -> void:
 	for key: String in controller.additional_ingredient_keys(recipe): extra_counts[key] = int(extra_counts.get(key, 0)) + 1
 	# Ingredient words come with the recipe (doc 289): timber's, or a fish recipe's.
 	var words: Dictionary = controller.ingredient_words(recipe)
-	var kind := String(words.units) if recipe.has("ingredient_words") else "timber"
-	var heading := "INGREDIENTS · %d %s" % [int(recipe.ingredient_count), kind]
+	var heading := "INGREDIENTS · " + String(controller.own_goods_words(recipe))
 	var woods: Array = []
 	for key: String in controller.ingredient_keys(recipe):
 		var available := int(totals.get(key, {}).get("available", 0))
@@ -584,7 +583,7 @@ func _show_recipe(recipe: Dictionary, totals: Dictionary) -> void:
 	var groups: Array = [{"id": "woods", "items": woods}]
 	if not extras.is_empty(): groups.append({"id": "extras", "items": extras})
 	_woods.show_groups(groups)
-	var lines: Array[String] = ["%d %s · %d allowed %s available" % [int(recipe.ingredient_count), kind, controller.ingredient_available(recipe, totals, allowed), words.units]]
+	var lines: Array[String] = [String(controller.own_goods_line(recipe, totals, allowed))]
 	if int(recipe.ingredient_count) > 1: lines.append(String(words.same))
 	for key: String in extra_counts:
 		lines.append("%s · %d available" % [controller.goods_words(key, int(extra_counts[key])), int(totals.get(key, {}).get("available", 0))])
@@ -611,7 +610,13 @@ func _show_recipe(recipe: Dictionary, totals: Dictionary) -> void:
 	else:
 		var crafters: Array[DwarfAgent] = controller.crafters(recipe)
 		var career: String = controller.crafter_name(recipe)
-		if crafters.is_empty(): tags.append(["Needs a " + career, "waiting"])
+		# A good that carries quality is made by the best of its trade: the tag names them and
+		# how well they would make it (doc 318, "Who makes it").
+		var makers: Array[DwarfAgent] = controller.makers(recipe) if ItemQuality.carries(String(recipe.output)) else ([] as Array[DwarfAgent])
+		if not makers.is_empty():
+			tags.append(["✓ %s · %s" % [makers[0].dwarf_name if makers.size() == 1 else "%d %ss" % [makers.size(), career],
+				ItemQuality.word(ItemQuality.work_of(makers[0]))], "fine"])
+		elif crafters.is_empty(): tags.append(["Needs a " + career, "waiting"])
 		elif crafters.size() == 1: tags.append(["✓ A %s · %s" % [career, crafters[0].dwarf_name], "fine"])
 		else: tags.append(["✓ %d %ss" % [crafters.size(), career], "fine"])
 	_show_tags(tags)
@@ -654,8 +659,12 @@ func _show_tags(entries: Array) -> void:
 func _appeal(recipe: Dictionary, allowed: Array) -> String:
 	var output_def: Dictionary = controller.furniture.def_for_item(String(recipe.output)) if controller.furniture != null else {}
 	if not output_def.has("appeal") or allowed.is_empty(): return ""
+	# A piece that carries quality is made by the best of its trade, whose work adds or takes off its
+	# own part (doc 318): the figure is for the piece they would make.
+	var makers: Array[DwarfAgent] = controller.makers(recipe) if ItemQuality.carries(String(recipe.output)) else ([] as Array[DwarfAgent])
+	var tier := ItemQuality.work_of(makers[0]) if not makers.is_empty() else ItemQuality.standard()
 	var scores: Array[float] = []
-	for key: String in allowed: scores.append(float(CraftMaterials.appeal(output_def, CraftMaterials.from_ingredient(key)).total))
+	for key: String in allowed: scores.append(float(CraftMaterials.appeal(output_def, ItemQuality.make(CraftMaterials.from_ingredient(key), tier)).total))
 	return str(scores.min()) if scores.min() == scores.max() else "%s–%s" % [str(scores.min()), str(scores.max())]
 
 

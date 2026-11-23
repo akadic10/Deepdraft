@@ -115,6 +115,14 @@
         }
       ]
     },
+    "mushroom_rack": {
+      "main": [
+        {
+          "op": "hearthblock_vox",
+          "model": "mushroom_rack"
+        }
+      ]
+    },
     "carpenter_bench": {
       "main": [
         {
@@ -438,6 +446,14 @@
         {
           "op": "hearthblock_vox",
           "model": "drying_rack_fish"
+        }
+      ]
+    },
+    "parts/mushroom_rack_mushrooms": {
+      "mushrooms": [
+        {
+          "op": "hearthblock_vox",
+          "model": "mushroom_rack_mushrooms"
         }
       ]
     },

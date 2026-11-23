@@ -149,6 +149,11 @@
       "label": "Drying rack"
     },
     {
+      "key": "base:furniture:mushroom_rack",
+      "category": "food",
+      "label": "Mushroom rack"
+    },
+    {
       "key": "base:flora:blueberry_bush",
       "category": "plants",
       "label": "Blueberry bush"

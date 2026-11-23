@@ -9,7 +9,7 @@ class Terrain extends Node3D:
 class View extends Node3D:
 	var terrain := Terrain.new()
 	var motion := preload("res://scripts/components/WaterSurfaceMotion.gd").new()
-	var _splash_sites := {}
+	var fall_sites := {}
 
 var failures: Array[String] = []
 var sound
@@ -103,7 +103,7 @@ func _run() -> void:
 	_fixture("waterfall")
 	sound._process(0.25)
 	var single: float = sound.voices.waterfall.target_gain
-	for i in 100: view._splash_sites[Vector2i.ZERO].append({"key":key,"point":Vector3(64.5,18,64.5)})
+	for i in 100: view.fall_sites[Vector2i.ZERO].append({"key":key,"point":Vector3(64.5,18,64.5)})
 	sound._process(0.25)
 	check(is_equal_approx(single,sound.voices.waterfall.target_gain),"many faces amplify waterfall")
 	check(sound.get_child_count()==2,"ambience voice count must stay bounded")
@@ -183,5 +183,5 @@ func _fixture(label: String) -> void:
 	view.motion.slots.clear()
 	view.motion.slot(key)
 	view.motion.velocities = {} if label in ["still","stopped"] else {key:Vector2(0.03,0)}
-	view._splash_sites = {} if label=="river" else {Vector2i.ZERO:[{"key":key,"point":Vector3(key.x+0.5,18,key.z+0.5)}]}
+	view.fall_sites = {} if label=="river" else {Vector2i.ZERO:[{"key":key,"point":Vector3(key.x+0.5,18,key.z+0.5)}]}
 	if is_instance_valid(sound): sound._until_scan = 0.0

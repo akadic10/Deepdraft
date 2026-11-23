@@ -301,6 +301,11 @@ func clear_debug_cave_blocks() -> void:
 	set_debug_cave_blocks(empty)
 
 
+## The colour the ground at `block` is drawn in this season. Water shows it through a film.
+func ground_color(block: Vector3i) -> Color:
+	return BlockRegistry.get_terrain_color(WorldData.get_terrain_block(block.x,block.y,block.z),WorldClock.season)
+
+
 func is_revealed_air(block: Vector3i) -> bool:
 	return not BlockRegistry.is_solid(WorldData.get_terrain_block(block.x,block.y,block.z)) and (WorldData.is_removed_terrain(block) or _discovered_cave_blocks.has(block) or InteriorTracker.contains_air(block))
 

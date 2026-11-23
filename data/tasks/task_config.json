@@ -46,6 +46,30 @@
     "famished_work_multiplier": 0.75,
     "hungry_mood_penalty": 0.05,
     "famished_mood_penalty": 0.15,
+    "diet": {
+      "__comment": "A balanced diet (doc 41), read by DwarfDiet. Every food is of one of `kinds` (items.json, food.kind; a dish of several would name them all in food.kinds); icon is the kind's tile on the sheet. A dwarf remembers a kind for memory_days after eating it. `steps` say what the number of kinds remembered does, the last that fits: least and most bound the count (no most means no upper bound), happiness is added to the mood, work multiplies working speed, and words, effect and help word its thought ({percent} is the change in work). A step that costs happiness holds only once the dwarf has been eating for memory_days, so a new colony has time to find a second kind. A dwarf looking for a meal counts a food lean_blocks nearer when it has gone without its kind for memory_days, and less the more lately it ate it, so the kinds are taken in turn. words: the sheet's lines ({count} kinds or hours, {days} of memory, {name} a kind).",
+      "memory_days": 3,
+      "lean_blocks": 16,
+      "kinds": [
+        {"id": "fruit", "name": "Fruit", "icon": "res://assets/ui/icons/food_fruit.png"},
+        {"id": "vegetables", "name": "Vegetables", "icon": "res://assets/ui/icons/food_vegetables.png"},
+        {"id": "fish", "name": "Fish", "icon": "res://assets/ui/icons/food_fish.png"},
+        {"id": "mushrooms", "name": "Mushrooms", "icon": "res://assets/ui/icons/food_mushrooms.png"}
+      ],
+      "steps": [
+        {"id": "same_food", "least": 1, "most": 1, "happiness": -0.05, "work": 0.95, "words": "The same food every day", "effect": "Work speed −{percent}% until they eat another kind of food", "help": "Stock a second kind of food: fruit, vegetables, fish or mushrooms."},
+        {"id": "well_fed", "least": 3, "most": 3, "happiness": 0.05, "work": 1.05, "words": "Well fed", "effect": "Work speed +{percent}% while their meals stay this varied", "help": ""},
+        {"id": "rich_table", "least": 4, "happiness": 0.08, "work": 1.05, "words": "A rich table", "effect": "Work speed +{percent}% while their meals stay this varied", "help": ""}
+      ],
+      "words": {
+        "none": "No kind of food eaten in the last {days} days",
+        "eaten": {"one": "{count} kind of food in the last {days} days", "other": "{count} kinds of food in the last {days} days"},
+        "kind_now": "{name} · eaten within the hour",
+        "kind_eaten": {"one": "{name} · eaten {count} hour ago", "other": "{name} · eaten {count} hours ago"},
+        "kind_missing": "{name} · not eaten in the last {days} days",
+        "about": "A dwarf remembers each kind of food for {days} days after eating it. One kind alone for {days} days wears on it; three kinds or more lift it and quicken its work."
+      }
+    },
     "grilling": {
       "__comment": "Grilling a fresh fish at a burning campfire (doc 290), read by DwarfFoodBehavior. The fish browns after browned_at of grill_seconds (real seconds at x1, as eat_seconds), then is eaten off the stick. The meal adds rest to the Rest (sleep) meter; the sheet says Rested by the fire for rested_hours game hours after.",
       "grill_seconds": 10.0,
@@ -240,6 +264,18 @@
       "together_bonus": 0.08,
       "duration_hours": 12.0
     },
+    "company": {
+      "__comment": "A hello in passing and a chat (doc 41, Company). Only the stronger of the two counts. A chat gives chat_bonus, moved by charisma_step for each step the other dwarf's `stat` stands from Average and never under chat_least. A dwarf with social.keen_trait gets keen_bonus more; one with social.shy_trait gets shy_chat whoever it talks to, and nothing from a hello.",
+      "hello_bonus": 0.01,
+      "hello_hours": 4.0,
+      "chat_bonus": 0.03,
+      "chat_hours": 8.0,
+      "stat": "base:stat:charisma",
+      "charisma_step": 0.01,
+      "chat_least": 0.01,
+      "keen_bonus": 0.01,
+      "shy_chat": 0.01
+    },
     "room_appeal": {
       "__comment": "After a sleep, a meal or a game in a sealed room, the room's appeal word gives its points (data/rooms/appeal.json) for these game hours (doc 41). The next sleep, meal or game replaces it.",
       "slept_hours": 24.0,
@@ -279,5 +315,34 @@
     "play_seconds": 20.0,
     "retry_hours": 0.5,
     "cooldown_hours": 6.0
+  },
+  "__comment_social": "Company (doc 41): the hello two dwarves give in passing and the chats of idle and seated dwarves, read by DwarfSocial. Distances are blocks, `_seconds` are game seconds (real seconds at x1) and `_hours` game hours. hello: how near two dwarves greet, how soon the same two (pair_hours) and one dwarf (dwarf_seconds) greet again, how long the wave lasts and how long the second waits to answer. chat: how far an idle dwarf looks for company (radius) and how often it goes (chance), how many blocks off the other it stops (stand_apart), how long they talk and each turn lasts, how long the opening wave is, how long they must talk to earn the thought, how soon a dwarf (cooldown_hours) and the same two (pair_hours) chat again, how soon after a chat that was cut short (retry_seconds), how near two seats must be for table talk (seats that face one fire always are), and how long the one who waits gives the other to arrive. deed_hours: how long a dwarf talks of what it did. A dwarf with keen_trait looks for a chat twice as often; one with shy_trait never starts one.",
+  "social": {
+    "hello": {
+      "distance": 3.0,
+      "pair_hours": 6.0,
+      "dwarf_seconds": 20.0,
+      "wave_seconds": 1.2,
+      "answer_seconds": 0.35
+    },
+    "chat": {
+      "radius": 9.0,
+      "chance": 0.5,
+      "stand_apart": 3,
+      "min_seconds": 9.0,
+      "max_seconds": 15.0,
+      "turn_min_seconds": 2.5,
+      "turn_max_seconds": 4.0,
+      "greeting_seconds": 1.0,
+      "earn_seconds": 6.0,
+      "cooldown_hours": 2.0,
+      "retry_seconds": 20.0,
+      "pair_hours": 6.0,
+      "seat_distance": 4.0,
+      "wait_seconds": 8.0
+    },
+    "deed_hours": 12.0,
+    "keen_trait": "base:trait:social",
+    "shy_trait": "base:trait:loner"
   }
 }

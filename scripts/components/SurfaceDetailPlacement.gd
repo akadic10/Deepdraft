@@ -76,6 +76,9 @@ func candidate(key: String, definition: Dictionary, cell: Vector2i, flora: Node)
 				return reject("water")
 			if WorldGenerator.get_surface_y(px, pz) != y:
 				return reject("shelf")
+			# A cliff pass stays open: nothing comes up in it or against it (doc 43).
+			if WorldGenerator.is_pass_column(px, pz):
+				return reject("pass")
 	var cliff_distance := -1
 	if String(pl.get("habitat", "")) == "cliff_foot":
 		cliff_distance = _cliff_distance(Vector3i(x, y, z), width, pl)

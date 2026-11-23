@@ -72,6 +72,7 @@ func _run() -> void:
 	var status: String = crafting.status(order, inventory_script.snapshot(drops, furniture))
 	_expect(status == "Needs a Carpenter" and order.worker_id < 0 and _count(oak) == 2, "only a Carpenter saws planks: with none the order needs one: %s" % status)
 	worker.profession = CARPENTER
+	_standard_work(CARPENTER)   # Standard pieces, with their plain names and appeal (doc 318)
 	tasks.work_policy_changed()
 	crafting._refresh()
 	_expect(await _completed(id), "the Carpenter saws both batches")

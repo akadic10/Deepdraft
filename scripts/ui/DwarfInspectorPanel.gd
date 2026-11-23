@@ -8,6 +8,8 @@ extends MarginContainer
 ##   the mood's face, word and happiness.
 ## - Six tabs. Overview: what the dwarf is doing and where they are heading, Rest and Food
 ##   with the pictures from over their head, what they carry, and the latest two thoughts.
+##   Under Food, the kinds of food eaten lately (doc 41, "A balanced diet"): a tile for each
+##   kind, lit once eaten, and the diet's line.
 ##   Mood: the thoughts as cards, what weighs on them on the left and what lifts their
 ##   spirits on the right, over the mood's face, word and line and the five-step scale.
 ##   Traits: the stats (doc 41 "Stats"), Body and Mind as two columns of rows (picture, name, the
@@ -116,6 +118,9 @@ var _needs: GridContainer
 var _rest: Dictionary
 var _food: Dictionary
 var _food_effects: Label
+var _diet_row: HBoxContainer
+var _diet_tiles: HBoxContainer
+var _diet_line: Label
 var _health_need: Dictionary
 var _carry_heading: Label
 var _carry_row: HBoxContainer
@@ -150,6 +155,7 @@ var _profession_frame: PanelContainer
 var _profession_icon: TextureRect
 var _profession_title: Label
 var _profession_line: Label
+var _profession_quality: Label
 var _profession_bar: ProgressBar
 var _profession_summary: Label
 var _rewards_heading: Label
@@ -311,6 +317,17 @@ func _build_overview(page: VBoxContainer) -> void:
 	_rest = _need(_needs, "rest", "Rest")
 	_rest.panel.tooltip_text = "Current rest level. Dwarves sleep when tired."
 	_food = _need(_needs, "food", "Food")
+	# The kinds of food eaten lately (doc 41, "A balanced diet"): a tile each, lit once eaten.
+	_diet_row = HBoxContainer.new()
+	_diet_row.add_theme_constant_override("separation", 8)
+	_diet_row.mouse_filter = Control.MOUSE_FILTER_PASS
+	_food.column.add_child(_diet_row)
+	_diet_tiles = HBoxContainer.new()
+	_diet_tiles.add_theme_constant_override("separation", 4)
+	_diet_row.add_child(_diet_tiles)
+	_diet_line = _text(_diet_row, "", MEDIUM.small, MUTED)
+	_diet_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_diet_line.mouse_filter = Control.MOUSE_FILTER_PASS
 	_food_effects = _text(_food.column, "", MEDIUM.small, HAY)
 	# Health (doc 41 "Health") under Rest and Food, its bar in heart red.
 	_health_need = _need(_needs, "health", "Health")
@@ -450,6 +467,7 @@ func _build_profession(page: VBoxContainer) -> void:
 	_profession_title = _text(identity, "", MEDIUM.title, UITheme.CARD_TITLE, true)
 	_profession_bar = _bar(identity)
 	_profession_line = _text(identity, "", MEDIUM.body, MUTED)
+	_profession_quality = _text(identity, "", MEDIUM.body, UITheme.HAY)   # what the dwarf's work is worth (doc 318)
 	# The tab's action, near the top so it never scrolls out of view.
 	_change_profession = Button.new()
 	_change_profession.text = "Change profession"
@@ -534,6 +552,8 @@ func show_data(data: Dictionary, following: bool) -> void:
 	_profession_title.text = role
 	_profession_bar.value = _experience_bar.value
 	_profession_line.text = _experience.text
+	_profession_quality.text = String(experience.get("quality", ""))
+	_profession_quality.visible = not _profession_quality.text.is_empty()
 	_profession_summary.text = String(experience.get("summary", ""))
 	# A Ranger's tab keeps their catch log instead of the list (doc 292, concept C).
 	var log: Dictionary = experience.get("catch_log", {})
@@ -571,6 +591,21 @@ func _show_overview(data: Dictionary) -> void:
 	_food.panel.tooltip_text = String(food.detail)
 	_food_effects.text = String(food.effects)
 	_food_effects.visible = not _food_effects.text.is_empty()
+	var diet: Dictionary = food.diet
+	if _changed("diet", diet.kinds):
+		_clear(_diet_tiles)
+		for kind: Dictionary in diet.kinds:
+			var picture := _picture_rect()
+			picture.texture = _texture(String(kind.icon))
+			var tile := UITheme.framed_picture(picture)
+			tile.custom_minimum_size = Vector2.ONE * roundf(float(_size.need) * 0.62)
+			tile.modulate = Color.WHITE if bool(kind.eaten) else Color(1, 1, 1, 0.45)   # a kind gone without stays dim
+			tile.mouse_filter = Control.MOUSE_FILTER_PASS
+			tile.tooltip_text = String(kind.words)
+			_diet_tiles.add_child(tile)
+	_diet_line.text = String(diet.line)
+	_diet_line.add_theme_color_override("font_color", {"good": MOSS, "bad": RUST}.get(String(diet.tone), MUTED))
+	_diet_line.tooltip_text = String(diet.about)
 	_carry_heading.text = "CARRYING · %d / %d" % [data.load, data.capacity]
 	var lines: Array[String] = []
 	for entry: Dictionary in data.cargo:
@@ -882,7 +917,7 @@ func _apply_size() -> void:
 	for label: Label in _headings: label.add_theme_font_size_override("font_size", s.label)
 	_see_mood.add_theme_font_size_override("font_size", s.label)
 	UITheme.format_label(_activity, true, int(s.title), UITheme.CARD_TITLE)
-	for label: Label in [_explanation, _destination, _cargo, _latest_empty, _bad_empty, _good_empty, _happiness, _traits_note, _profession_line]:
+	for label: Label in [_explanation, _destination, _cargo, _latest_empty, _bad_empty, _good_empty, _happiness, _traits_note, _profession_line, _profession_quality]:
 		label.add_theme_font_size_override("font_size", s.text)
 	_concern_title.add_theme_font_size_override("font_size", s.text)
 	_concern_help.add_theme_font_size_override("font_size", int(s.text))
@@ -895,6 +930,7 @@ func _apply_size() -> void:
 		need.status.add_theme_font_size_override("font_size", s.text)
 		need.bar.custom_minimum_size.y = maxf(8.0, float(s.bar) - 2.0)
 	_food_effects.add_theme_font_size_override("font_size", int(s.text))
+	_diet_line.add_theme_font_size_override("font_size", int(s.label))
 	_cargo.custom_minimum_size.x = 0.0
 	for grid: GridContainer in [_latest, _mood_columns]:
 		grid.columns = int(s.thought_columns)

@@ -47,6 +47,7 @@ func _run() -> void:
 	zone.set_item_accepted(HOE, false)
 	# A Carpenter makes it at their bench.
 	worker.profession = CARPENTER
+	_standard_work(CARPENTER)   # Standard pieces, with their plain names and appeal (doc 318)
 	tasks.work_policy_changed()
 	furniture._install(CARPENTER_BENCH, furniture.get_defs()[CARPENTER_BENCH], Vector3i(44, 20, 41), 0, "base:material:pine")
 	drops.spawn_drop(PINE_PLANK, 4, Vector3i(42, 21, 40))

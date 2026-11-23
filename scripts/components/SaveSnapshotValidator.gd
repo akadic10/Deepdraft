@@ -8,13 +8,14 @@ extends RefCounted
 ## Additional fields are allowed; required fields must still match their types.
 ## Autoload-free (worker threads and startup use it), hence WorldSize.
 const WorldSize = preload("res://scripts/systems/WorldSize.gd")
+const ItemMake = preload("res://scripts/components/ItemMake.gd")
 const SettlementName = preload("res://scripts/components/SettlementName.gd")
 
 const FILTER := {"tags": [TYPE_STRING], "items": [TYPE_STRING], "excluded_items": [TYPE_STRING]}
 ## A furniture container's goods (doc 294), saved with its piece.
-const CONTAINER := {"stacks": [{"slot": TYPE_INT, "item": "item", "count": "positive_int", "material_id": "material", "?instance_id": TYPE_STRING, "?spoil": TYPE_FLOAT}],
+const CONTAINER := {"stacks": [{"slot": TYPE_INT, "item": "item", "count": "positive_int", "material_id": "make", "?instance_id": TYPE_STRING, "?spoil": TYPE_FLOAT}],
 	"storage_filter": FILTER, "priority": TYPE_INT}
-const CARGO := {"item_key": "item", "count": "positive_int", "disallowed": TYPE_BOOL, "?instance_id": TYPE_STRING, "?material_id": "material", "?spoil": TYPE_FLOAT}
+const CARGO := {"item_key": "item", "count": "positive_int", "disallowed": TYPE_BOOL, "?instance_id": TYPE_STRING, "?material_id": "make", "?spoil": TYPE_FLOAT}
 ## What an event's words take (EventLog): numbers, proper names, and ids the game still has.
 const EVENT_FIELDS := {"?count": TYPE_INT, "?name": TYPE_STRING, "?item": "item", "?crop": "crop", "?profession": "profession",
 	"?season": "key", "?event": "key", "?edge": TYPE_STRING, "?where": "key", "?days": TYPE_FLOAT, "?field": TYPE_INT}
@@ -76,35 +77,38 @@ const SCENE := {
 			"?uproot_work_seconds": TYPE_FLOAT}],
 		"planted": [{"id": "key", "definition": "plant", "origin": "cell", "yaw": TYPE_INT}],
 		"next_plant_id": TYPE_INT,
+		"?woodland": {"wet": TYPE_BOOL, "plants": [{"id": "key", "definition": "plant", "origin": "cell", "yaw": TYPE_INT, "day": TYPE_INT}]},
 	},
 	"settlement_flag": {"founded": TYPE_BOOL, "cell": "cell", "name": TYPE_STRING, "founded_day": TYPE_INT},
 	"stockpiles": {"zones": [{"id": TYPE_INT, "cells": ["cell"],
 		"storage_filter": FILTER, "?priority": TYPE_INT,
-		"stacks": [{"cell": "cell", "item": "item", "count": "positive_int", "disallowed": TYPE_BOOL, "?instance_id": TYPE_STRING, "?material_id": "material", "?spoil": TYPE_FLOAT}]}]},
+		"stacks": [{"cell": "cell", "item": "item", "count": "positive_int", "disallowed": TYPE_BOOL, "?instance_id": TYPE_STRING, "?material_id": "make", "?spoil": TYPE_FLOAT}]}]},
 	"furniture": {
 		"moves": {"next_id":"positive_int","records":{"*":{"key":"furniture","installed_id":TYPE_INT,"assigned_dwarf_id":TYPE_INT,
 			"?storage": {"storage_filter": FILTER, "priority": TYPE_INT}}}},
 		"ghosts": [{"id": TYPE_INT, "key": "furniture", "origin": "cell", "yaw": TYPE_INT,
-			"required_material_id": "material", "?plant_work": TYPE_FLOAT, "?plant_id": TYPE_STRING, "?stone_id": TYPE_STRING, "?move_id":TYPE_STRING}],
+			"required_material_id": "make", "?plant_work": TYPE_FLOAT, "?plant_id": TYPE_STRING, "?stone_id": TYPE_STRING, "?move_id":TYPE_STRING}],
 		"installed": [{"id": TYPE_INT, "key": "furniture", "origin": "cell", "yaw": TYPE_INT,
-			"flagged_uninstall": TYPE_BOOL, "material_id": "material", "?assigned_dwarf_id": TYPE_INT, "?storage": CONTAINER}],
+			"flagged_uninstall": TYPE_BOOL, "material_id": "make", "?assigned_dwarf_id": TYPE_INT, "?storage": CONTAINER}],
 	},
 	"ladders": {"routes": [{"id": TYPE_INT, "key": "key", "base": "cell", "yaw": TYPE_INT,
 		"height": TYPE_INT, "built": TYPE_INT, "?materials": ["material"], "?required_material_id": "material", "mode": TYPE_STRING, "progress": TYPE_FLOAT}], "next_id": TYPE_INT},
 	"items": {"loose": [{"item_key": "item", "position": "vector", "rotation_y": TYPE_FLOAT,
-		"count": "positive_int", "disallowed": TYPE_BOOL, "?instance_id": TYPE_STRING, "?material_id": "material", "?spoil": TYPE_FLOAT}]},
+		"count": "positive_int", "disallowed": TYPE_BOOL, "?instance_id": TYPE_STRING, "?material_id": "make", "?spoil": TYPE_FLOAT}]},
 	"dwarves": {"birth_index": TYPE_INT, "settlement_anchor": "cell", "roster": [{
 		"id": TYPE_INT, "name": TYPE_STRING, "gender": TYPE_STRING, "appearance": {"*": TYPE_STRING},
 		"traits": ["trait"], "tastes": {"*": "key"}, "found_tastes": ["key"], "stats": {"*": TYPE_INT}, "?health": TYPE_FLOAT, "profession": "profession", "profession_experience": {"*": TYPE_INT},
 		"?catch_log": {"?caught": {"*": TYPE_INT}, "?big": TYPE_INT, "?dried": TYPE_INT, "?day": TYPE_INT, "?today": TYPE_INT, "?best": TYPE_INT, "?best_day": TYPE_INT},
 		"work_permissions": {"*": TYPE_BOOL}, "position": "vector", "rotation_y": TYPE_FLOAT,
 		"sleep": TYPE_FLOAT, "sleeping": TYPE_BOOL, "sleep_hours_left": TYPE_FLOAT,
-		"food": {"value":TYPE_FLOAT,"last_meal":TYPE_STRING,"last_dining":TYPE_STRING,"hours_since_meal":TYPE_FLOAT,"retry_hours":TYPE_FLOAT},
+		"food": {"value":TYPE_FLOAT,"last_meal":TYPE_STRING,"last_dining":TYPE_STRING,"hours_since_meal":TYPE_FLOAT,"retry_hours":TYPE_FLOAT,
+			"diet": {"eating_hours":TYPE_FLOAT,"kinds":{"*":TYPE_FLOAT}}},
 		"mood": {"personal_sleep_hours":TYPE_FLOAT,"bedroom_memory_hours":TYPE_FLOAT,
 			"dining_outcome":TYPE_STRING,"dining_memory_hours":TYPE_FLOAT,
 			"recreation_memory_hours":TYPE_FLOAT,"recreation_retry_hours":TYPE_FLOAT,
 			"?solo_recreation_memory_hours":TYPE_FLOAT,
 			"?grill_memory_hours":TYPE_FLOAT,"?grill_together_memory_hours":TYPE_FLOAT,
+			"?hello_hours":TYPE_FLOAT,"?chat_hours":TYPE_FLOAT,"?chat_bonus":TYPE_FLOAT,"?chat_with":TYPE_STRING,
 			"cold_sleep_hours":TYPE_FLOAT,"cold_memory_hours":TYPE_FLOAT,
 			"chilly_sleep_hours":TYPE_FLOAT,"chilly_memory_hours":TYPE_FLOAT,
 			"hot_sleep_hours":TYPE_FLOAT,"hot_memory_hours":TYPE_FLOAT,
@@ -311,6 +315,8 @@ static func validate_captured(snapshot: Dictionary, schema_version: int, catalog
 		if not tool.is_empty() and not catalogs.items.has(tool): return "save.scene.dwarves names unknown item '%s'; start a new world." % tool
 		if float(dwarf.food.value)<0.0 or float(dwarf.food.value)>1.0 or float(dwarf.food.hours_since_meal)<0.0 or float(dwarf.food.retry_hours)<0.0:
 			return "save.scene.dwarves has invalid food need or meal timing."
+		if float(dwarf.food.diet.eating_hours)<0.0 or dwarf.food.diet.kinds.values().any(func(hours: Variant) -> bool: return float(hours)<0.0):
+			return "save.scene.dwarves has invalid diet timing."
 		for outcome in [dwarf.food.last_dining,dwarf.mood.dining_outcome]:
 			if outcome not in ["","proper","seat_only","table_only","neither","fire"]: return "save.scene.dwarves has an invalid dining outcome."
 		for field: String in dwarf.mood:
@@ -391,7 +397,16 @@ static func _validate_stones(scene: Dictionary, catalogs: Dictionary) -> String:
 		owners[id] = 1 if stone.placed else 0
 	var goods := saved_goods(scene)
 	for dwarf: Dictionary in scene.dwarves.roster:
-		if not catalogs.materials.has(String(dwarf.equipment.get("material_id", ""))): return "save.scene has an unknown equipped material."
+		var make := String(dwarf.equipment.get("material_id", ""))
+		if not _validate(make, "make", "save.scene.dwarves equipment", catalogs).is_empty(): return "save.scene has an unknown equipped material."
+		if not _carries(String(dwarf.equipment.get("tool", "")), make, catalogs): return "save.scene has an equipped tool with a quality it cannot carry."
+	# Only a good that says so carries quality (doc 318): a tier on any other is not a save the game wrote.
+	for item: Dictionary in goods:
+		if not _carries(String(item.get("item_key", item.get("item", ""))), String(item.get("material_id", "")), catalogs):
+			return "save.scene has a good with a quality it cannot carry."
+	for piece: Dictionary in scene.furniture.installed:
+		if not _carries(String(catalogs.furniture.get(String(piece.key), {}).get("item_key", "")), String(piece.get("material_id", "")), catalogs):
+			return "save.scene.furniture has a piece with a quality it cannot carry."
 	for item: Dictionary in goods:
 		var key := String(item.get("item_key", item.get("item", "")))
 		if key not in ["base:item:wet_stone", "base:item:dry_stone"]: continue
@@ -412,6 +427,11 @@ static func _validate_stones(scene: Dictionary, catalogs: Dictionary) -> String:
 
 ## Every good a save holds: loose, in stockpile zones, in storage furniture (doc 294) and carried.
 ## Stacks name their item "item_key" or "item"; the checks read either.
+## Whether a good may have this make by its quality: none recorded, or the good carries quality.
+static func _carries(item_key: String, make: String, catalogs: Dictionary) -> bool:
+	return ItemMake.quality(make).is_empty() or bool(catalogs.items.get(item_key, {}).get("quality", false))
+
+
 static func saved_goods(scene: Dictionary) -> Array:
 	var goods: Array = scene.items.loose.duplicate()
 	for zone: Dictionary in scene.stockpiles.zones: goods.append_array(zone.stacks)
@@ -499,6 +519,11 @@ static func _validate(value: Variant, rule: Variant, path: String, catalogs: Dic
 			return ""
 		"material":
 			return "" if value is String and catalogs.materials.has(value) else "%s has an unknown material." % path
+		"make":
+			# A good's make (doc 318): its material, with its quality when it is not Standard.
+			if not value is String or not catalogs.materials.has(ItemMake.material(value)): return "%s has an unknown material." % path
+			if value.contains(ItemMake.MARK) and not catalogs.qualities.has(ItemMake.quality(value)): return "%s has an unknown quality." % path
+			return ""
 		"furniture", "item", "recipe", "tree", "plant", "profession", "trait", "crop", "event line":
 			# Content the game no longer defines cannot be restored.
 			var catalog: Dictionary = catalogs[CONTENT_CATALOGS[rule]]

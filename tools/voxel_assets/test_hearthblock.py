@@ -92,6 +92,35 @@ class HearthblockTests(unittest.TestCase):
         self.assertEqual(fish, recipe['ingredient_count'], 'the rack shows as many fish as a Ranger hangs')
         self.assertEqual(recipe['output_count'], recipe['ingredient_count'], 'and as many come down dried')
 
+    def test_mushroom_rack_shows_the_batch_it_dries(self):
+        # The drying mushrooms are one model, shown whole while a batch dries (doc 316, step 2): one
+        # mushroom on each of the rack's four points, as many as the recipe dries and gives. The part
+        # is laid over the rack at the same origin, so it shares no cell with it, each mushroom sits
+        # down on its point, and rack and mushrooms keep inside the 1 x 1 tile and its collision box.
+        recipe = next(r for r in read_json('data/recipes/recipes.json')['recipes'] if r['id'] == 'base:recipe:dried_mushrooms')
+        rack = set(self.cells('mushroom_rack'))
+        left = set(self.cells('parts/mushroom_rack_mushrooms', 'mushrooms'))
+        self.assertFalse(rack & left, 'the mushrooms share no cell with the rack')
+        definition = read_json('data/furniture/mushroom_rack.json')
+        self.assertEqual((definition['footprint']['width'], definition['footprint']['depth']), (1, 1))
+        high = round(definition['collision_regions'][0]['max'][1] * 16)
+        self.assertTrue(all(-8 <= x < 8 and 0 <= y < high and -8 <= z < 8 for x, y, z in rack | left))
+        mushrooms = 0
+        while left:
+            stack = [left.pop()]
+            mushrooms += 1
+            on_point = False
+            while stack:
+                x, y, z = stack.pop()
+                on_point = on_point or (x, y - 1, z) in rack or any(q in rack for q in ((x + 1, y, z), (x - 1, y, z), (x, y, z + 1), (x, y, z - 1)))
+                for q in [(x + i, y + j, z + k) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1)]:
+                    if q in left:
+                        left.remove(q)
+                        stack.append(q)
+            self.assertTrue(on_point, 'every mushroom rests on the rack')
+        self.assertEqual(mushrooms, recipe['ingredient_count'], 'the rack shows as many mushrooms as a Ranger sets on it')
+        self.assertEqual(recipe['output_count'], recipe['ingredient_count'], 'and as many come down dried')
+
     def test_tables_keep_seated_legs_clear(self):
         for piece in ('dining_table', 'board_game_table'):
             boxes = read_json('data/furniture/' + piece + '.json')['seating_obstacles']

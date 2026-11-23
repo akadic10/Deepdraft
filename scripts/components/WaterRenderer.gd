@@ -1,8 +1,9 @@
 extends Node3D
 
-## Opaque, fractionally filled voxel water. One mesh per 32×32 tile; no nodes
-## per cell. Geometry builds from private snapshots on workers; only bounded
-## snapshot/mesh uploads run here. The terrain mesh renders the bed underneath.
+## Opaque, fractionally filled voxel water, painted by depth, banks, current and falls
+## (doc 33, "Voxel presentation"). One mesh per 32×32 tile; no nodes per cell. Geometry
+## builds from private snapshots on workers; only bounded snapshot/mesh uploads run
+## here. The terrain mesh renders the bed underneath.
 var terrain: Node3D
 var material: ShaderMaterial
 var _tiles: Dictionary = {}
@@ -11,12 +12,22 @@ var _slice := -1
 var motion := preload("res://scripts/components/WaterSurfaceMotion.gd").new()
 var _motion_time := -1.0
 var _motion_flow: RefCounted
-var _falls: Dictionary = {}
-var _splash_sites: Dictionary = {}
-var _splash: MultiMeshInstance3D
+## Tile -> the falls it draws: {"point" where it lands, "key" the water it leaves,
+## "normal" and "side" of its sheet, "height" in blocks}. WaterSound reads it too.
+var fall_sites: Dictionary = {}
+var _mist: MultiMeshInstance3D
+## The water clock the eye sees, kept small enough for the shader's arithmetic.
+var _shown_time := 0.0
 var _sound: Node3D
 const MeshBuilder := preload("res://scripts/components/WaterMeshBuilder.gd")
 const Flow := preload("res://scripts/components/WaterFlow.gd")
+const Palette := preload("res://scripts/components/WaterPalette.gd")
+const SHADER := preload("res://scripts/shaders/water_surface.gdshader")
+const AROUND: Array[Vector2i] = [Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1),
+	Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(1,1)]
+const MIST_CUBES := 2048
+## The shader's time wraps here. One frame an hour of running water its marks jump.
+const CLOCK_WRAP := 3600.0
 var _pending: Dictionary = {} # Tile -> first dirty wall-clock time; repeated edits coalesce.
 var _jobs: Array[Dictionary] = []
 var _last_inputs: Dictionary = {}
@@ -36,24 +47,23 @@ var last_update_ms: Dictionary = {}
 func _ready() -> void:
 	terrain.visible_volume_changed.connect(func(): _view_dirty = true)
 	WaterManager.surface_changed.connect(_on_surface_changed)
+	# A film of water shows the ground under it in that ground's colour of the season.
+	WorldClock.season_changed.connect(func(_season: String): _view_dirty = true)
 	var base := StandardMaterial3D.new()
 	base.vertex_color_use_as_albedo = true
-	base.roughness = 0.65
-	base.metallic_specular = 0.12
-	material = terrain.underground_lighting.make_material(base,true)
-	material.set_shader_parameter("water_surface",true)
+	material = terrain.underground_lighting.make_material(base,false,SHADER)
+	material.set_shader_parameter("water_reach",Vector3(MeshBuilder.BANK_REACH,MeshBuilder.FOOT_REACH,MeshBuilder.LIP_REACH))
+	material.set_shader_parameter("water_film_depth",MeshBuilder.FILM_DEPTH)
 	material.set_shader_parameter("water_motion",motion.upload())
-	_splash = MultiMeshInstance3D.new()
-	_splash.multimesh = MultiMesh.new()
-	_splash.multimesh.transform_format = MultiMesh.TRANSFORM_3D
-	_splash.multimesh.mesh = BoxMesh.new()
-	_splash.multimesh.instance_count = 512
-	_splash.multimesh.visible_instance_count = 0
-	var foam := StandardMaterial3D.new()
-	foam.albedo_color = Color("#C6EDF0")
-	_splash.material_override = terrain.underground_lighting.make_material(foam)
-	_splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_splash)
+	_mist = MultiMeshInstance3D.new()
+	_mist.multimesh = MultiMesh.new()
+	_mist.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+	_mist.multimesh.mesh = BoxMesh.new()
+	_mist.multimesh.instance_count = MIST_CUBES
+	_mist.multimesh.visible_instance_count = 0
+	_mist.material_override = terrain.underground_lighting.make_material(StandardMaterial3D.new())
+	_mist.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_mist)
 	var stones := preload("res://scripts/components/WaterStones.gd").new()
 	stones.name = "Stones"
 	stones.terrain = terrain
@@ -68,6 +78,10 @@ func _process(_delta: float) -> void:
 	visible = WaterManager.initialized
 	if not WaterManager.initialized: return
 	if _sound == null:
+		# The world's water file is read by now: give the water and its mist their colours.
+		var look: Dictionary = WorldGenerator.water_profile.rendering
+		Palette.apply(material,look)
+		(_mist.material_override as ShaderMaterial).set_shader_parameter("tint",Color(String(look.colors.foam)))
 		_sound = preload("res://scripts/components/WaterSound.gd").new()
 		_sound.water_view = self
 		add_child(_sound)
@@ -77,7 +91,8 @@ func _process(_delta: float) -> void:
 		_motion_flow.surface_flux.clear()
 		_motion_time = WaterManager.elapsed
 		motion.reset()
-	material.set_shader_parameter("water_time",WaterManager.elapsed)
+	_shown_time = fposmod(WaterManager.smooth_elapsed,CLOCK_WRAP)
+	material.set_shader_parameter("water_time",_shown_time)
 	var stage := Time.get_ticks_usec() if profile_updates else 0
 	var motion_started := Time.get_ticks_usec()
 	var motion_budget := maxi(1,roundi(float(WorldGenerator.water_profile.rendering.get("motion_budget_ms",1.0))*1000.0))
@@ -100,31 +115,40 @@ func _process(_delta: float) -> void:
 	material.set_shader_parameter("water_motion",motion.upload())
 	if profile_updates: last_update_ms.texture = (Time.get_ticks_usec()-stage)/1000.0
 	stage = Time.get_ticks_usec() if profile_updates else 0
-	_animate_splash()
+	_animate_mist()
 	if profile_updates:
-		last_update_ms.splash = (Time.get_ticks_usec()-stage)/1000.0
+		last_update_ms.mist = (Time.get_ticks_usec()-stage)/1000.0
 		last_update_ms.total = (Time.get_ticks_usec()-started)/1000.0
 
-func _animate_splash() -> void:
+## Small white cubes that lift off a fall's foot, swell, drift out over the pool and
+## fade. One batch for every fall in view; they stand above the water, so a steep
+## camera sees them where it cannot see the fall's face.
+func _animate_mist() -> void:
 	var index := 0
 	var camera := get_viewport().get_camera_3d()
-	for sites: Array in _splash_sites.values():
+	for sites: Array in fall_sites.values():
 		for site: Dictionary in sites:
-			var origin: Vector3 = site.point
-			var strength := clampf(motion.velocity(site.key).length()/0.3,0.0,1.0)
-			if strength < 0.1 or (camera != null and camera.global_position.distance_squared_to(origin)>6400): continue
-			var seed_value := fposmod(origin.x*0.754877+origin.z*0.56984,1.0)
-			for j in 3:
-				if index >= 512: break
-				var phase := fposmod(WaterManager.elapsed*(0.7+seed_value*0.3)+j*0.371+seed_value,1.0)
-				var height := sin(phase*PI)*(0.2+strength*0.3)
-				var angle := seed_value*TAU+j*2.39996
-				var direction := Vector3(cos(angle),0,sin(angle))
-				var pos := origin+direction*phase*0.38+Vector3(0,height,0)
-				var size := (0.07+0.035*seed_value)*sin(phase*PI)*strength
-				_splash.multimesh.set_instance_transform(index,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*size),pos))
+			var foot: Vector3 = site.point
+			# In view by its foot or by where its cubes drift to, so none pops at the screen's edge.
+			if camera != null and (camera.global_position.distance_squared_to(foot) > 14400.0
+					or not (camera.is_position_in_frustum(foot) or camera.is_position_in_frustum(foot+(site.normal as Vector3)*2.0+Vector3.UP))): continue
+			var strength := clampf(motion.current(site.key).length()/0.3,0.0,1.0)
+			if strength < 0.1: continue
+			var high: float = minf(site.height,8.0)
+			var count := clampi(int((4.0+float(site.height)*1.5)*(0.5+0.5*strength)),5,18)
+			var seed_value := fposmod(foot.x*0.754877+foot.z*0.56984+foot.y*0.31,1.0)
+			for j in count:
+				if index >= MIST_CUBES: break
+				var h := fposmod(seed_value*37.0+j*0.6180339,1.0)
+				var phase := fposmod(_shown_time*(0.35+h*0.25)+h*5.0+j*0.37,1.0)
+				var across := (fposmod(h*7.3+j*0.41,1.0)-0.5)*0.95
+				var out := 0.1+phase*(0.8+0.1*high)*(0.6+h*0.8)
+				var up := sin(phase*PI)*(0.3+0.1*high)+phase*0.2
+				var pos: Vector3 = foot+(site.side as Vector3)*across+(site.normal as Vector3)*out+Vector3.UP*up
+				var size := (0.1+0.09*h)*sin(phase*PI)
+				_mist.multimesh.set_instance_transform(index,Transform3D(Basis.IDENTITY.scaled(Vector3.ONE*size),pos))
 				index += 1
-	_splash.multimesh.visible_instance_count = index
+	_mist.multimesh.visible_instance_count = index
 
 func _invalidate_view() -> void:
 	_epoch += 1
@@ -137,36 +161,45 @@ func _invalidate_view() -> void:
 	for tile: Vector2i in _tiles:
 		_tiles[tile].visible = false
 		_queue_tile(tile)
-	_falls.clear()
-	_splash_sites.clear()
+	fall_sites.clear()
 	for key: Vector3i in WaterManager.flow.mass:
 		_queue_tile(Vector2i(int(key.x/32.0),int(key.z/32.0)))
 
 ## A tile keeps its last build until its water moved visibly: by
 ## rendering.redraw_level_step since that build, or across standing depth. In a
 ## steady river 73% of tile changes per tick are under 1/1024 block (2026-10-22
-## probe); redrawing each one kept the mesh queue seconds behind. A changed cell
-## also counts for the neighbouring tile whose border halo holds it.
+## probe); redrawing each one kept the mesh queue seconds behind. A level that moved
+## also counts for the tile it borders. Water that comes or goes moves banks, falls
+## and their foam, so it counts for every tile whose halo holds it.
 func _on_surface_changed(cells: Array) -> void:
 	var flow = WaterManager.flow
 	var standing := roundi(WaterManager.standing_depth*Flow.UNITS)
 	var step := roundi(float(WorldGenerator.water_profile.rendering.redraw_level_step)*Flow.UNITS)
 	for cell: Vector3i in cells:
 		var units := int(flow.mass.get(cell,0))
-		var checked: Array[Vector2i] = []
-		for offset: Vector2i in [Vector2i.ZERO,Vector2i.LEFT,Vector2i.RIGHT,Vector2i.UP,Vector2i.DOWN]:
-			var col := Vector2i(cell.x,cell.z)+offset
-			var tile := Vector2i(int(col.x/32.0),int(col.y/32.0))
-			if tile in checked or _pending.has(tile): continue
-			checked.append(tile)
-			if not _last_inputs.has(tile):
-				_queue_tile(tile)
-				continue
-			var built: Dictionary = _last_inputs[tile]
-			# A tile drawn empty keeps no mass; only newly standing water matters.
+		var home := Vector2i(cell.x>>5,cell.z>>5)
+		var stands := units >= standing
+		var flipped := stands
+		if _last_inputs.has(home):
+			var built: Dictionary = _last_inputs[home]
+			# A tile drawn empty keeps no mass, only which of its water stood unseen.
 			var before := int(built.mass.get(cell,0))
-			if (before>=standing) != (units>=standing) or (not built.visible.is_empty() and absi(units-before)>=step):
-				_queue_tile(tile)
+			flipped = (before >= standing or built.hidden.has(cell)) != stands
+			if not _pending.has(home) and (flipped or (_draws(built) and absi(units-before) >= step)): _queue_tile(home)
+		elif not _pending.has(home): _queue_tile(home)
+		var reach := MeshBuilder.HALO+1 if flipped else 1
+		var local := Vector2i(cell.x&31,cell.z&31)
+		if local.x >= reach and local.x < 32-reach and local.y >= reach and local.y < 32-reach: continue
+		for offset: Vector2i in AROUND:
+			var tile := Vector2i((cell.x+offset.x*reach)>>5,(cell.z+offset.y*reach)>>5)
+			if tile == home or _pending.has(tile): continue
+			if flipped or not _last_inputs.has(tile): _queue_tile(tile)
+			else:
+				var built: Dictionary = _last_inputs[tile]
+				if _draws(built) and absi(units-int(built.mass.get(cell,0))) >= step: _queue_tile(tile)
+
+func _draws(built: Dictionary) -> bool:
+	return not (built.visible.is_empty() and built.cut.is_empty())
 
 func _queue_tile(tile: Vector2i) -> void:
 	if tile.x < 0 or tile.y < 0 or tile.x >= 32 or tile.y >= 32: return
@@ -238,14 +271,27 @@ func _next_tile(camera: Camera3D) -> Vector2i:
 
 func _capture(tile: Vector2i) -> Dictionary:
 	var flow = WaterManager.flow
-	var snapshot := {"tile":tile,"slice":terrain.slice_y,"standing_depth":WaterManager.standing_depth,
+	var slice: int = terrain.slice_y
+	var standing: float = WaterManager.standing_depth
+	var snapshot := {"tile":tile,"slice":slice,"standing_depth":standing,
 		"epsilon":flow.epsilon,"palette":WorldGenerator.water_profile.rendering.duplicate(true),
-		"spans":{},"mass":{},"visible":{}}
+		"spans":{},"mass":{},"visible":{},"around":{},"cut":{},"beds":{},"hidden":{}}
 	# Copy one compact tile plus its halo in a single pass. Every mutable container
 	# is private; side faces/free-outlet checks can read neighboring columns safely.
-	for x in range(tile.x*32-1,tile.x*32+33):
-		for z in range(tile.y*32-1,tile.y*32+33):
+	# The halo is what banks, falls and their foam are measured over, and one ring
+	# more so a fall at its rim can be told from a step.
+	var x0 := tile.x*32
+	var z0 := tile.y*32
+	var reach := MeshBuilder.HALO+1
+	var wet: Dictionary = WaterManager.water_columns
+	var tall: Array[Vector3i] = []
+	for x in range(x0-reach,x0+32+reach):
+		for z in range(z0-reach,z0+32+reach):
 			var col := Vector2i(x,z)
+			var ring := maxi(maxi(x0-x,x-x0-31),maxi(z0-z,z-z0-31))
+			# Past the first ring only water matters, and asking the solver about ground
+			# that never held any is costly.
+			if ring > 1 and not wet.has(col): continue
 			var spans: Array = flow.spans(col)
 			snapshot.spans[col] = spans.duplicate()
 			for span: Vector2i in spans:
@@ -253,21 +299,42 @@ func _capture(tile: Vector2i) -> Dictionary:
 				var units: int = flow.mass.get(key,0)
 				if units <= 0: continue
 				snapshot.mass[key] = units
-				if x < tile.x*32 or x >= tile.x*32+32 or z < tile.y*32 or z >= tile.y*32+32: continue
 				var amount := float(units)/Flow.UNITS
-				if amount < WaterManager.standing_depth or key.y > terrain.slice_y: continue
-				var top := minf(key.y+amount,terrain.slice_y+1.0)
-				if key.y <= WorldGenerator.get_surface_y(x,z) and not terrain.is_revealed_air(Vector3i(x,mini(ceili(top)-1,terrain.slice_y),z)): continue
+				if ring > MeshBuilder.HALO or amount < standing: continue
+				if key.y > slice:
+					tall.append(key)
+					if ring <= 0: snapshot.hidden[key] = true
+					continue
+				var top := minf(key.y+amount,slice+1.0)
+				if key.y <= WorldGenerator.get_surface_y(x,z) and not terrain.is_revealed_air(Vector3i(x,mini(ceili(top)-1,slice),z)):
+					if ring <= 0: snapshot.hidden[key] = true
+					continue
+				if ring > 0:
+					snapshot.around[key] = motion.slot(key)
+					continue
 				snapshot.visible[key] = motion.slot(key)
+				if amount < MeshBuilder.FILM_DEPTH: snapshot.beds[key] = terrain.ground_color(key+Vector3i.DOWN)
+	# Water above the cut shows only where it falls into view: the sheet under the cut
+	# is drawn, with its foot. Most water above a cut stands over ground above it too.
+	for key: Vector3i in tall:
+		var level: float = flow.level(key)
+		if key.y <= WorldGenerator.get_surface_y(key.x,key.z) and not terrain.is_revealed_air(Vector3i(key.x,ceili(level)-1,key.z)): continue
+		for dir: Vector2i in Flow.DIRECTIONS:
+			var lands := false
+			for span: Vector2i in snapshot.spans.get(Vector2i(key.x,key.z)+dir,[]):
+				if span.x <= slice and span.x < key.y and span.y > key.y: lands = true
+			if not lands: continue
+			snapshot.cut[key] = motion.slot(key)
+			break
 	# Changes to invisible pools/films must not keep rebuilding an empty mesh.
-	if snapshot.visible.is_empty():
+	if not _draws(snapshot):
 		snapshot.spans.clear()
 		snapshot.mass.clear()
+		snapshot.around.clear()
 	return snapshot
 
 func _assign_mesh(tile: Vector2i, result: Dictionary) -> void:
-	_falls[tile] = result.falls
-	_splash_sites[tile] = result.splash_sites
+	fall_sites[tile] = result.falls
 	if not _tiles.has(tile):
 		var node := MeshInstance3D.new()
 		node.name = "Water_%d_%d" % [tile.x,tile.y]
@@ -280,7 +347,7 @@ func _assign_mesh(tile: Vector2i, result: Dictionary) -> void:
 		_tiles[tile].mesh = null
 		return
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,result.arrays)
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,result.arrays,[],{},MeshBuilder.FORMAT)
 	_tiles[tile].mesh = mesh
 
 ## Synchronous entry for geometry fixtures only; live frames always use the queue.

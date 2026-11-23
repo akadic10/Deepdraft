@@ -36,6 +36,8 @@ static func build(generator: Node, domain_counts: Dictionary, layout_profile: Di
 		"surface": compute_surface_metrics(generator),
 		"macro": _compute_macro_layout_metrics(layout_profile, macro_layout, layout_validation),
 		"caves": {"systems": cave_layout["systems"].size(), "floor_columns": cave_layout["columns"].size()},
+		"passes": {"cut": generator.pass_layout.get("passes", []).size(), "places": generator.pass_layout.get("places", 0),
+			"areas": generator.pass_layout.get("areas", 0), "apart": generator.pass_layout.get("apart", 0)},
 		"water": {
 			"lake_center": generator.lake_center,
 			"lake_waterline": lake_waterline,

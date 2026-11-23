@@ -55,6 +55,8 @@ const out = {
     settlement_flag: fromModel(T.settlementFlag()),
     drying_rack: fromModel(T.dryingRack()),
     drying_rack_fish: fromModel(T.dryingRackFish()),
+    mushroom_rack: fromModel(T.mushroomRack()),
+    mushroom_rack_mushrooms: fromModel(T.mushroomRackMushrooms()),
     carpenter_bench: fromModel(T.carpenterBench()),
     mason_bench: fromModel(T.masonBench()),
     stone_stool: fromModel(T.stoneStool()),

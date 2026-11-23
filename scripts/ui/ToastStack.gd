@@ -58,6 +58,12 @@ func show_message(text: String, is_error := false, seconds := 0.0) -> void:
 		seconds if seconds > 0.0 else EventLog.message_seconds(is_error))
 
 
+## A tip (doc 319): words and the picture of the button they point at, in the hay band, wrapped to
+## the toast's width, for `seconds`. Never logged.
+func show_tip(text: String, picture: String, seconds: float) -> void:
+	_add(_toast(text, "", picture, UITheme.TAG_TONES.waiting[0], true), seconds)
+
+
 func _add(toast: PanelContainer, seconds: float) -> void:
 	toast.set_meta("until", Time.get_ticks_msec() + int(seconds * 1000.0))
 	add_child(toast)
@@ -71,7 +77,7 @@ func _drop(toast: Node) -> void:
 	toast.queue_free()
 
 
-func _toast(text: String, detail: String, picture: String, band: Color) -> PanelContainer:
+func _toast(text: String, detail: String, picture: String, band: Color, wrapped := false) -> PanelContainer:
 	var s: Dictionary = SIZES[size_key]
 	var toast := PanelContainer.new()
 	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -99,14 +105,20 @@ func _toast(text: String, detail: String, picture: String, band: Color) -> Panel
 	words.add_theme_constant_override("separation", 2)
 	words.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(words)
-	words.add_child(_label(text, s.text, UITheme.CARD_TITLE))
-	if not detail.is_empty(): words.add_child(_label(detail, s.detail, UITheme.HEARTH_MUTED))
+	# Inside the frame's margins (UITheme.toast_frame: 15 and 18 px), beside the picture.
+	var wrap: float = float(s.width) - 33.0 - (float(s.picture) + float(s.spacing) if texture != null else 0.0) if wrapped else 0.0
+	words.add_child(_label(text, s.text, UITheme.CARD_TITLE, wrap))
+	if not detail.is_empty(): words.add_child(_label(detail, s.detail, UITheme.HEARTH_MUTED, wrap))
 	return toast
 
 
-func _label(text: String, font_size: int, color: Color) -> Label:
+## A label; `wrap` more than 0 wraps its words inside that many pixels.
+func _label(text: String, font_size: int, color: Color, wrap := 0.0) -> Label:
 	var label := Label.new()
 	label.text = text
+	if wrap > 0.0:
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.custom_minimum_size.x = wrap
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	label.add_theme_font_override("font", UITheme.body_font())
 	label.add_theme_font_size_override("font_size", font_size)

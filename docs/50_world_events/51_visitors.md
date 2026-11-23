@@ -92,9 +92,23 @@ signal invasion_started(wave: InvasionWave)
 
 Visitors enter from a fixed **world-edge entry node** placed by the world generator at the mountain's lowest accessible surface point. They must be able to pathfind from that node to their destination or they abort and turn back.
 
+**The walk exists since 2026-11-22.** Cliff passes
+([doc 43](../40_economy_colony/43_mining_materials.md), "Cliff passes") join the shelves, so
+ground at the map's edge leads on foot to every shelf but the summit. In the owner's Torvik
+world the walk from the edge to the colony's door measured about 530 blocks on the planning
+sheets. What is still not built:
+- **Visitors that walk in.** No visitor of any kind exists yet, and no entry node is placed.
+  When one is, it must stand in the walking area the colony is in: in 4 of 160 seeds a small
+  pocket of lowland behind water stays apart from the rest (`WorldGenerator.pass_layout.left`).
+- **Wider walkers.** A pass is three columns wide with treads one column deep. Anything that
+  needs level footing wider than one column, as deer and wolves do, cannot climb one; a cart
+  or a large invader would need wider and deeper treads, a dial in `data/world_gen/passes.json`.
+
 ## Planned: trade road
 
-The trade road is not built: `WorldGenerator` has no road logic. The planned shape is a
+The trade road is not built: `WorldGenerator` has no road logic. The player now chooses where
+to settle, so "a buildable area" names no place: decide with the road whether it becomes the
+marked way through the cliff passes to wherever the flag stands. The planned shape is a
 deterministic mask (derived from `world_seed`, Hard Rule 8) that runs from a map edge to a
 buildable area and is surfaced as packed dirt, with an un-minable road threshold (the
 overview's Trade pillar). The road strip excludes flora (`SurfaceFloraSpawner` must skip its columns; see `42_farming_brewing.md`, World

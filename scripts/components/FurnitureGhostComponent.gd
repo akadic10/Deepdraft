@@ -148,7 +148,7 @@ func _claim_valid() -> bool:
 func item_available() -> bool:
 	if _claim_valid():
 		return true
-	if ((StockpileManager.get_available_total(item_key) > 0 if required_material_id.is_empty() else int(StockpileManager.available_materials(item_key).get(required_material_id, 0)) > 0) if required_instance_id.is_empty() else StockpileManager.has_stored_instance(item_key, required_instance_id)):
+	if ((StockpileManager.get_available_total(item_key) > 0 if required_material_id.is_empty() else StockpileManager.available_of(item_key, required_material_id) > 0) if required_instance_id.is_empty() else StockpileManager.has_stored_instance(item_key, required_instance_id)):
 		return true
 	if drop_manager == null or not is_instance_valid(drop_manager):
 		return false
@@ -169,7 +169,7 @@ func update_lease() -> void:
 		var distance := INF
 		for offer: Dictionary in TaskManager.placement_haul_offers(claim_owner_id()):
 			if String(offer.key) != item_key: continue
-			if not required_material_id.is_empty() and CraftMaterials.of_item(offer.item) != required_material_id: continue
+			if not CraftMaterials.is_of(CraftMaterials.of_item(offer.item), required_material_id): continue
 			if not required_instance_id.is_empty() and String(offer.instance_id) != required_instance_id: continue
 			var candidate: float = offer.item.global_position.distance_squared_to(Vector3(origin_cell))
 			if candidate < distance:
@@ -198,7 +198,8 @@ func ensure_claim() -> void:
 	_claim = null
 	if drop_manager == null or not is_instance_valid(drop_manager):
 		return
-	var item: Node3D = drop_manager.nearest_loose_of_key(item_key, origin_cell, {}, required_instance_id, claim_owner_id(), required_material_id)
+	# The best-made piece of the wanted wood, and the nearest of that tier (doc 318).
+	var item: Node3D = drop_manager.nearest_loose_of_key(item_key, origin_cell, {}, required_instance_id, claim_owner_id(), required_material_id, ItemQuality.BEST_FIRST)
 	if item == null: return
 	_claim = item if drop_manager.reserved_by(item, claim_owner_id()) else drop_manager.reserve_unit(item, claim_owner_id())
 
@@ -332,7 +333,7 @@ func reserve_fetch(dwarf_id: int, dwarf_cell: Vector3i) -> Dictionary:
 			var quoted: Node3D = quote.get("node")
 			if not preload("res://scripts/components/ItemPermission.gd").allowed(quoted): return {}
 			if drop_manager.item_floor_cell(quoted) != quote.cell or drop_manager.item_key_of(quoted) != item_key: return {}
-			if not required_material_id.is_empty() and CraftMaterials.of_item(quoted) != required_material_id: return {}
+			if not CraftMaterials.is_of(CraftMaterials.of_item(quoted), required_material_id): return {}
 			if not required_instance_id.is_empty() and String(quoted.get_meta("instance_id","")) != required_instance_id: return {}
 			if bool(quoted.get_meta("stored",false)) or drop_manager.quantity_of(quoted) <= 0: return {}
 			if quoted == _claim:
@@ -358,7 +359,7 @@ func reserve_fetch(dwarf_id: int, dwarf_cell: Vector3i) -> Dictionary:
 		if not drop_manager.reserve(item, dwarf_id):
 			item = null
 	if item == null:
-		item = drop_manager.nearest_loose_of_key(item_key, dwarf_cell, {}, required_instance_id, -1, required_material_id)
+		item = drop_manager.nearest_loose_of_key(item_key, dwarf_cell, {}, required_instance_id, -1, required_material_id, ItemQuality.BEST_FIRST)
 		if item != null: item = drop_manager.reserve_unit(item, dwarf_id)
 	if item == null:
 		item = StockpileManager.withdraw_item(item_key, dwarf_cell, dwarf_id, required_instance_id, required_material_id)
@@ -402,9 +403,11 @@ func notify_picked_up(dwarf_id: int) -> void:
 
 ## Step 4: the placement animation finished — hand off to the controller's shared
 ## install path (the same _install the DEV button uses).
-func complete_build(_dwarf_id: int) -> void:
+func complete_build(dwarf_id: int) -> void:
 	if install_callback.is_valid():
 		install_callback.call(self)
+	var placer: DwarfAgent = TaskManager.get_agent(dwarf_id)
+	if placer != null: placer.note_deed("placed", {"thing": furniture_key})
 
 
 func can_complete_build() -> bool:

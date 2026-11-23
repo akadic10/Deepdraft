@@ -100,7 +100,9 @@ func _review_views(factory) -> void:
 		_expect(detail._scroll.size.y >= 90, "the equipment page keeps a usable scroll area " + str(viewport))
 		_expect(detail._equipment_page._tool_name.text == "Copper saw", "equipment names actual owned item")
 		_expect(detail._equipment_page._icon.texture != null, "equipment has existing kit thumbnail")
-		_expect(detail._equipment_page._benefit.text.contains("No work-speed bonus"), "equipment states actual benefit")
+		# What the saw gives is worked out from its make (doc 318): a Standard saw changes nothing.
+		_expect(detail._equipment_page._tool_details.text.begins_with("Copper · No work-speed bonus") and detail._equipment_page._benefit.text.begins_with("Enables the Carpenter profession"),
+			"equipment states actual benefit: %s" % detail._equipment_page._tool_details.text)
 		_expect(detail._equipment_page._upgrade_name.text == "Iron saw" and detail._equipment_page._upgrade_status.text.contains("Not craftable"), "future upgrade is named without pretending it exists")
 		_expect(detail._equipment_page._upgrade_method.text.contains("Blacksmith"), "upgrade path explains maker and later assignment")
 		await _equipment_capture("colony_%d" % viewport.x)
@@ -130,7 +132,7 @@ func _review_views(factory) -> void:
 	worker.change_profession(MINER)
 	_expect(await _until_role(MINER), "the Miner collects the pick left from before")
 	var miner: Dictionary = inspection.equipment_details(worker)
-	_expect(miner.name == "Copper pick" and miner.tier == "Copper" and miner.benefit.contains("20% less time") and miner.upgrade_name == "Iron pickaxe",
+	_expect(miner.name == "Copper pick" and miner.tier == "Copper" and miner.effect == "20% less digging time" and miner.quality == "standard" and miner.upgrade_name == "Iron pickaxe",
 		"a Miner's equipment is its copper pick, with what it gives and the forged upgrade to come: %s" % [miner])
 	worker.change_profession(WORKER)
 	var generalist: Dictionary = inspection.equipment_details(worker)

@@ -214,9 +214,6 @@
   "scripts/components/WaterMeshBuilder.gd": {
    "flow._spans": 1
   },
-  "scripts/components/WaterSound.gd": {
-   "water_view._splash_sites": 1
-  },
   "scripts/systems/StockpileManager.gd": {
    "destination._can_haul_key": 1,
    "origin._outgoing": 3,
