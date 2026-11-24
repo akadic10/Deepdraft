@@ -6,10 +6,11 @@ extends Node3D
 ## Provider API: pick_explorer_object(start,end), get_explorer_data(id),
 ## get_explorer_bounds(id), optional perform_explorer_action(id,action).
 ## Optional on_explorer_selected(id) runs on explicit selection, never refresh.
-## Every selection shows in the compact panel beside the dock (doc 260), except a
-## dwarf while Colony dwarves hosts it on its Details card. The one window is the
-## selected dwarf's character sheet, opened from either; rooms, storage and DEV tools
-## keep their own windows.
+## Every selection shows in the compact panel beside the dock (doc 260), except one
+## Colony dwarves hosts on a Details card: a dwarf while its Dwarves section shows, a
+## pet while its Pets section does (set_inspector_host). The one window is the selected
+## dwarf's character sheet, opened from either; rooms, storage and DEV tools keep their
+## own windows.
 @export var window_manager_path: NodePath
 @export var slice_controller_path: NodePath
 ## Tools that take world clicks while active; tools made at run time join the "click_tool"
@@ -26,6 +27,8 @@ const COMPACT_LAYER := 20   # the dock's layer: windows the player opens sit abo
 ## The compact dwarf panel's big button; this controller opens the sheet itself.
 const CHARACTER_SHEET := {"id": "character_sheet", "text": "Character sheet", "primary": true}
 const WINDOW_ID := "character_sheet"
+const NameWindow = preload("res://scripts/ui/NameWindow.gd")
+const NAME_WINDOW_ID := "rename"   # the small window that asks for a name (ask_name)
 const RAY_MAX := 600.0
 const REFRESH_SECONDS := 0.15
 signal selection_changed
@@ -45,9 +48,13 @@ var _dwarf_panel: MarginContainer
 var _inspector_positioned := false
 var _outline_subject: Node3D
 var _outline_offset := Vector3.ZERO
-var _dwarf_host: Control
+var _host: Control          # Colony dwarves' Details card for the section that shows, while the window is open
+var _hosted := false        # what is selected shows on that card, not in the compact panel
 var _compact: Control
 var _sheet_open := false   # the window shows the selected dwarf's character sheet
+var _name_window: UIWindow   # made when a name is first asked for
+var _name_body: Control
+var _name_taker := Callable()
 
 
 func _ready() -> void:
@@ -88,11 +95,14 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Esc's step for the selection (DockUI.cancel), and whether there was anything to do. Colony
-## dwarves owns its close while it hosts the selected dwarf, so only a character sheet open
+## dwarves owns its close while it hosts what is selected, so only a character sheet open
 ## over it closes here; otherwise what is selected is let go.
 func cancel_selection() -> bool:
 	if _click_tool_active(): return false
-	if is_instance_valid(_dwarf_host) and _object_id is DwarfAgent:
+	if _name_window != null and _name_window.visible:   # the small window that asks for a name goes first
+		_manager.close(NAME_WINDOW_ID)
+		return true
+	if is_instance_valid(_host) and _hosted:
 		if not _sheet_open: return false
 		_manager.close(WINDOW_ID)
 		return true
@@ -177,20 +187,23 @@ func select_object(provider: Node, object_id: Variant) -> bool:
 	return true
 
 
-## The overview borrows presentation only; this controller still owns the
-## selected actor, outline, slice guards and camera actions.
-func set_dwarf_inspector_host(panel: Control) -> void:
-	if panel == _dwarf_host: return
-	if is_instance_valid(_dwarf_host):
-		if _object_id is DwarfAgent: clear_selection()
-		_dwarf_host.action_requested.disconnect(_perform_dwarf_action)
-		_dwarf_host.clear_subject()
-		_dwarf_host.hide()
-	_dwarf_host = panel
-	if is_instance_valid(_dwarf_host):
+## Colony dwarves' Details card for the section that shows, or null when the window closes. The
+## card says what it shows (`hosts(data)`): a selection it hosts appears on it instead of in the
+## compact panel, and is let go when the card goes. The overview borrows presentation only; this
+## controller still owns the selected actor, outline, slice guards and camera actions.
+func set_inspector_host(panel: Control) -> void:
+	if panel == _host: return
+	if is_instance_valid(_host):
+		if _hosted: clear_selection()
+		_host.action_requested.disconnect(_perform_dwarf_action)
+		_host.clear_subject()
+		_host.hide()
+	_host = panel
+	_hosted = false
+	if is_instance_valid(_host):
 		_sheet_open = false
-		_dwarf_host.action_requested.connect(_perform_dwarf_action)
-		if _object_id is DwarfAgent:
+		_host.action_requested.connect(_perform_dwarf_action)
+		if _provider != null:
 			_dwarf_panel.clear_subject()
 			_refresh_selected()
 
@@ -216,6 +229,38 @@ func open_character_sheet() -> void:
 	_manager.open(WINDOW_ID)
 	_dwarf_panel.fit()
 	_refresh_selected()
+
+
+## A small window that asks for a name (doc 321: Rename on the cat's card), a field holding `current` under the
+## settlement's rules for a name. Done closes it and hands the name to `taker`, a Callable of the new name; Esc, Cancel
+## or the window's close leave the name as it was. A provider asks for it by this group's name ("object_explorer").
+func ask_name(title: String, current: String, taker: Callable) -> void:
+	if _name_window == null:
+		_name_body = NameWindow.new()
+		_name_window = _manager.register_window(NAME_WINDOW_ID, title, "", _name_body, {"family": "work", "flush": true})
+		_name_window.keep_body_on_screen = true
+		_name_body.chosen.connect(_name_chosen)
+		_name_body.cancelled.connect(func(): _manager.close(NAME_WINDOW_ID))
+	_name_taker = taker
+	_name_window.set_window_title(title)
+	_name_body.begin(current)
+	_manager.open(NAME_WINDOW_ID)
+	_place_name_window.call_deferred()
+
+
+func _name_chosen(new_name: String) -> void:
+	_manager.close(NAME_WINDOW_ID)
+	if _name_taker.is_valid(): _name_taker.call(new_name)
+	_name_taker = Callable()
+
+
+## Upper middle of the screen, once the window has its size.
+func _place_name_window() -> void:
+	if not is_instance_valid(_name_window) or not _name_window.visible: return
+	_name_window.reset_size()
+	var view := get_viewport().get_visible_rect().size
+	_name_window.position = Vector2(roundf((view.x - _name_window.size.x) / 2.0), roundf(view.y * 0.2))
+	_name_window.clamp_to_viewport()
 
 
 func _on_compact_action(action_id: String) -> void:
@@ -252,9 +297,10 @@ func _release_selection() -> void:
 		_compact.clear_subject()
 	if is_instance_valid(_dwarf_panel):
 		_dwarf_panel.clear_subject()
-	if is_instance_valid(_dwarf_host):
-		_dwarf_host.clear_subject()
-		_dwarf_host.hide()
+	if is_instance_valid(_host):
+		_host.clear_subject()
+		_host.hide()
+	_hosted = false
 
 
 func _on_slice_changed(slice_y: int) -> void:
@@ -315,11 +361,11 @@ func _build_compact_panel() -> void:
 
 func _refresh(data: Dictionary) -> void:
 	var dwarf := String(data.get("presentation", "")) == "dwarf"
-	var hosted := dwarf and is_instance_valid(_dwarf_host)
-	_compact.visible = not hosted
-	if hosted:
-		_dwarf_host.show()
-		_dwarf_host.show_data(data, bool(_provider.call("is_following", _object_id)))
+	_hosted = is_instance_valid(_host) and bool(_host.hosts(data))
+	_compact.visible = not _hosted
+	if _hosted:
+		_host.show()
+		_host.show_data(data, bool(_provider.call("is_following", _object_id)))
 	else:
 		if dwarf: data.actions = data.get("actions", []) + [CHARACTER_SHEET]
 		_compact.show_data(data)
@@ -354,7 +400,7 @@ func _perform_action(action_id: String) -> void:
 func _perform_dwarf_action(action_id: String) -> void:
 	if not is_instance_valid(_provider):
 		return
-	if action_id == "character_sheet":   # Colony dwarves' Details card
+	if action_id == "character_sheet":   # Colony dwarves' Details card for a dwarf
 		open_character_sheet()
 		return
 	if action_id == "follow" and bool(_provider.call("is_following", _object_id)):

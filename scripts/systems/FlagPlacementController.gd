@@ -29,12 +29,14 @@ extends Node3D
 const FLAG_MODEL := "res://assets/models/furniture/settlement_flag.glb"
 const FURNITURE_KEY := "base:furniture:settlement_flag"
 const NAMES_PATH := "res://data/colony/settlement_names.json"
+const FOUNDING_PATH := "res://data/colony/founding.json"
 const WORLD_EDGE_MARGIN := 2       # reject placement hugging the world border
 const RAY_STEP := 0.5
 const RAY_MAX := 700.0
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
 const Pictures = preload("res://scripts/components/Pictures.gd")
 const SettlementName = preload("res://scripts/components/SettlementName.gd")
+const Wildlife = preload("res://scripts/systems/WildlifeManager.gd")
 
 const GHOST_VALID := Color(0.35, 1.0, 0.45, 0.55)
 const GHOST_INVALID := Color(1.0, 0.30, 0.25, 0.55)
@@ -51,6 +53,7 @@ var settlement_name := ""
 ## The day it was founded, as a whole WorldClock.elapsed_days(); -1 until then.
 var founded_day := -1
 var _name_styles: Array = []
+var _founding_dwarves := 0   # how many Workers arrive with the flag (founding.json)
 # Where the flag waits while the card asks for the name.
 var _naming_cell := Vector3i(-1, -1, -1)
 
@@ -77,6 +80,9 @@ func _ready() -> void:
 	add_to_group(SaveManager.OWNER_GROUP)
 	add_to_group("settlement")   # the game menu and SaveManager read the name
 	_name_styles = preload("res://scripts/registries/JsonData.gd").read_dict(NAMES_PATH).get("styles", [])
+	_founding_dwarves = int(preload("res://scripts/registries/JsonData.gd").read_dict(FOUNDING_PATH).get("dwarves", 0))
+	if _founding_dwarves < 1:
+		push_error("FlagPlacementController: %s must say how many dwarves arrive with the flag." % FOUNDING_PATH)
 	_camera_rig = get_node_or_null(camera_path) as Node3D
 	_dock_ui = get_node_or_null(dock_ui_path) as DockUI
 	_director = get_node_or_null(dwarf_director_path)
@@ -96,6 +102,9 @@ func _on_furniture_installed(key: String, cell: Vector3i) -> void:
 	if key != FURNITURE_KEY: return
 	_flag_cell = cell
 	if _director != null: _director.call("set_settlement_anchor", cell)
+	# The cat's home is the flag (doc 321): a flag that moves takes the cat's home with it.
+	var wildlife := Wildlife.find(get_tree())
+	if wildlife != null: wildlife.set_pet_home(cell)
 	# A flag placed from stock before any founding still founds a named settlement.
 	if settlement_name.is_empty():
 		settlement_name = suggestion(0)
@@ -157,6 +166,11 @@ func flag_cell() -> Vector3i:
 	return _flag_cell
 
 
+## How many Workers arrive with the flag: founding.json's number (doc 320).
+func founding_dwarves() -> int:
+	return _founding_dwarves
+
+
 func toggle_active() -> void:
 	if _active:
 		deactivate()
@@ -206,15 +220,18 @@ func is_naming() -> bool:
 	return _naming_cell.y >= 0
 
 
-## The card's Found: plants the waiting flag under `new_name`. False while no flag waits or
-## the name breaks the rules.
-func found(new_name: String) -> bool:
+## The card's Found: plants the waiting flag under `new_name`, and the cat that comes with it
+## is `pet_name` (empty: the world's first suggestion). False while no flag waits or a name
+## breaks the rules.
+func found(new_name: String, pet_name := "") -> bool:
 	if not is_naming() or not SettlementName.is_valid(new_name):
+		return false
+	if not pet_name.strip_edges().is_empty() and not SettlementName.is_valid(pet_name):
 		return false
 	var cell := _naming_cell
 	_naming_cell = Vector3i(-1, -1, -1)
 	naming_ended.emit()
-	_place_flag(cell, true, new_name)
+	_place_flag(cell, true, new_name, pet_name)
 	return true
 
 
@@ -238,6 +255,28 @@ func rename(new_name: String) -> bool:
 ## The `index`th name the world's seed suggests; the same world suggests the same names.
 func suggestion(index: int) -> String:
 	return SettlementName.suggestion(_name_styles, WorldGenerator.world_seed, index)
+
+
+## The look of the cat that comes with the flag, a code of cat.json's looks: the one the world's
+## seed gives, so another world brings another cat; "" when the scene has no wildlife owner to
+## ask (doc 321).
+func pet_look() -> String:
+	var wildlife := Wildlife.find(get_tree())
+	return String(wildlife.pet_look(WorldGenerator.world_seed)) if wildlife != null else ""
+
+
+## The `index`th name the world's seed suggests for that cat, among the names its look may have;
+## "" with no wildlife owner.
+func pet_suggestion(index: int) -> String:
+	var wildlife := Wildlife.find(get_tree())
+	return String(wildlife.suggest_pet_name(WorldGenerator.world_seed, index, pet_look())) if wildlife != null else ""
+
+
+## That cat's picture, for the founding card, which shows the cat that is coming; "" with no
+## wildlife owner.
+func pet_picture() -> String:
+	var wildlife := Wildlife.find(get_tree())
+	return String(wildlife.pet_picture(pet_look())) if wildlife != null else ""
 
 
 ## The flag waits at `cell` while the card asks for the name. Without a card (no dock
@@ -322,8 +361,9 @@ func _is_valid_cell(cell: Vector3i) -> bool:
 
 # ── Placement ─────────────────────────────────────────────────────────────────
 
-## Founds the settlement at `cell` under `new_name` (else the first suggestion).
-func _place_flag(cell: Vector3i, spawn_squad: bool = true, new_name := "") -> void:
+## Founds the settlement at `cell` under `new_name` (else the first suggestion). The squad
+## brings the cat (doc 321) beside the flag, under `pet_name` (else the first suggestion).
+func _place_flag(cell: Vector3i, spawn_squad: bool = true, new_name := "", pet_name := "") -> void:
 	if _flag_cell.y >= 0: return
 	_bind_furniture()
 	if _furniture == null: return
@@ -332,13 +372,31 @@ func _place_flag(cell: Vector3i, spawn_squad: bool = true, new_name := "") -> vo
 	_furniture.install_now(FURNITURE_KEY, cell, 0)
 	var arrived := 0
 	if _director != null and spawn_squad:
-		arrived = int(_director.call("spawn_squad_at", cell.x, cell.z))
+		arrived = int(_director.call("spawn_squad_at", cell.x, cell.z, _founding_dwarves))
+	var pet := _bring_pet(cell, pet_name) if spawn_squad else ""
 
 	print("FlagPlacementController: %s founded at %s." % [settlement_name, str(cell)])
-	EventLog.post("colony", "founded_with" if arrived > 0 else "founded", {"name": settlement_name, "count": arrived},
-		{"picture": picture(), "place": cell})
+	# Events says who came: the dwarves, and the cat when there is one (it comes with the dwarves).
+	var line := "founded"
+	var fields := {"name": settlement_name, "count": arrived}
+	if arrived > 0:
+		line = "founded_with"
+		if not pet.is_empty():
+			line = "founded_with_cat"
+			fields.pet = pet
+	EventLog.post("colony", line, fields, {"picture": picture(), "place": cell})
 	settlement_changed.emit()
 	deactivate()
+
+
+## The cat comes with the flag (doc 321), beside it. Returns the name it came under, or "" when
+## the scene has no wildlife owner or the cat has nowhere to stand near the flag.
+func _bring_pet(cell: Vector3i, pet_name: String) -> String:
+	var wildlife := Wildlife.find(get_tree())
+	if wildlife == null: return ""
+	var named := SettlementName.clean(pet_name) if SettlementName.is_valid(pet_name) else pet_suggestion(0)
+	var cat: Node3D = wildlife.spawn_pet(cell, named, WorldGenerator.world_seed + cell.x * 1009 + cell.z * 9176)
+	return String(cat.pet_name) if cat != null else ""
 
 
 func save_section_key() -> String:

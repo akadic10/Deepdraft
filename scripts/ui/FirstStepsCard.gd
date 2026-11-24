@@ -126,17 +126,24 @@ func _header(s: Dictionary) -> Control:
 	var row := HBoxContainer.new()
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_theme_constant_override("separation", s.gap)
+	var tag_style := UITheme.cell_style("tag_waiting", 3)
+	var count := PanelContainer.new()
+	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	count.add_theme_stylebox_override("panel", tag_style)
+	count.add_child(_label(String(_view.count), s.type.small, UITheme.tag_ink("waiting"), 0.0))
+	# A chapter's title may be long ("Room for a newcomer"): it wraps in what the count and the two keys leave, so the card
+	# keeps its width. The count's width is measured from its words and its frame: a control not yet in the tree has no theme.
 	var title := Label.new()
 	title.text = String(_view.title)
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var count_width := UITheme.body_font().get_string_size(String(_view.count), HORIZONTAL_ALIGNMENT_LEFT, -1, s.type.small).x \
+		+ tag_style.get_margin(SIDE_LEFT) + tag_style.get_margin(SIDE_RIGHT)
+	title.custom_minimum_size.x = maxf(60.0, float(s.width) - SIDES - count_width - 2.0 * float(s.key) - 3.0 * float(s.gap) - 6.0)
 	UITheme.apply_heading(title, s.type.heading)
 	row.add_child(title)
-	var count := PanelContainer.new()
-	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	count.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	count.add_theme_stylebox_override("panel", UITheme.cell_style("tag_waiting", 3))
-	count.add_child(_label(String(_view.count), s.type.small, UITheme.tag_ink("waiting"), 0.0))
 	row.add_child(count)
 	row.add_child(_key("–", String(_view.fold_tip), fold_requested, float(s.key)))
 	row.add_child(_key("✕", String(_view.hide_tip), hide_requested, float(s.key)))

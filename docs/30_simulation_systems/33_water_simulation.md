@@ -1,5 +1,13 @@
 # 33 — Water, Rivers & Flooding
 
+**Shallower water is a shore (2026-11-23, 314):** from the owner's second look, in a new game of seed
+1822805816: "the water transition from river to lake has some sharp edges compared to the remaining
+water implementation". A tone was chosen for each column by its own depth, so wherever water of one
+level changed depth the tone ended along the square edge of a column, beside shore bands that curve.
+The river met its lake in a rectangle two columns by two: a shelf one block deep, cut from the lake's
+dry lip, in water seven deep. Water now lightens toward shallower water of its own as toward a bank
+("Tones" under "Voxel presentation"). Only the look changed: no terrain, no water, no save.
+
 **Fixes from the owner's first look (2026-11-22, 314):** three faults of the painted water, seen
 in a new game of seed 2637052590. Rules under "Voxel presentation" and "Current implementation".
 - **The lake climbed its river.** The river's long lowland reach is cut two blocks into a shelf that
@@ -40,7 +48,9 @@ its last build until a cell it draws (or holds in its one-column border halo) ha
 moved by `rendering.redraw_level_step` (1/32 block) since that build, or crossed
 standing depth. Since 2026-11-20 water that comes or goes (crosses standing depth) also
 redraws every tile within six columns, because banks, falls and their foam are measured
-that far (`WaterMeshBuilder.HALO`). Small moves add up against the last build, so slow drift still
+that far (`WaterMeshBuilder.HALO`). Since 2026-11-23 so does water that redraws in another
+tone, because the bands of the deeper water round it move with it ("Tones" below).
+Small moves add up against the last build, so slow drift still
 gets drawn. `WaterRenderer` decides this from `WaterManager.surface_changed`;
 `dirty_tiles` now only marks whole-world (re)initialisation. Faces on a tile
 border reach one step below a wet neighbour's level, under its surface, so a
@@ -415,6 +425,20 @@ sunlight water keeps in a cast shadow (`shade_keep`).
   water has a second band out to 2.5 blocks, so a lake has a shore. A slow breeze lays
   wide lighter patches on still water. A film under 0.35 block takes some of the colour
   of the ground under it, so a flooded bank reads as wet ground.
+- **Shallower water is a shore.** Water lightens toward shallower water of its own (the
+  same water, at the same level) as toward a bank, by the same bands, so a tone never ends
+  along the square edge of a column:
+  - within 0.75 block of water a tone or more shallower, water takes the next lighter tone;
+  - the deepest water takes mid there and keeps its second band, deep, out to 2.5 blocks;
+  - beside deep water the deepest stays deep for 0.75 block more, as if the deep water stood
+    where that second band starts;
+  - along a bank the rim is the shallow tone wherever the water is mid or shallower, and it
+    carries on 0.75 block past the end of such water, rounded off; elsewhere the rim is mid.
+
+  So a river's water runs into its lake's shore band with no seam, a shelf under a lake is a
+  soft patch with the lake's bands round it, and a river that deepens changes tone along a
+  curve. Water of one depth looks as it did. Shadows the banks cast on water are the world's
+  own and stay square.
 - **Banks.** Foam one to three cells wide along every edge of a water (a bank, or other
   water at another level), broken into dashes. It piles up where a current runs and
   slides along with it; on quiet water it comes and goes, with a faint second line that
@@ -457,7 +481,13 @@ stay separate. `WaterMeshBuilder` documents the layout at its top: a quad's kind
 eight neighbours are not its water, and at its four corners the distance to the nearest
 bank, fall foot and fall lip and the motion slots of the columns meeting there. Banks
 are measured by two sweeps over the tile and its halo; feet and lips spread from each
-fall through the water that joins it. The vertex shader reads the current of the
+fall through the water that joins it. Beside its bank's distance each corner carries the
+distance to the nearest shallower water of the same water, its shallows: the two are bytes
+in one number, so that channel is four floats. Shallows are measured only in a tile that
+holds more than one tone, out from the shallower columns through the deeper water and once
+for each tone that water may lie under (`_under`). Every water at a corner reads the same
+distance, so a band's edge crosses from deep water into the deepest with no jog. Which tone
+a depth is has one place, `WaterPalette.tone_index`; the shader reads a depth the same way. The vertex shader reads the current of the
 columns meeting at each corner and the surface interpolates it, so the current runs
 smoothly across a river with no remesh.
 

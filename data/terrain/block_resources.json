@@ -41,13 +41,13 @@
   "base:terrain:surface:grass":  { "drops": [{ "item": "base:item:soil", "count": 1, "chance": 0.25 }], "material_tags": ["dirt", "soil", "surface", "stockpile_soil"] },
   "base:terrain:surface:dirt":  { "drops": [{ "item": "base:item:soil", "count": 1, "chance": 0.25 }], "material_tags": ["dirt", "soil", "surface", "stockpile_soil"] },
 
-  "__comment_soil": "Soft earth - cave soil keeps the 'farmable' tag for cave farms and drops the same Soil good as grass and dirt. Drop chance 0.25, a playtest setting matching rock.",
+  "__comment_soil": "Soft earth - tilled soil drops Soil as dirt does (chance 0.25, a playtest setting matching rock). Cave soil keeps the 'farmable' tag for cave farms and gives its own Cave soil good back whole (chance 1.0), as a built log gives its log: Build lays that good again as this block, so the ground of a cave farm can be dug up and moved without loss.",
 
   "base:terrain:soil:tilled":  { "drops": [{ "item": "base:item:soil", "count": 1, "chance": 0.25 }], "material_tags": ["dirt", "soil", "surface", "stockpile_soil"] },
 
   "base:terrain:soil:cave": {
     "drops": [
-      { "item": "base:item:soil", "count": 1, "chance": 0.25 }
+      { "item": "base:item:cave_soil", "count": 1, "chance": 1.0 }
     ],
     "depth_bias": { "min_y": 18, "max_y": 60 },
     "noise_threshold": 0.66,

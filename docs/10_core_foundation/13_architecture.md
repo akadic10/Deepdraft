@@ -276,8 +276,11 @@ orders; its recipes come from `ContentRegistry`. It depends on the scene's items
 registers transient work sources with TaskManager. See `44_crafting_workshops.md`.
 
 `WildlifeManager` (updated 2026-10-10) follows the same scene-owner lifetime: sole loader
-of the species files in `data/animals/` (rabbit, deer, wolf, duck; it scans the folder, leaving out
-`animal_words.json`, the words for the animals' activity and arrival codes), seeded populations,
+of the species files in `data/animals/` (rabbit, deer, wolf, duck and the colony's cat; it scans the folder,
+leaving out `animal_words.json`, the words for the animals' activity and arrival codes, and
+`cat_names.json`, the names suggested for the cat), seeded populations, the colony's cat (`spawn_pet`,
+`pet`, and `pet_look`, which of its three looks the world's seed gives it; a pet is in no population and is
+never hunted or removed, doc 45),
 inspector provider and save section `wildlife` (priority 65). RabbitAgent and
 DeerAgent receive their definitions and share GrazerAgent's gentle needs and
 state machine. AnimalNavigation checks species footprints/clearance (rabbit
@@ -309,6 +312,9 @@ ordering; sampled flight queries can resume between swept segments. Pending
 work does not consume an attempt or enter the save. Restore/expiry discards it,
 and the saved event seed/ordinal restarts preparation. Live checks still gate
 each actor's actual entry; no worker reads the scene (roadmap 193).
+`DwarfDirector` is a provider too (`dwarves`, the newcomers, doc 320): `NewcomerArrivals` and
+`ColonyVitals` are preloaded components with no global class. Each event draws from its own
+seeded stream, so `world_events` keeps a `draws` count for each schedule and no shared `rng`.
 
 No new autoload or global class is required. The scheduling rules and provider contract are in
 [51 — Visitors](../50_world_events/51_visitors.md), and each species' entry rules,
@@ -595,6 +601,7 @@ func woods() -> Array                             # the woods logs are built fro
 func get_wood(id: String) -> Dictionary           # label, craft material, good, words, blocks by direction
 func log_block(wood: String, direction: String) -> StringName  # "base:construction:log:pine:x"
 func log_of(id: int) -> Dictionary                # a built log's {wood, direction}, {} otherwise
+func construction_kind_of(id: int) -> String      # the kind that builds exactly this block (dirt, grass, cave soil), "" otherwise
 func fills_cell(id: int) -> bool                  # solid and hides the faces it touches: not a log
 func construction_goods(kind: String, wood := "") -> Array[String]  # the goods a kind takes
 ```
@@ -863,7 +870,8 @@ Owner of UI-layout JSON: `data/ui/dock.json`, `place_catalog.json`,
 five validated navigation groups; `get_menu(target)` returns menu titles, parent
 links and command bindings; `get_place_catalog()` returns furniture categories,
 short captions and order; `get_inventory_catalog()` returns inventory categories
-and tag rules; `get_roster_filters()` returns workforce filter labels and order.
+and tag rules; `get_roster_filters()` returns workforce filter labels and order, and
+`get_roster_sections()` Colony dwarves' sections in their tabs' order (doc 23).
 It also owns the development tools switch (`data/ui/dev_tools.json`):
 `dev_tools_enabled`, `is_shown(entry)` for `"dev": true` dock entries and menus, and
 `shown_actions(actions)` for object-window actions with the `dev` variant.

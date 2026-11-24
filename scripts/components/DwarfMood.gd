@@ -19,7 +19,7 @@ const THOUGHT_WORDS := {"recreation_together": "Played a board game with a frien
 	"famished": "Famished", "hungry": "Hungry", "injured": "Injured", "dining_seat_only": "Ate without a table",
 	"dining_table_only": "Ate standing up", "dining_neither": "Ate without a proper place", "bedroom": "Slept in my own bedroom",
 	"cold": "Slept in the cold", "chilly": "Chilly sleep", "hot": "Slept in the heat",
-	"hello": "A friendly hello", "chat": "Had a chat with {name}"}
+	"hello": "A friendly hello", "chat": "Had a chat with {name}", "played_with_cat": "Played with {name}", "slept_near_cat": "Slept near {name}"}
 var config: Dictionary
 var personal_sleep_hours := 0.0
 var bedroom_memory_hours := 0.0
@@ -42,6 +42,17 @@ var hello_hours := 0.0
 var chat_hours := 0.0
 var chat_bonus := 0.0
 var chat_with := ""   # the other dwarf's name
+## Company's second kind (doc 321, step 3): a play with the colony's cat. Its own thought, beside a chat's or a
+## hello's; what it gave is kept with it, since the dwarf's bond with the cat sets it (a tier). `pet_retry_hours`
+## is the wait before this dwarf plays with the cat again.
+var pet_hours := 0.0
+var pet_bonus := 0.0
+var pet_with := ""    # the cat's name
+var pet_retry_hours := 0.0
+## A night with the colony's cat curled up beside the bed (doc 321, step 4): waking with it near leaves "Slept near
+## Biscuit", renewed by the next such night and never stacked.
+var cat_sleep_hours := 0.0
+var cat_sleep_with := ""   # the cat's name
 var room_words := {"slept": "", "ate": "", "played": ""}   # activity -> the room's word, lower case
 var room_hours := {"slept": 0.0, "ate": 0.0, "played": 0.0}
 var room_tastes := {"slept": "", "ate": "", "played": ""}   # activity -> the taste its thought names
@@ -58,6 +69,9 @@ func tick(hours: float) -> void:
 	quiet_hour_hours = maxf(0.0,quiet_hour_hours-hours)
 	hello_hours = maxf(0.0,hello_hours-hours)
 	chat_hours = maxf(0.0,chat_hours-hours)
+	pet_hours = maxf(0.0,pet_hours-hours)
+	pet_retry_hours = maxf(0.0,pet_retry_hours-hours)
+	cat_sleep_hours = maxf(0.0,cat_sleep_hours-hours)
 	dining_memory_hours = maxf(0.0,dining_memory_hours-hours)
 	bedroom_memory_hours = maxf(0.0,bedroom_memory_hours-hours)
 	for kind: String in thermal_memory: thermal_memory[kind] = maxf(0.0,float(thermal_memory[kind])-hours)
@@ -83,7 +97,7 @@ func finish_sleep(appeal := {}) -> void:
 	record_room("slept", appeal)
 
 func value() -> float:
-	return clampf(float(config.baseline)+(float(config.personal_bedroom.bonus) if bedroom_memory_hours>0 else 0.0)+_recreation_bonus()+_grill_bonus()+_company_bonus()+(float(config.quiet_hour.bonus) if quiet_hour_hours>0 else 0.0)-_thermal_penalty()-_dining_penalty()-(food.mood_penalty() if food != null else 0.0)
+	return clampf(float(config.baseline)+(float(config.personal_bedroom.bonus) if bedroom_memory_hours>0 else 0.0)+_recreation_bonus()+_grill_bonus()+_company_bonus()+_pet_bonus()+_cat_sleep_bonus()+(float(config.quiet_hour.bonus) if quiet_hour_hours>0 else 0.0)-_thermal_penalty()-_dining_penalty()-(food.mood_penalty() if food != null else 0.0)
 		+(food.diet.happiness() if food != null else 0.0)-(health.mood_penalty() if health != null else 0.0)+_room_bonus(),0.0,1.0)
 
 ## After a sleep, a meal or a game: the room's appeal (RoomManager.appeal_at), or {} outside
@@ -144,6 +158,31 @@ func record_chat(who: String, bonus: float) -> void:
 	chat_bonus = bonus
 	chat_with = who
 
+## A play with the cat `who` that lasted (CatCompany.finish_play gave the dwarf's `tier` with it after the play's
+## points). It leaves "Played with {name}" for `duration_hours`, renewed by the next and never stacked, and
+## the dwarf plays again only after `cooldown_hours`.
+func record_pet(who: String, tier := 0) -> void:
+	pet_hours = float(config.pet.duration_hours)
+	pet_bonus = pet_points(tier)
+	pet_with = who
+	pet_retry_hours = float(config.pet.cooldown_hours)
+
+## What a play gives, as a share of happiness: `bonus`, and `tier_step` more for each step of the bond.
+func pet_points(tier := 0) -> float:
+	return float(config.pet.bonus)+float(tier)*float(config.pet.tier_step)
+
+func _pet_bonus() -> float:
+	return pet_bonus if pet_hours>0 else 0.0
+
+## The dwarf woke with the colony's cat `who` curled up beside it (DwarfCatSleep): "Slept near {name}" for
+## `cat_sleep.duration_hours`, renewed by the next such night and never stacked.
+func record_cat_sleep(who: String) -> void:
+	cat_sleep_hours = float(config.cat_sleep.duration_hours)
+	cat_sleep_with = who
+
+func _cat_sleep_bonus() -> float:
+	return float(config.cat_sleep.bonus) if cat_sleep_hours>0 else 0.0
+
 func _hello_bonus() -> float:
 	return float(config.company.hello_bonus) if hello_hours>0 else 0.0
 
@@ -192,6 +231,10 @@ func thoughts() -> Array[Dictionary]:
 		var hello := _thought("hello",_hello_bonus(),hello_hours,float(config.company.hello_hours))
 		hello.steady = true   # each hello renews it; the journal speaks only as it begins
 		rows.append(hello)
+	if _pet_bonus()>0:
+		rows.append(_thought("played_with_cat",_pet_bonus(),pet_hours,float(config.pet.duration_hours),"",{"name":pet_with}))
+	if _cat_sleep_bonus()>0:
+		rows.append(_thought("slept_near_cat",_cat_sleep_bonus(),cat_sleep_hours,float(config.cat_sleep.duration_hours),"",{"name":cat_sleep_with}))
 	if food != null and food.hungry():
 		var hunger := _thought("famished" if food.famished() else "hungry",-food.mood_penalty(),-1.0,0.0,"Keep harvested food accessible.")
 		hunger.effect = "Work speed −%d%% until fed" % roundi((1.0-food.hunger_work_multiplier())*100)
@@ -289,6 +332,14 @@ func serialize() -> Dictionary:
 		data.chat_hours = chat_hours
 		data.chat_bonus = chat_bonus
 		data.chat_with = chat_with
+	if pet_hours>0:
+		data.pet_hours = pet_hours
+		data.pet_bonus = pet_bonus
+		data.pet_with = pet_with
+	if pet_retry_hours>0: data.pet_retry_hours = pet_retry_hours
+	if cat_sleep_hours>0:
+		data.cat_sleep_hours = cat_sleep_hours
+		data.cat_sleep_with = cat_sleep_with
 	for kind: String in thermal_hours:
 		data[kind+"_sleep_hours"] = thermal_hours[kind]
 		data[kind+"_memory_hours"] = thermal_memory[kind]
@@ -309,6 +360,12 @@ func restore(data: Dictionary) -> void:
 	chat_hours = clampf(float(data.get("chat_hours",0.0)),0.0,float(config.company.chat_hours))
 	chat_bonus = clampf(float(data.get("chat_bonus",0.0)),0.0,1.0) if chat_hours>0 else 0.0
 	chat_with = str(data.get("chat_with","")) if chat_hours>0 else ""
+	pet_hours = clampf(float(data.get("pet_hours",0.0)),0.0,float(config.pet.duration_hours))
+	pet_bonus = clampf(float(data.get("pet_bonus",0.0)),0.0,1.0) if pet_hours>0 else 0.0
+	pet_with = str(data.get("pet_with","")) if pet_hours>0 else ""
+	pet_retry_hours = clampf(float(data.get("pet_retry_hours",0.0)),0.0,float(config.pet.cooldown_hours))
+	cat_sleep_hours = clampf(float(data.get("cat_sleep_hours",0.0)),0.0,float(config.cat_sleep.duration_hours))
+	cat_sleep_with = str(data.get("cat_sleep_with","")) if cat_sleep_hours>0 else ""
 	dining_outcome = String(data.dining_outcome)
 	dining_memory_hours = clampf(float(data.dining_memory_hours),0.0,float(config.dining.duration_hours))
 	personal_sleep_hours = clampf(float(data.personal_sleep_hours),0.0,DwarfAgent.SLEEP_HOURS)

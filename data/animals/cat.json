@@ -1,0 +1,107 @@
+{
+  "id": "base:animal:cat",
+  "display_name": "Cat",
+  "description": "The colony's cat. It came with the flag, wanders about the camp, sits and watches, and naps for a good while. It never runs from a dwarf, and nothing hunts it.",
+  "__comment_pet": "A pet (doc 321): WildlifeManager does not count it in any wild population, never names it prey for a wolf, never removes it and keeps it out of hunting pressure. The colony has one, which arrives with the flag in one of its looks and is saved in the wildlife section's cats.",
+  "pet": true,
+  "__comment_looks": "The cat's looks (doc 321), by their codes: every cat is one of them and keeps it for good (saved with it as pet.look). The world's seed picks the look of the cat that comes with the flag, so another world brings another cat (WildlifeManager.pet_look). Each look gives the name shown under the cat's own on its card, its three model parts (tools/hearthblock/art/wildlife.mjs, cat/<look>_<part>), its joints in blocks, standing points as the rabbit's are (the head at the neck, the tail at its base), and its picture, the head in its own colours: Events, the founding card, a chat's bubble and a dwarf's sheet show the colony's own cat. To add a look, draw its three parts and its head's icon and add it here; cat_names.json may give it names of its own.",
+  "looks": {
+    "tabby": {
+      "display_name": "Tabby cat",
+      "model_parts": {
+        "body": "res://assets/models/animals/cat/tabby_body.glb",
+        "head": "res://assets/models/animals/cat/tabby_head.glb",
+        "tail": "res://assets/models/animals/cat/tabby_tail.glb"
+      },
+      "visual_pose": {"head": [0, 0.3125, -0.125], "tail": [0, 0.4375, 0.4375]},
+      "icon": "res://assets/ui/icons/cat_tabby.png"
+    },
+    "ginger": {
+      "display_name": "Ginger cat",
+      "model_parts": {
+        "body": "res://assets/models/animals/cat/ginger_body.glb",
+        "head": "res://assets/models/animals/cat/ginger_head.glb",
+        "tail": "res://assets/models/animals/cat/ginger_tail.glb"
+      },
+      "visual_pose": {"head": [0, 0.375, -0.125], "tail": [0, 0.5, 0.4375]},
+      "icon": "res://assets/ui/icons/cat_ginger.png"
+    },
+    "black": {
+      "display_name": "Black cat",
+      "model_parts": {
+        "body": "res://assets/models/animals/cat/black_body.glb",
+        "head": "res://assets/models/animals/cat/black_head.glb",
+        "tail": "res://assets/models/animals/cat/black_tail.glb"
+      },
+      "visual_pose": {"head": [0, 0.375, -0.125], "tail": [0, 0.4375, 0.4375]},
+      "icon": "res://assets/ui/icons/cat_black.png"
+    }
+  },
+  "__comment_visual_pose": "Chibi Hearthblock rig (doc 256): squash scales the visual root (volume kept, feet planted) through each step, the same for every look. The joints are each look's own (looks, above).",
+  "visual_pose": {"squash": 0.06},
+  "navigation": {"clearance": 2, "home_radius": 14, "hop_height": 0.05, "hop_seconds": 0.4, "fall_speed": 6},
+  "__comment_behavior": "What GrazerAgent reads of every animal. A cat flees nothing (threat_radius 0, and CatAgent passes no threats). Its hunger (0 full to 1 starving) rises hunger_per_hour, 0.03 an hour, so a fish, which takes off 0.6, is about a day's food; it never hurts the cat. Its fatigue stands still. rest_hours are when it naps most.",
+  "behavior": {"threat_radius": 0, "hunger_per_hour": 0.03, "fatigue_per_hour": 0, "rest_hours": [[10, 16], [23, 4]]},
+  "__comment_settle": "Where the cat first stands: the nearest cell it fits in within spot_radius blocks of the flag.",
+  "settle": {"spot_radius": 4},
+  "__comment_wander": "CatWander, the lowest behaviour: stay_within is how many blocks about home the cat strolls freely, home_pull what each block beyond costs a step's score, keep_heading what carrying on the way it faces is worth; stroll_continue is the chance a stroll takes another step; a pause between steps, how long it sits and how long it naps are in seconds; nap_chance and sit_chance are drawn each time it stops, nap_chance_resting in the rest hours.",
+  "wander": {
+    "stay_within": 6,
+    "home_pull": 1.0,
+    "keep_heading": 1.0,
+    "stroll_continue": 0.8,
+    "step_pause_seconds": [0.0, 0.2],
+    "sit_seconds": [4, 14],
+    "nap_seconds": [30, 80],
+    "sit_chance": 0.5,
+    "nap_chance": 0.06,
+    "nap_chance_resting": 0.4
+  },
+  "__comment_feeding": "CatFeeding (doc 321, step 2), above the company and the wander: what the cat eats, the ways in the order of `order`. Hunger is behavior.hunger_per_hour. hungry_at and famished_at are the lines of its appetite (fed, hungry, famished), and each way's `from` is the appetite it is tried from. fish_relief is what a fish takes off the hunger, from a store or the water; eat_seconds how long a meal takes, head down. hint_after_hours: famished that long with no way working, Events says so, once for the spell. route.nodes is the most cells a search for a way to a stand, a bank or home looks at, route.per_tick the most it looks at in a frame and route.usec the most microseconds it spends (a cell costs some forty), route.detour how far past a store's radius (or the way home) it may go round walls, as a share of it, and route.greed how hard a trip's search leans toward its goal (1 is the shortest way; more looks at far fewer cells round a wall, for a way a little longer). store: a fish (an item whose food.kind is food_kind) in a store within radius blocks, found with the dwarves' own search (search_usec a frame) and claimed as a dwarf claims a meal, only while the colony has the days of food the Colony page does not call Short; a stack with no stand the cat can reach is passed over, stand_tries times at most. fishing: a bank within radius blocks of a generated water (its search goes round obstacles up to detour times the radius), where the cat sits for `seconds` and takes one fish's worth from that water's stock. hunting: prey within radius blocks, chased for chase_seconds, one hop each stride_seconds, each hop found by a search of route_budget cells, and caught inside capture_radius; each prey kind gives a reserve left alive (minimum_population), the meal (meal_relief), how long the catch satisfies the cat, so that it hunts no more (satisfied_hours), and the code of the activity it is stalked under. A way that fails waits retry_hours.",
+  "feeding": {
+    "order": ["store", "fishing", "hunting"],
+    "hungry_at": 0.5,
+    "famished_at": 0.8,
+    "fish_relief": 0.6,
+    "food_kind": "fish",
+    "eat_seconds": 4,
+    "hint_after_hours": 2,
+    "route": {"nodes": 6000, "per_tick": 80, "usec": 1000, "detour": 2.0, "greed": 1.5},
+    "store": {"from": "hungry", "radius": 40, "search_usec": 300, "stand_tries": 6, "retry_hours": 1},
+    "fishing": {"from": "famished", "radius": 24, "detour": 1.25, "seconds": [50, 70], "retry_hours": 3},
+    "hunting": {
+      "from": "famished", "radius": 24, "chase_seconds": 10, "capture_radius": 1.2, "stride_seconds": 0.25, "route_budget": 64, "retry_hours": 1,
+      "prey": {
+        "base:animal:rabbit": {"minimum_population": 40, "meal_relief": 0.6, "satisfied_hours": 24, "stalking": "stalking_rabbit"},
+        "base:animal:duck": {"minimum_population": 8, "meal_relief": 0.6, "satisfied_hours": 24, "stalking": "stalking_duck"}
+      }
+    }
+  },
+  "__comment_company": "CatCompany (doc 321, step 3), above the wander: from the moment a dwarf sets out to play with it the cat sits and faces the dwarf for at most wait_seconds (the dwarf's walk), and while it is played with it holds still, turns to the dwarf at most turn_rate radians a second and purrs, in motion only: its body bobs bob blocks at bob_rate radians a second, its head lifts head_lift radians to the dwarf above it, and its tail goes up tail_lift radians and curls tail_curl either way at tail_rate radians a second. It lets go when the dwarf does, or when it has business of its own.",
+  "company": {
+    "wait_seconds": 20,
+    "turn_rate": 6.0,
+    "purr": {"bob": 0.03, "bob_rate": 12.0, "head_lift": 0.2, "tail_lift": 0.5, "tail_curl": 0.4, "tail_rate": 1.8}
+  },
+  "__comment_bond": "The bond (doc 321, step 4), kept on the cat by CatBonds: each dwarf has 0 to max_points with the cat, and it never falls. A play that lasted gives points.play (CatCompany.finish_play) and a night with the cat curled up beside the bed points.night (DwarfCatSleep). tiers are in order, each from the points it begins at, by the code the words are kept under (animal_words.json's bond); `rise` is the Events line said once when a dwarf reaches it (event_log.json). A dwarf of person_tier (Friend) or more can be the cat's person, the one with the most points, who it sleeps beside.",
+  "bond": {
+    "max_points": 100,
+    "points": {"play": 5, "night": 2},
+    "person_tier": 1,
+    "tiers": [
+      {"code": "acquaintance", "from": 0},
+      {"code": "friend", "from": 20, "rise": "cat_friend"},
+      {"code": "best_friend", "from": 60, "rise": "cat_best_friend"}
+    ]
+  },
+  "__comment_sleep": "CatSleepBeside (doc 321, step 4), between the company and the wander: while the cat's person is lying in bed or on the ground it goes to a cell within `within` blocks of where they lie (the bed's cells, or the ground they lie on), and within `near` blocks of the place they wake on, nearest by the way it walks first, curls up there and stays until they wake. Within `radius` blocks of where it begins it looks for the way (route as for a meal's: nodes the most cells a search looks at, per_tick the most in a frame, usec the most microseconds, greed how hard it leans to the goal); with none it waits retry_hours and tries again. It is never at a doorway or on the dwarf's own cell.",
+  "sleep": {
+    "within": 2.0,
+    "near": 2.0,
+    "radius": 40,
+    "retry_hours": 1,
+    "route": {"nodes": 6000, "per_tick": 80, "usec": 1000, "greed": 1.5}
+  },
+  "__comment_feedback": "The cat makes no sounds yet (doc 321, step 5: real recordings). Its selection and purring sounds will be named here.",
+  "feedback": {}
+}

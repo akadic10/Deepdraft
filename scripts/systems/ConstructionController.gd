@@ -50,7 +50,7 @@ var _reason := ""   # why the cell under the pointer cannot be built
 var _pointer := Vector2(-1, -1)
 var _preview_elapsed := 0.0
 var _kind := "stone"
-var _material := "stone"   # Build's chosen material (doc 275): stone, dirt, grass or wood, kept between uses
+var _material := "stone"   # Build's chosen material (doc 275): stone, dirt, grass, cave soil or wood, kept between uses
 var _types := {}           # each material's chosen kind: Stone's native stone, Wood's upright or lying log
 var _wood := ""            # the wood logs are built from; at first, the one the colony holds most of
 var _log_axis := "x"       # which way a lying log points for a click or a square drag; R turns it
@@ -145,7 +145,7 @@ func is_active() -> bool: return _active
 func _tool_definition() -> Dictionary:
 	return BlockRegistry.get_construction_def(_kind)
 
-## Build's materials (doc 275): Stone, Dirt, Grass and Wood, in tool bar order.
+## Build's materials (doc 275): Stone, Dirt, Grass, Cave soil and Wood, in tool bar order.
 func build_materials() -> Array[String]:
 	var result: Array[String] = []
 	result.assign(BlockRegistry.build_materials())
@@ -898,7 +898,8 @@ func open_face(cell: Vector3i) -> bool:
 	return false
 
 ## Whether a block is already what `kind` builds: natural rock for stone (built stone is its
-## layer's rock), the kind's own block for dirt and grass, a log of the wood, whichever way it lies.
+## layer's rock), the kind's own block for dirt, grass and cave soil, a log of the wood, whichever
+## way it lies.
 func _already(block: int, kind: String, wood: String) -> bool:
 	var def := BlockRegistry.get_construction_def(kind)
 	if def.has("logs"): return String(BlockRegistry.log_of(block).get("wood","")) == wood
@@ -1088,7 +1089,7 @@ func staged_inventory() -> Dictionary:
 	return result
 
 ## The block a finished cell becomes, by its own kind: a log of its wood lying its way, the
-## kind's own block (dirt, grass), else the natural rock of its layer (stone).
+## kind's own block (dirt, grass, cave soil), else the natural rock of its layer (stone).
 func block_key_for(order: RefCounted, cell: Vector3i) -> String:
 	var def: Dictionary = BlockRegistry.get_construction_def(order.kind_of(cell))
 	if def.has("logs"): return String(BlockRegistry.log_block(order.wood_of(cell),String(order.directions.get(cell,"up"))))

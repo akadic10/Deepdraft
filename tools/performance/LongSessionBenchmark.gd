@@ -166,6 +166,7 @@ func _trigger_events(elapsed: float,events: Node,saves: Node) -> void:
 		events_done.arrivals=true
 		events.initialize_schedule()
 		for definition in events.config.events:
+			if not events.schedules.has(definition.id): continue
 			var plan: Dictionary=events.schedules[definition.id].next
 			plan.due=clock_node.elapsed_days()
 			plan.roll=0.0

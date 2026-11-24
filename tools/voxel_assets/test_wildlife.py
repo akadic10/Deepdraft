@@ -1,4 +1,4 @@
-"""Complete species/sex parts, rigid segment contacts and accepted deer anchors."""
+"""Complete species, sex and look parts, rigid segment contacts, accepted deer anchors and the cat's looks."""
 import unittest
 from common import read_json,linear,Voxels
 from wildlife import assets
@@ -41,6 +41,32 @@ class WildlifeTests(unittest.TestCase):
             cells=self.parts['assets/models/animals/'+name+'.glb']['main'].voxels.cells
             self.assertEqual(min(p[1] for p in cells),0)
         self.assertEqual(read_json('data/animals/wolf.json')['visual_scale'],[1,1,1])
+
+    def test_cat_looks(self):
+        # The colony's cat (doc 321): each look in cat.json is three parts of its own. The paws stand on the
+        # ground; body and head keep the one-block footprint the cat walks by, and only the tail hangs past
+        # the back, half a block at most; each joint sits where its part meets the body.
+        looks=read_json('data/animals/cat.json')['looks']
+        self.assertEqual(set(looks),{'tabby','ginger','black'})
+        shapes=set()
+        for look,entry in looks.items():
+            cells={}
+            for part in ('body','head','tail'):
+                path=entry['model_parts'][part].removeprefix('res://')
+                self.assertEqual(path,f'assets/models/animals/cat/{look}_{part}.glb')
+                cells[part]=self.parts[path]['main'].voxels.cells
+            core=set(cells['body'])|set(cells['head'])
+            self.assertEqual(min(p[1] for p in cells['body']),0,look)
+            self.assertTrue(all(-8<=x<8 and -8<=z<8 for x,_,z in core),look)
+            self.assertTrue(all(-8<=x<8 and -8<=z<16 for x,_,z in cells['tail']),look)
+            self.assertLess(max(p[1] for p in core|set(cells['tail'])),20,look)   # no taller than a block and a quarter
+            for joint in ('head','tail'):
+                _,y,z=[round(v*16) for v in entry['visual_pose'][joint]]
+                box=cells[joint]
+                self.assertTrue(min(p[1] for p in box)<=y<=max(p[1] for p in box),(look,joint))
+                self.assertTrue(min(p[2] for p in box)-1<=z<=max(p[2] for p in box)+1,(look,joint))
+            shapes.add(frozenset(core))
+        self.assertEqual(len(shapes),3)   # three shapes, not one shape in three coats
 
 
 if __name__=='__main__': unittest.main()

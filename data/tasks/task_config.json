@@ -276,6 +276,19 @@
       "keen_bonus": 0.01,
       "shy_chat": 0.01
     },
+    "pet": {
+      "__comment": "A dwarf who played with the colony's cat (doc 321, step 3; doc 41, Company): 'Played with Biscuit'. It gives `bonus` for `duration_hours`, renewed by the next play and never stacked, and the same dwarf plays again only after `cooldown_hours`. It is a thought of its own: it counts beside a chat's or a hello's, which are other company. `tier_step` is what each step of the bond adds (doc 321, step 4: Acquaintance 0, Friend 1, Best friend 2, the tier the dwarf has after the play's points).",
+      "bonus": 0.03,
+      "duration_hours": 8.0,
+      "cooldown_hours": 3.0,
+      "tier_step": 0.01
+    },
+    "cat_sleep": {
+      "__comment": "A dwarf who wakes with the colony's cat curled up beside the bed (doc 321, step 4; doc 41, Company): 'Slept near Biscuit'. A night's sleep that ends with the cat lying within `near_blocks` of where the dwarf wakes (CatAgent.is_near) gives `bonus` for `duration_hours`, renewed by the next such night and never stacked, and the night's bond points (cat.json's bond.points.night). A wake with no cat near gives nothing. It is a thought of its own: it counts beside the bedroom's.",
+      "bonus": 0.03,
+      "duration_hours": 12.0,
+      "near_blocks": 2.5
+    },
     "room_appeal": {
       "__comment": "After a sleep, a meal or a game in a sealed room, the room's appeal word gives its points (data/rooms/appeal.json) for these game hours (doc 41). The next sleep, meal or game replaces it.",
       "slept_hours": 24.0,
@@ -316,7 +329,7 @@
     "retry_hours": 0.5,
     "cooldown_hours": 6.0
   },
-  "__comment_social": "Company (doc 41): the hello two dwarves give in passing and the chats of idle and seated dwarves, read by DwarfSocial. Distances are blocks, `_seconds` are game seconds (real seconds at x1) and `_hours` game hours. hello: how near two dwarves greet, how soon the same two (pair_hours) and one dwarf (dwarf_seconds) greet again, how long the wave lasts and how long the second waits to answer. chat: how far an idle dwarf looks for company (radius) and how often it goes (chance), how many blocks off the other it stops (stand_apart), how long they talk and each turn lasts, how long the opening wave is, how long they must talk to earn the thought, how soon a dwarf (cooldown_hours) and the same two (pair_hours) chat again, how soon after a chat that was cut short (retry_seconds), how near two seats must be for table talk (seats that face one fire always are), and how long the one who waits gives the other to arrive. deed_hours: how long a dwarf talks of what it did. A dwarf with keen_trait looks for a chat twice as often; one with shy_trait never starts one.",
+  "__comment_social": "Company (doc 41): the hello two dwarves give in passing and the chats of idle and seated dwarves, read by DwarfSocial. Distances are blocks, `_seconds` are game seconds (real seconds at x1) and `_hours` game hours. hello: how near two dwarves greet, how soon the same two (pair_hours) and one dwarf (dwarf_seconds) greet again, how long the wave lasts and how long the second waits to answer. chat: how far an idle dwarf looks for company (radius) and how often it goes (chance), how many blocks off the other it stops (stand_apart), how long they talk and each turn lasts, how long the opening wave is, how long they must talk to earn the thought, how soon a dwarf (cooldown_hours) and the same two (pair_hours) chat again, how soon after a chat that was cut short (retry_seconds), how near two seats must be for table talk (seats that face one fire always are), and how long the one who waits gives the other to arrive. pet (doc 321, step 3): the colony's cat is company's second kind: how far an idle dwarf looks for the cat (radius) and how often it goes (chance), how many blocks off the cat it stops (stand_apart), how far off the cat may have moved when the dwarf arrives (reach), how long a play lasts, how long it must last to earn the thought (earn_seconds), and how soon after one that was cut short the dwarf may try again (retry_seconds; mood.pet has the thought and the wait after a good one). deed_hours: how long a dwarf talks of what it did. A dwarf with keen_trait looks for a chat twice as often; one with shy_trait never starts one.",
   "social": {
     "hello": {
       "distance": 3.0,
@@ -340,6 +353,16 @@
       "pair_hours": 6.0,
       "seat_distance": 4.0,
       "wait_seconds": 8.0
+    },
+    "pet": {
+      "radius": 12.0,
+      "chance": 0.5,
+      "stand_apart": 1,
+      "reach": 3.5,
+      "min_seconds": 6.0,
+      "max_seconds": 10.0,
+      "earn_seconds": 6.0,
+      "retry_seconds": 20.0
     },
     "deed_hours": 12.0,
     "keen_trait": "base:trait:social",

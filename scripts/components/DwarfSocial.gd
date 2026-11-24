@@ -4,7 +4,9 @@ extends RefCounted
 ## seated dwarves. One for the colony, owned by DwarfDirector and handed to each dwarf it spawns
 ## (DwarfAgent.social). It keeps who may greet or chat again and the chats under way; none of that
 ## is saved. A chat is leisure: both dwarves stay in the idle pool, DwarfIdleBehavior holds each
-## one's part of it, and that script's cancel() is the one way out.
+## one's part of it, and that script's cancel() is the one way out. The colony's cat is company's
+## second kind and has its own part (DwarfPetPlay), which asks `free_for_company` and takes this one's
+## rolls (`rng`) and clock (`now`).
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
 const Pictures = preload("res://scripts/components/Pictures.gd")
 const TalkPose = preload("res://scripts/components/DwarfTalkPose.gd")
@@ -128,14 +130,14 @@ func in_sight(first: DwarfAgent, second: DwarfAgent) -> bool:
 ## now have a chat (the dwarf is walking over, or already there). `forced` is the DEV button:
 ## no roll and no waits.
 func start_chat(dwarf: DwarfAgent, forced := false) -> bool:
-	if not _free_to_chat(dwarf): return false
+	if not free_for_company(dwarf): return false
 	if not forced and (_has(dwarf, "shy_trait") or now < float(_chat_ready.get(dwarf.dwarf_id, 0.0))): return false
 	var here := dwarf.global_position
 	var best: DwarfAgent = null
 	var best_stop := Vector3i(-1,-1,-1)
 	var nearest := float(config.chat.radius)
 	for other: DwarfAgent in _roster():
-		if other == dwarf or not _free_to_chat(other) or not other.get_idle_behavior().standing_still(): continue
+		if other == dwarf or not free_for_company(other) or not other.get_idle_behavior().standing_still(): continue
 		if not forced and not _due(dwarf, other): continue
 		var gap := other.global_position - here
 		if not is_zero_approx(gap.y) or Vector2(gap.x, gap.z).length() > nearest: continue
@@ -156,12 +158,14 @@ func dev_chat(dwarf: DwarfAgent) -> String:
 	if dwarf.get_idle_behavior() == null or not _awake(dwarf) or dwarf.current_task_id >= 0: return "%s is busy." % dwarf.dwarf_name
 	dwarf.get_idle_behavior().cancel()
 	for other: DwarfAgent in _roster():
-		if other != dwarf and _free_to_chat(other) and not other.get_idle_behavior().standing_still(): other.get_idle_behavior().cancel()
+		if other != dwarf and free_for_company(other) and not other.get_idle_behavior().standing_still(): other.get_idle_behavior().cancel()
 	if not start_chat(dwarf, true): return "%s found nobody idle to talk to within %d blocks on its level." % [dwarf.dwarf_name, int(config.chat.radius)]
 	return "%s is off to chat with %s." % [dwarf.dwarf_name, dwarf.get_idle_behavior().chat.partner_of(dwarf).dwarf_name]
 
 
-func _free_to_chat(agent: DwarfAgent) -> bool:
+## Whether a dwarf may keep company now, with another dwarf or with the colony's cat (DwarfPetPlay asks it
+## too): awake, with no job, nothing in its hands and nothing it is waiting on, neither hungry nor tired.
+func free_for_company(agent: DwarfAgent) -> bool:
 	if not _awake(agent) or agent.get_idle_behavior() == null or agent.get_idle_behavior().chat != null: return false
 	if agent.current_task_id >= 0 or agent.get_task_phase() != DwarfAgent.TaskPhase.NONE: return false
 	if agent.is_eating() or agent.is_recreating() or agent.promotion_pending(): return false
@@ -181,7 +185,7 @@ func _due(first: DwarfAgent, second: DwarfAgent) -> bool:
 func _seats_together(first: DwarfAgent, second: DwarfAgent) -> bool:
 	if first.get_idle_behavior() == null or second.get_idle_behavior() == null: return false
 	if not first.get_idle_behavior().seated() or not second.get_idle_behavior().seated(): return false
-	if not _free_to_chat(first) or not _free_to_chat(second) or not _due(first, second): return false
+	if not free_for_company(first) or not free_for_company(second) or not _due(first, second): return false
 	var fire: int = first.fire_watched()
 	var between: Vector3 = second.get_idle_behavior().chat_spot() - first.get_idle_behavior().chat_spot()
 	if Vector2(between.x, between.z).length() > float(config.chat.seat_distance) and (fire < 0 or fire != second.fire_watched()): return false
@@ -316,6 +320,7 @@ func _topic(code: String, listener: DwarfAgent, fields: Dictionary) -> Dictionar
 	var tone := String(entry.get("tone", "plain"))
 	var thing := String(fields.get("thing", ""))
 	if not thing.is_empty(): filled.thing = thing_name(thing)
+	if fields.has("pet"): filled.pet = String(fields.pet)   # the cat's name, as the player gave it
 	match picture:
 		"thing":
 			picture = thing_picture(thing) if not thing.is_empty() else ""
@@ -328,6 +333,8 @@ func _topic(code: String, listener: DwarfAgent, fields: Dictionary) -> Dictionar
 			var pictures: Dictionary = words.get("complaint_pictures", {})
 			picture = String(pictures.get(String(fields.get("thought_id", "")), pictures.get("default", "")))
 			filled.thought = String(fields.get("thought", ""))
+		"pet":
+			picture = String(fields.get("pet_picture", ""))   # the cat's own picture, in its look
 	return {"code": code, "picture": picture, "tone": tone, "mime": String(entry.get("mime", "talk")),
 		"telling": Wording.fill(entry.get("telling", ""), filled)}
 

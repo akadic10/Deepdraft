@@ -89,8 +89,8 @@ func _run() -> void:
 	drops.restore_loose_item(IRON, DROP, 0, 2)
 	_expect(await _until_true(func(): return _quarter(crate, IRON) == 3), "two more iron ores join the first")
 	var allowed: Array = crate.allowed_keys()
-	_expect(crate.storage_used() == 8 and allowed.size() == 8 and STONE in allowed and IRON in allowed and SOIL in allowed and not PINE in allowed
-		and not HOE in allowed and not crate.accepts_key(PINE), "it keeps only raw goods: %s" % [allowed])
+	_expect(crate.storage_used() == 8 and allowed.size() == 9 and STONE in allowed and IRON in allowed and SOIL in allowed and "base:item:cave_soil" in allowed
+		and not PINE in allowed and not HOE in allowed and not crate.accepts_key(PINE), "it keeps only raw goods, cave soil among the soils: %s" % [allowed])
 	_expect(crate.stored_entries().keys().all(func(slot): return _shows(crate, slot)), "each filled quarter shows one of its goods on the ground inside it, higher than the gap between its boards")
 	await _windows(piece, crate)
 	# A craft takes one stone out of its quarter. The stone hoe is a Worker's (Rudimentary), so the

@@ -357,31 +357,39 @@ func capture(low: Vector3i, size: Vector3i) -> Dictionary:
 
 ## The construction kind that would build what a cell holds, "" for nothing buildable. A cell the
 ## colony has not seen is taken as the slice shows it, its strata: a copy never gives away a
-## cave, a buried deposit (cave soil is dirt) or water in the rock (Hard Rule 11).
+## cave, a buried deposit (cave soil) or water in the rock (Hard Rule 11).
 static func material_at(cell: Vector3i) -> String:
 	if cell.y < 0 or cell.y >= WorldData.WORLD_SIZE_Y: return ""
 	if InteriorTracker.is_hidden_cave(cell):
 		var rock := _strata_material(cell)
 		return rock if not rock.is_empty() else "stone"
-	var held := _block_material(WorldData.get_live_block(cell.x, cell.y, cell.z))
-	# Rock, ore and gems all copy as stone, so only dirt and empty space can give anything away,
-	# and open air above the ground hides nothing.
-	if held != "dirt" and not held.is_empty(): return held
+	var block := WorldData.get_live_block(cell.x, cell.y, cell.z)
+	var held := _block_material(block)
+	# Rock, ore and gems all copy as stone, so only earth (dirt, cave soil) and empty space can
+	# give anything away, and open air above the ground hides nothing.
+	if not held.is_empty() and _kind(block) != "dirt": return held
 	if held.is_empty() and cell.y > WorldGenerator.get_surface_y(cell.x, cell.z): return held
 	var shown := _strata_material(cell)
 	return held if shown == held or _seen(cell) else shown
 
 
-## The material that would build a block, "" for none: a log is its wood lying its way.
+## The material that would build a block, "" for none: a log is its wood lying its way, and dirt,
+## grass and cave soil are the kinds that build exactly them. Other earth (tilled soil) is dirt.
 static func _block_material(id: int) -> String:
 	var held := BlockRegistry.log_of(id)
 	if not held.is_empty(): return BlueprintLibrary.log_material(String(held.wood), String(held.direction))
-	var definition := BlockRegistry.get_def(BlockRegistry.get_key(id))
-	match String(definition.get("kind", "void")):
+	var own := BlockRegistry.construction_kind_of(id)
+	if not own.is_empty(): return own
+	match _kind(id):
 		"void", "water", "bedrock": return ""
 		"dirt": return "dirt"
 		"grass": return "grass"
 	return "stone"
+
+
+## A block's kind as its definition gives it: rock, dirt, grass, log, water, void.
+static func _kind(id: int) -> String:
+	return String(BlockRegistry.get_def(BlockRegistry.get_key(id)).get("kind", "void"))
 
 
 ## What the slice shows at a cell: the authored strata's material, without caves or deposits.

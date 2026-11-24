@@ -685,8 +685,9 @@ The passes are built (2026-11-22); their rules are in
 - **Pools, springs and irrigation.** Needs fluid containment, saturation, drainage and
   flooding first; never connect live lakes blindly.
 - **Fungi and cave plants.** The farming loop exists (doc 309; doc 42, "Fields"), but a field
-  needs the open sky today. Still needed: ground and water underground, light, art and
-  placement ("Farming left for later", Underground crops).
+  needs the open sky today. The ground is there: cave soil is mined whole and laid again with
+  Build (2026-11-23, doc 43). Still needed: water underground, light, art and placement
+  ("Farming left for later", Underground crops).
 - **Ruins and signs of earlier inhabitants.** Needs discovery content, item uses and
   placement that keeps the space usable.
 - **Inhabitants and hazards.** Needs combat/hazard systems, readable warnings and
@@ -1076,9 +1077,11 @@ System"), doc 23 ("Fields") and doc 31 (FARM).
   tiles), the two-day sowing margin and a quarter faster in damp soil are starting values. A
   third round of carrots needs the Farmer to keep pace: the last sowing day is Summer 14.
 - **Underground crops.** Mushrooms in the dark, all year, are the dwarves' own crop. A field
-  needs grass or dirt under the open sky today. Needed: ground underground (dirt the colony
-  builds is already a field's ground), water there, a rule for light, the plump helmet's place
-  beside brewing, and the level that sows it.
+  needs grass or dirt under the open sky today. The ground is ready: cave soil is mined whole
+  and laid flat with Build (2026-11-23; doc 42, "Underground Crops"). Needed: a field that
+  takes cave soil under a roof and keeps it cave soil when hoed (tilled soil mines to plain
+  Soil today), water there, a rule for light, the plump helmet's place beside brewing, and the
+  level that sows it.
 - **The brewing and weaving crops** (hops, grape vine, pig tail), with the Brewer. They join
   `field_crops.json` with a `farmer_level`; their models are still placeholders (doc 64).
 - **Cooking.** A pot of stew, the crops that want it (potatoes, beans), and whether a cooked
@@ -1308,13 +1311,18 @@ to play page) are built (doc 319), unplayed; what is left is below.
 
 - **Idea.** Optional goals that follow the colony's real ladder (the profession path of doc
   306: a Blacksmith, then each trade's tool), with the dwarves congratulating in the journal.
-- **Fix direction.** Not planned in detail. It would reuse the card's data and facts.
+- **Fix direction.** Not planned in detail. It would reuse the card's data and facts. The first
+  chapter after the First steps is planned in doc 320 ("Room for a newcomer": a spare bed, days
+  of food, a good mood, then a first newcomer).
 
 ### A gentle start
 
 - **Idea.** A few goods at the founding, or Workers doing chores unasked. Not recommended in the
   plan: a guide fixes "no idea what to do" and does not shorten the chain from a log to a bench
   to a campfire. The owner's call after watching a new player with the card.
+- **Built instead (2026-11-22, doc 320, unplayed).** The owner asked for a slower first year, not
+  free goods: the colony starts with three Workers instead of five and grows by newcomers who walk
+  in when the camp has a spare bed, food in store and a good mood.
 
 ### Rings inside the windows
 
@@ -1323,3 +1331,65 @@ to play page) are built (doc 319), unplayed; what is left is below.
   which category to pick.
 - **Fix direction.** Give those windows a way to say where a recipe's or a piece's button is, as
   `DockUI.guide_button` does for the dock; worth doing if a new player is lost there.
+
+## Newcomers (doc 320)
+
+The owner's ask of 2026-11-22: a slower first year, and a reason for more dwarves to want to join. Built
+and unplayed (doc 320, doc 51 "Newcomers"); what is left is below.
+
+### Woodland food at a new world's start
+
+- **Idea.** Wild garlic and morels come up only when a season changes (`WoodlandCrops._on_season`), so a
+  world that begins on a season's first day (spring, since doc 320) gets no garlic until the next spring and
+  morels only after rain. Measured on three seeds, bringing them up at a new world's start adds about 3
+  morels and 1.3 to 1.5 garlic spots within 40 blocks of a flag site. The first spring's forage is thin
+  anyway: three Workers eat 9 portions a day, and the strawberries within 40 blocks of a typical flag cover
+  about half (on seed 2637052590, almost none).
+- **Fix direction.** Bring up the current season's crops once when the settlement is founded (a new world
+  only, never on a load) through `WoodlandCrops.come_up`; Events would then point the new colony at its first
+  forage. The owner's call: it is woodland food's balance (doc 42), found while building doc 320.
+
+### Newcomers left for later
+
+- **A walk from the map's edge.** The newcomers enter on a ring 60 to 140 blocks round the flag, because a
+  path search from the edge found no route in 24,000 nodes. A route planner over the cliff passes (the areas
+  and their clefts are in `WorldGenerator.pass_layout`) would let them come the whole way.
+- **Bedrooms for later newcomers** (a camp's cot until about eight dwarves, then a room each), **dwarves who
+  leave** an unhappy colony, and **a trade for a newcomer** (they are Workers; doc 306).
+- **Hopefuls with a caravan,** when Trade is built (doc 51).
+- **The pace of growth,** if play shows years two and three come too fast or too slowly: the dials are in
+  `data/world_events/arrivals.json` (`first_days`, `interval_days`, `group_by_population`, `joyful`) and the
+  page's Short line.
+
+## A cat for the colony (doc 321)
+
+Built on 2026-11-22 and 23, unplayed: the cat that comes with the flag in one of three looks, its eating, playing
+with it and the bond. Left:
+- **More cats, by trade or events.** The owner, 2026-11-23: "The dwarves will later have the opportunity to get
+  more of them via trade or events". It waits for Trade (doc 51) or a world event to bring one.
+  - **Ready for it:** each cat keeps its own look, name and bonds, and the save's `cats` is an array;
+    `WildlifeManager.pet_look(seed, index)` gives a second and a third cat the looks the first has not, and
+    `suggest_pet_name(seed, index, look)` another name; `add_cat` makes a cat of any look; Colony dwarves' Pets
+    tab lists every pet `pets()` holds, a row each (doc 322).
+  - **To change when it comes:** `spawn_pet` and `pet()` know one cat (a second call returns the first); every
+    cat would claim stored fish under one id (-321, `CatFromStore`); `DwarfPetPlay`, `DwarfCatSleep`, the row on
+    a dwarf's sheet (`bond_with`) and the `pet_played` fact ask for "the" cat; a dwarf's thoughts keep one cat's
+    name (`pet_with`, `cat_sleep_with`); the species' description says it came with the flag; and the cats would
+    need to keep apart (a home each, or one they share).
+- **Sounds** (step 5): a purr and a short meow, real recordings (CLAUDE.md, "Sound workflow").
+- **The Livestock section** (doc 322; the owner, 2026-11-23: "a section for pets and then even a section for the
+  upcoming livestock"). Colony dwarves shows Livestock as a dimmed tab under a Planned tag. When livestock
+  comes, with the Animal pasture zone, drop `planned` from its entry in `data/ui/dwarf_roster.json`, give it a
+  `title` and a page as `PetRosterPage` is one (a card, if it has one, extends `RosterDetailsCard`). What its
+  rows show waits for what livestock does: the kind, the pasture it is kept in, what it gives.
+- **Pets in Colony dwarves, if play asks** (doc 322, my decisions): a Pets entry on Colony's page, which would
+  open the window on that tab; a note under a pet's activity (whose bed it is by, who is petting it); the
+  window opening on the section it showed last.
+- **A lying nap.** The poses were tuned on the stand-in, a loaf. The ginger and the black cat are leggier and nap
+  standing with the head down. It reads at the owner's camera; if play wants more, give each look a drop of the
+  body for the nap and a smaller nod (the lowered head must stay above the ground: `WildlifeArtTest`).
+- **Where the cat lies by the bed** (step 4): at the owner's camera it lies at the bed's far head end, behind the
+  sleeper's head. The foot end or a long side would show it.
+- **The dwarf between the camera and the cat** (step 3): from the south the petting dwarf covers a third to two
+  thirds of the cat; only an offset that knows the camera would fix it.
+

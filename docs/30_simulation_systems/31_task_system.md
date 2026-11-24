@@ -1021,6 +1021,8 @@ decides what happens to the work:
   `TaskManager.notify_dwarf_unavailable`, and both return with
   `notify_dwarf_idle`. An assignment that lands in the same frame the dwarf became
   unavailable is bounced straight back to `PENDING` by `DwarfAgent.receive_task`.
+- A newcomer walking in (doc 320) is registered at once but held out of the pool the same way, so no job
+  sends it across the map; it joins the pool when it is within reach of the flag.
 
 `Task.ReleaseReason` values: `NEED_INTERRUPT`, `COMBAT`, `PLAYER`, `PATH_INVALID`,
 `SOURCE_EMPTY`, `NO_PROGRESS`, `MATERIAL_UNAVAILABLE`, `PLAN_CHANGED`,

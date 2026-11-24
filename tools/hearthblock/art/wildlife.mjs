@@ -160,5 +160,129 @@ define('duck/foot', v => {
   v.box(-2, -1, 0, 1, -5, -4, 'foot'); v.box(1, 2, 0, 1, -5, -4, 'foot');   // toes
 });
 
+// ── The colony's cat (doc 321): three looks, the owner's and their niece's pick of all three
+// (2026-11-23). A new world's cat is one of them, and each cat keeps its own. Every look is three
+// parts in the animals' standing frame, as the rabbit's are: a body with its four legs, a head with
+// its ears and eyes, and a tail. Body and head fit one block front to back and side to side (the
+// navigation footprint: nose at Z-8, rump at Z+8); only the tail hangs past the back. The beads of
+// the eyes and the muzzle stand one cell proud of the face. A look's colours are its own swatches
+// (<look>_<role>), so a coat is recoloured without touching another's. Joints are in cat.json, each
+// look's visual_pose: the head at the neck, the tail at its base.
+const coat = look => role => look + '_' + role;
+
+// Tabby: a fat, low loaf on short legs with pale mittens, a round head at its front with sleepy
+// slit eyes and dark-tipped ears, dark stripes in rows across the back and a short hooked tail.
+// Joints: head (0, 5, -2), tail (0, 7, 7) cells.
+{
+  const c = coat('tabby');
+  define('cat/tabby_body', v => {
+    v.pillow(-7, 7, 2, 11, -2, 8, 3, c('fur'), c('light'));           // the loaf: 14 wide, 10 long
+    v.paint(-7, 7, 2, 4, -2, 8, c('shade'));                          // dark along the flanks, low down
+    for (const z of [0, 3, 6]) {                                      // stripes: rows across the back, down the flanks
+      v.paint(-6, 6, 10, 11, z, z + 1, c('stripe'));
+      v.paint(-7, -3, 5, 10, z, z + 1, c('stripe')); v.paint(3, 7, 5, 10, z, z + 1, c('stripe'));
+    }
+    v.box(-3, 3, 1, 3, -6, -2, c('cream'));                           // the cream chest, under the chin
+    v.both(s => {
+      s.box(-5, -2, 0, 2, -4, 0, c('cream'));                         // front paws: pale mittens
+      s.box(-6, -2, 0, 2, 4, 8, c('fur')); s.box(-6, -2, 0, 2, 4, 6, c('cream'));   // hind paws, toes pale
+    });
+  });
+  define('cat/tabby_head', v => {
+    v.pillow(-6, 6, 3, 11, -7, -1, 2, c('fur'), c('light'));          // the round head, 6 deep
+    v.paint(-6, 6, 3, 4, -7, -1, c('shade'));
+    for (const [x0, x1] of [[-3, -2], [-1, 1], [2, 3]]) v.paint(x0, x1, 10, 11, -6, -3, c('stripe'));   // the tabby's forehead
+    v.box(-2, 2, 4, 7, -8, -7, c('cream'));                           // muzzle
+    v.paint(-1, 1, 6, 7, -8, -7, c('nose'));
+    v.both(s => {
+      s.box(-4, -1, 8, 9, -8, -7, c('eye'));                          // sleepy: a slit, not a bead
+      s.box(-6, -1, 11, 13, -5, -3, c('fur')); s.box(-5, -2, 13, 14, -5, -3, c('fur')); s.box(-4, -3, 14, 15, -5, -3, c('stripe'));   // ears, dark-tipped
+      s.paint(-5, -2, 11, 13, -5, -4, c('ear')); s.paint(-4, -3, 13, 14, -5, -4, c('ear'));
+    });
+    v.paint(-4, -3, 8, 9, -8, -7, c('glint')); v.paint(1, 2, 8, 9, -8, -7, c('glint'));
+  });
+  define('cat/tabby_tail', v => {
+    v.cut(-2, 2, 5, 9, 7, 11, 1, c('fur'));                           // short and fat: back, up, and a hook forward over the rump
+    v.cut(-2, 2, 9, 12, 9, 12, 1, c('fur'));
+    v.box(-1, 1, 12, 14, 7, 11, c('fur'));
+    v.paint(-2, 2, 6, 7, 7, 11, c('stripe')); v.paint(-2, 2, 10, 11, 9, 12, c('stripe')); v.paint(-1, 1, 12, 14, 7, 9, c('stripe'));
+  });
+}
+
+// Ginger: leggier and upright, with white socks on all four paws, a white chest and chin, faint
+// ginger stripes, big bead eyes with a glint, and a tail held up that ends in a white tip.
+// Joints: head (0, 6, -2), tail (0, 8, 7) cells.
+{
+  const c = coat('ginger');
+  define('cat/ginger_body', v => {
+    v.pillow(-5, 5, 3, 9, -2, 8, 2, c('fur'), c('light'));
+    v.both(s => s.cut(-6, -4, 2, 8, 4, 8, 1, c('fur')));              // haunches
+    v.paint(-6, 6, 3, 5, -2, 8, c('shade'));
+    for (const z of [0, 3, 6]) {                                      // faint stripes over the back and down both flanks
+      v.paint(-3, 3, 8, 9, z, z + 1, c('stripe'));
+      v.paint(-6, -4, 6, 8, z, z + 1, c('stripe')); v.paint(4, 6, 6, 8, z, z + 1, c('stripe'));
+    }
+    v.cut(-4, 4, 3, 8, -4, -2, 1, c('cream'));                        // the white chest
+    v.both(s => {
+      s.box(-5, -2, 0, 3, -2, 1, c('fur')); s.box(-5, -2, 0, 2, -3, 1, c('cream'));   // front legs, white socks
+      s.box(-5, -2, 0, 3, 5, 8, c('fur')); s.box(-5, -2, 0, 2, 4, 8, c('cream'));     // hind legs, white socks
+    });
+  });
+  define('cat/ginger_head', v => {
+    v.cut(-6, 6, 4, 12, -7, -1, 2, c('fur'));
+    v.paint(-6, 6, 11, 12, -7, -1, c('light'));
+    v.paint(-4, 4, 4, 6, -7, -1, c('cream'));                         // a white chin
+    for (const [x0, x1] of [[-3, -2], [-1, 1], [2, 3]]) v.paint(x0, x1, 11, 12, -6, -3, c('stripe'));
+    v.box(-3, 3, 4, 8, -8, -7, c('cream'));                           // white muzzle
+    v.paint(-1, 1, 7, 8, -8, -7, c('nose'));
+    v.both(s => {
+      s.box(-4, -2, 8, 11, -8, -7, c('eye'));                         // bead eyes
+      s.box(-6, -1, 12, 13, -5, -3, c('fur')); s.box(-5, -2, 13, 14, -5, -3, c('fur')); s.box(-4, -3, 14, 15, -5, -3, c('fur'));   // pointed ears
+      s.paint(-5, -2, 12, 13, -5, -4, c('ear')); s.paint(-4, -3, 13, 14, -5, -4, c('ear'));
+    });
+    v.paint(-4, -3, 10, 11, -8, -7, c('glint')); v.paint(2, 3, 10, 11, -8, -7, c('glint'));
+  });
+  define('cat/ginger_tail', v => {
+    v.cut(-2, 2, 6, 10, 7, 11, 1, c('fur'));                          // held up, leaning back a little: base, shaft, white tip
+    v.box(-1, 1, 9, 13, 9, 12, c('fur'));
+    v.box(-1, 1, 13, 16, 10, 13, c('fur'));
+    v.box(-1, 1, 16, 19, 10, 13, c('cream'));
+  });
+}
+
+// Black: sleek, with a head far bigger than its body: huge amber bead eyes with a dark pupil, tall
+// pointed ears, and a long tail that goes back, rises and curls over at the tip.
+// Joints: head (0, 6, -2), tail (0, 7, 7) cells.
+{
+  const c = coat('black');
+  define('cat/black_body', v => {
+    v.pillow(-4, 4, 3, 9, -2, 8, 2, c('fur'), c('light'));
+    v.both(s => s.cut(-5, -3, 3, 8, 4, 8, 1, c('fur')));              // haunches
+    v.paint(-5, 5, 3, 5, -2, 8, c('shade'));
+    v.both(s => {
+      s.box(-4, -1, 0, 3, -2, 1, c('fur')); s.box(-4, -1, 0, 1, -3, 1, c('fur'));     // front legs and paws
+      s.box(-4, -1, 0, 3, 6, 8, c('fur')); s.box(-4, -1, 0, 1, 5, 8, c('fur'));       // hind legs and paws
+    });
+    v.paint(-5, 5, 0, 1, -3, 8, c('shade'));
+  });
+  define('cat/black_head', v => {
+    v.cut(-6, 6, 4, 12, -7, -1, 2, c('fur'));
+    v.paint(-6, 6, 11, 12, -7, -1, c('light'));
+    v.box(-2, 2, 5, 7, -8, -7, c('cream'));                           // a small muzzle
+    v.paint(-1, 1, 6, 7, -8, -7, c('nose'));
+    v.both(s => {
+      s.box(-4, -1, 7, 10, -8, -7, c('eye')); s.paint(-3, -2, 8, 9, -8, -7, c('pupil'));   // big bright beads, a dark pupil in the middle
+      s.box(-6, -1, 12, 13, -5, -3, c('fur')); s.box(-5, -2, 13, 15, -5, -3, c('fur')); s.box(-4, -3, 15, 16, -5, -3, c('fur'));   // tall pointed ears
+      s.paint(-5, -2, 12, 13, -5, -4, c('ear')); s.paint(-4, -3, 13, 14, -5, -4, c('ear'));
+    });
+    v.paint(-4, -3, 9, 10, -8, -7, c('glint')); v.paint(1, 2, 9, 10, -8, -7, c('glint'));
+  });
+  define('cat/black_tail', v => {
+    // back and up in steps two cells thick, and a small curl forward at the top whose tip drops a cell
+    for (const [z, y] of [[7, 6], [9, 6], [10, 7], [11, 8], [12, 9], [12, 11], [11, 13], [10, 13], [9, 12]]) v.box(-1, 1, y, y + 2, z, z + 2, c('fur'));
+    v.paint(-1, 1, 14, 15, 10, 13, c('light'));
+  });
+}
+
 export function build(name) { const v = new Vox(); parts[name](v); return v; }
 export const NAMES = Object.keys(parts);

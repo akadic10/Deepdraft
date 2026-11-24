@@ -21,7 +21,7 @@ const CALENDAR_PATH := "res://data/calendar/calendar.json"
 
 # ── Public calendar state (read-only to other systems) ────────────────────────
 var day:    int    = 1         # 1–_days_per_season within the current season
-var season: String = "summer"  # one of _season_order
+var season: String = "spring"  # one of _season_order
 var year:   int    = 1
 var hour:   float  = 0.0       # 0.0–23.999… (24-hour clock)
 

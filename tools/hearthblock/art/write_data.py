@@ -38,6 +38,10 @@ SKIN_ROLES = ['skin', 'skin_shade', 'nose', 'blush', 'mouth']
 HAIR_ROLES = ['hair', 'hair_mid', 'hair_shade']
 # The Events arrival icons (doc 23) replay each species' head in its own colours, as <species>_<role>.
 ICON_SPECIES = {'rabbit': ['fur', 'cream', 'nose', 'eye', 'glint', 'ear'],
+                # the cat's three looks (doc 321): each head's own swatches
+                'cat': ['tabby_fur', 'tabby_light', 'tabby_shade', 'tabby_stripe', 'tabby_cream', 'tabby_nose', 'tabby_eye', 'tabby_ear', 'tabby_glint',
+                        'ginger_fur', 'ginger_light', 'ginger_stripe', 'ginger_cream', 'ginger_nose', 'ginger_eye', 'ginger_ear', 'ginger_glint',
+                        'black_fur', 'black_light', 'black_cream', 'black_nose', 'black_eye', 'black_pupil', 'black_ear', 'black_glint'],
                 'deer': ['coat', 'back', 'cream', 'nose', 'pupil', 'eye', 'ear', 'antler'],
                 'wolf': ['fur', 'light', 'cream', 'nose', 'eye', 'glint', 'shade', 'ear'],
                 'duck': ['male_crown', 'male_bill', 'ring', 'eye']}
@@ -60,6 +64,8 @@ ICON_EXTRA = {'arrow': '5E9B47', 'arrow_light': '86BF63', 'arrow_dark': '3F6E31'
               'parchment_edge': 'B8A47E',
               # Zones and Construction: tilled ridges and the cyan construction plan
               'earth_light': 'A07452', 'plan': '4FBFEA', 'plan_light': '9ADDF5',
+              # Build's Cave soil: the cave soil block's brown (terrain_blocks.json), toned as `earth` is from dirt's
+              'cave_earth': '7A4E29', 'cave_earth_dark': '5D391E', 'cave_earth_light': '8C5C32',
               # Professions: ore glints and turnips
               'ore_copper': 'C0703A', 'ore_gold': 'E0B84C', 'turnip': 'E9E1CF', 'turnip_top': '9B5A8C',
               # Dwarf concerns: the food badge's lit apple
@@ -218,7 +224,7 @@ def models(dwarf_parts, wildlife_parts, icons, sky):
     # Every dwarf part keeps its production name (body/, hair/, beards/, eyebrows/, scars/).
     rows += [(name, 'dwarf', 'dwarf', dict(occlusion=GROUND) if name == 'body/foot' else {}) for name in dwarf_parts]
     # The floor sits where each part meets the ground: soles in their leg/foot frames.
-    floor = {'rabbit/body': 0, 'deer/leg': -10, 'wolf/leg': -8, 'duck/foot': 0}
+    floor = {'rabbit/body': 0, 'cat/tabby_body': 0, 'cat/ginger_body': 0, 'cat/black_body': 0, 'deer/leg': -10, 'wolf/leg': -8, 'duck/foot': 0}
     rows += [(name, 'wildlife', name.split('/')[0], dict(occlusion={'ground': floor[name]}) if name in floor else {}) for name in wildlife_parts]
     # Icons keep their render turn (icons.mjs options) for the icon renderer.
     rows += [(name, 'icon', 'icon', {k: v for k, v in icon.items() if k == 'yaw'}) for name, icon in icons.items()]

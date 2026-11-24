@@ -8,6 +8,13 @@ var resting_worker
 
 func _run() -> void:
 	create_timer(80).timeout.connect(func(): push_error("Roster test timed out"); quit(1))
+	await _setup_roster()
+	await _test_roster()
+
+
+## The roster's fixture on a 1280 by 720 screen: flat generated ground, the window manager, the dock, the
+## camera, the director with its roster window, and the explorer. PetRosterTest builds on it.
+func _setup_roster() -> void:
 	await _setup_fixture()
 	root.size = Vector2i(1280, 720)
 	var generator := root.get_node("WorldGenerator")
@@ -47,6 +54,9 @@ func _run() -> void:
 	explorer.dwarf_director_path = NodePath("../Dwarves")
 	scene.add_child(explorer)
 	await _settle()
+
+
+func _test_roster() -> void:
 	# Colony's page has the real Dwarves entry: the player roster, not the developer controls.
 	_click(dock._button_by_target.colony.get_global_rect().get_center())
 	await _settle()

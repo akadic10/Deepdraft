@@ -1,0 +1,4 @@
+{
+  "__comment": "How a settlement begins (doc 320), read by FlagPlacementController when the flag is planted: how many Workers arrive with it. The squad size on DwarfDirector (5) is only the DEV spawn button's.",
+  "dwarves": 3
+}

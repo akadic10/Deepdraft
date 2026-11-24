@@ -4,6 +4,7 @@ extends RefCounted
 ## inventory mutation belongs here; the inspector is safe even while paused.
 const Phase = DwarfAgent.TaskPhase
 const Pictures = preload("res://scripts/components/Pictures.gd")
+const Wildlife = preload("res://scripts/systems/WildlifeManager.gd")
 
 
 static func roster_state(agent: DwarfAgent) -> Dictionary:
@@ -320,7 +321,7 @@ static func describe(agent: DwarfAgent) -> Dictionary:
 		"equipment_details": equipment_details(agent),
 		"location": location(agent.current_cell()), "rest": clampf(agent.sleep, 0.0, 1.0),
 		"food": food,
-		"concern": preload("DwarfConcern.gd").describe(agent),
+		"concern": preload("DwarfConcern.gd").describe(agent), "cat_bond": cat_bond(agent),
 		"sleeping": agent.is_sleeping(), "cargo": items, "load": load_used,
 		"capacity": capacity, "traits": ", ".join(trait_names) if not trait_names.is_empty() else "No distinctive traits",
 		"trait_details": trait_details, "stat_details": stat_details, "health": health,
@@ -329,6 +330,13 @@ static func describe(agent: DwarfAgent) -> Dictionary:
 
 static func location(cell: Vector3i) -> String:
 	return "X %d · Z %d · Level %d" % [cell.x, cell.z, cell.y]
+
+
+## How the dwarf stands with the colony's cat (doc 321, step 4), for a row on the sheet's Overview: {"line":
+## "Biscuit: Friend", "picture"}, or {} while they have no bond with it (or there is no cat).
+static func cat_bond(agent: DwarfAgent) -> Dictionary:
+	var wildlife: Node = Wildlife.find(agent.get_tree()) if agent.is_inside_tree() else null
+	return wildlife.bond_with(agent.dwarf_id) if wildlife != null else {}
 
 
 ## The character sheet's Tastes tab (doc 41 "Tastes"): each taste the dwarf holds, loves

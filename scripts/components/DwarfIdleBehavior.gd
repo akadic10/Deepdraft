@@ -4,6 +4,7 @@ extends RefCounted
 ## pool. No tasks, goods or needs are created by wandering or using a chair.
 const Seating = preload("res://scripts/components/FurnitureSeating.gd")
 const Privacy = preload("DwarfPrivacy.gd")
+const PetPlay = preload("res://scripts/components/DwarfPetPlay.gd")
 var _privacy := Privacy.new()
 var agent: DwarfAgent
 var config: Dictionary
@@ -25,14 +26,18 @@ var _relax_elapsed := 0.0
 ## The chat this dwarf is part of (DwarfSocial.Chat; doc 41, "Company"): it walks over
 ## ("to_chat"), talks on its feet ("chatting") or talks from its seat ("sitting"). cancel() leaves it.
 var chat: RefCounted
+## This dwarf's part in playing with the colony's cat (DwarfPetPlay; doc 41, "Company"): it walks over
+## ("to_pet") and pets the cat on its feet ("petting"). cancel() leaves it.
+var pet_play: RefCounted
 
 func _init(owner: DwarfAgent) -> void:
 	agent = owner
+	pet_play = PetPlay.new(self)
 	config = TaskManager.get_config_section("idle")
 	_rng.seed = hash([WorldGenerator.world_seed, agent.dwarf_id, "leisure"])
 
 func owns_walk() -> bool:
-	return state in ["strolling","to_seat","leaving_room","stepping_up","to_chat"]
+	return state in ["strolling","to_seat","leaving_room","stepping_up","to_chat","to_pet"]
 
 func active() -> bool:
 	return home.x >= 0
@@ -43,6 +48,7 @@ func cancel() -> void:
 	var talk := chat
 	chat = null
 	if talk != null: talk.leave(agent)
+	pet_play.leave()
 	_release_seat()
 	home = Vector3i(-1,-1,-1)
 	goal = home
@@ -100,6 +106,12 @@ func tick(delta: float) -> bool:
 		if chat == null: _pause()
 		else: _talk_standing(delta)
 		return true
+	# So does a play with the cat on its feet.
+	if state == "petting":
+		elapsed += delta
+		if pet_play.active(): pet_play.tick(delta)
+		else: _pause()
+		return true
 	if TaskManager.planning_held(agent.dwarf_id) and Privacy.allowed(agent.current_cell(),agent.dwarf_id):
 		if chat != null and state == "sitting": _talk_seated()
 		return true
@@ -153,6 +165,8 @@ func tick(delta: float) -> bool:
 	if timer > 0: return true
 	# Company first: another idle dwarf near enough to walk over to (DwarfSocial).
 	if agent.social != null and agent.social.start_chat(agent): return true
+	# Then the cat, company's second kind (DwarfPetPlay).
+	if pet_play.start(): return true
 	if _rng.randf() < float(config.get("seat_chance",.6)):
 		_furniture = agent.get_tree().get_first_node_in_group("furniture_controller")
 		if is_instance_valid(_furniture):
@@ -293,6 +307,14 @@ func walk_finished(success: bool) -> void:
 			if talk != null: talk.leave(agent)
 			_pause()
 		return
+	if state=="to_pet":
+		if success and agent.current_cell() == goal and pet_play.arrived():
+			state = "petting"
+			agent.blend_pose()
+		else:
+			pet_play.leave()
+			_pause()
+		return
 	if success and state=="to_seat" and _seat_valid():
 		state = "sitting"
 		_sitting_blend = 0.0
@@ -367,8 +389,13 @@ func chat_spot() -> Vector3:
 ## three leaves a block between them for the hands), the nearest to here that this dwarf may stop
 ## on, with a clear level line from here to it and from it to `other`. (-1,-1,-1) if none.
 func chat_stop(other: DwarfAgent, apart: int) -> Vector3i:
+	return stop_beside(other.current_cell(),apart,other)
+
+## The same for any floor cell `at` (the colony's cat stands on one): a place `apart` blocks off it, the
+## nearest to here that this dwarf may stop on, with a clear level line from here to it and from it to `at`.
+## `company` is the dwarf stood beside, if it is one, who may be nearer than the spacing. (-1,-1,-1) if none.
+func stop_beside(at: Vector3i, apart: int, company: DwarfAgent = null) -> Vector3i:
 	var from := agent.current_cell()
-	var at := other.current_cell()
 	var best := Vector3i(-1,-1,-1)
 	var nearest := INF
 	for x in range(-apart,apart+1):
@@ -376,7 +403,7 @@ func chat_stop(other: DwarfAgent, apart: int) -> Vector3i:
 			if maxi(absi(x),absi(z)) != apart: continue
 			var cell := at+Vector3i(x,0,z)
 			var cost := Vector3(cell-from).length_squared()
-			if cost >= nearest or not _clear_stop(cell) or not _uncrowded(cell,other): continue
+			if cost >= nearest or not _clear_stop(cell) or not _uncrowded(cell,company): continue
 			if cell != from and (not Privacy.segment(from,cell,agent.dwarf_id) or not NavGrid.line_walkable_flat(from,cell)): continue
 			if not NavGrid.line_walkable_flat(cell,at): continue
 			best = cell
@@ -396,6 +423,26 @@ func go_to_chat(talk: RefCounted, stop: Vector3i) -> void:
 		return
 	state = "to_chat"
 	agent.walk_nearby(stop)
+
+## This dwarf has had the idea of the cat (DwarfPetPlay.start): it walks to `stop` and the play begins when it
+## is there. Beside the cat already, it begins at once.
+func go_to_pet(stop: Vector3i) -> void:
+	# A dwarf whose leisure had not begun begins it here, or the next tick would.
+	if home.x < 0: home = agent.current_cell()
+	goal = stop
+	if stop == agent.current_cell():
+		if pet_play.arrived():
+			state = "petting"
+			agent.blend_pose()
+		else: _pause()
+		return
+	state = "to_pet"
+	agent.walk_nearby(stop)
+
+## The play with the cat has ended where the dwarf stands, and not by its own leaving: it idles on.
+func pet_over() -> void:
+	agent.blend_pose()
+	_pause()
 
 ## Another dwarf is coming over, or the two sit near each other: this one waits and turns to it.
 func join_chat(talk: RefCounted) -> void:
@@ -437,6 +484,9 @@ func describe() -> Dictionary:
 	if chat != null:
 		var lines: Dictionary = chat.describe(agent)
 		return {"activity":lines.activity, "explanation":lines.explanation, "destination":goal if state=="to_chat" else Vector3i(-1,-1,-1)}
+	var play: Dictionary = pet_play.describe()
+	if not play.is_empty():
+		return {"activity":play.activity, "explanation":play.explanation, "destination":goal if state=="to_pet" else Vector3i(-1,-1,-1)}
 	match state:
 		"stepping_up": return {"activity":"Stepping up", "explanation":"Climbing onto nearby ground; available for work.", "destination":goal}
 		"leaving_room": return {"activity":"Leaving bedroom", "explanation":"Giving the bedroom its privacy; available for work.", "destination":goal}

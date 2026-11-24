@@ -14,12 +14,16 @@ full voxel in cleared space:
   refund: nothing records who built a block (doc 212);
 - **dirt and grass:** one soil, built as the world's own surface dirt and grass, which
   mine as natural ones do; grass only under open sky;
+- **cave soil (2026-11-23):** one cave soil, built as the world's own cave soil
+  (`base:terrain:soil:cave`), under a roof or the sky. Mining it gives the cave soil back
+  whole, as a log does, so the ground of a cave farm can be dug up and laid flat somewhere
+  else without loss;
 - **logs (doc 275):** one log of the chosen wood (oak, pine, juniper or apple), built as
   that wood's log standing up or lying along x or z (`base:construction:log:<wood>:<up|x|z>`,
   kind `log`). Mining one gives its log back whole. A log is a whole solid block for walking,
   support and rooms; only its look is a log (doc 24, "Built logs").
 
-Cave soil is never built. The plank and stone floors were removed on 2026-10-26
+The plank and stone floors were removed on 2026-10-26
 (doc 12, "No separate floor blocks"). There is no
 wall facing, and wall finishes such as panelling stay out (owner, 2026-10-12). A thinner
 wall, if one is added, must fill cleared space, never cover kept natural terrain
@@ -83,7 +87,7 @@ their own Pack/Move/Place work (doc 109; rules in
 | `base:terrain:ore:copper`     | Ore        | 3 | 1× Copper Ore (40%)   | Shallow, early-game |
 | `base:terrain:ore:gold`       | Ore        | 5 | 1× Gold Ore (40%)     | Deep, rare |
 | `base:terrain:gem:ruby`       | Gem        | 5 | 1× Ruby               | Very rare, high trade value |
-| `base:terrain:soil:cave`      | Soil       | 1 | 1× Soil (5%)          | Farmable (see `42_farming_brewing.md`) |
+| `base:terrain:soil:cave`      | Soil       | 1 | 1× Cave soil (always) | Farmable (see `42_farming_brewing.md`); Build lays the good again as this block |
 | `base:terrain:bedrock`        | Bedrock    | ∞ | None                  | **Unmovable — Y=0..3 protocol** |
 
 **Hardness** determines mining time: `mine_time = base_time × hardness / dwarf_mining_skill`.
@@ -98,13 +102,22 @@ their own Pack/Move/Place work (doc 109; rules in
 > Raised to **25%** on 2026-10-26 with Build, about four blocks dug for each block built; still a
 > playtest number.
 >
-> **Soil (retuned 2026-08-06 twice; one good since 2026-10-26):** grass, dirt and cave soil all
-> drop the one Soil good, `base:item:soil`. The drop was a guaranteed 100% until
+> **Soil (retuned 2026-08-06 twice; one good since 2026-10-26):** grass, dirt and tilled soil
+> drop the Soil good, `base:item:soil`. The drop was a guaranteed 100% until
 > 2026-08-06, cut to 30%, then to 5% later the same day (same testing-convenience reasoning as
 > stone, now matching it), and raised to 25% with stone on 2026-10-26, since Build's dirt and
 > grass cost it — tunable in the same file. Light and dark soil, blocks the world
-> never placed and goods nothing used, were removed on 2026-10-26; cave soil stays a block of
-> its own, the ground cave farms are meant for, so farm ground is found by mining, never built.
+> never placed and goods nothing used, were removed on 2026-10-26.
+>
+> **Cave soil (its own good since 2026-11-23):** cave soil is a block of its own, the ground
+> cave farms are meant for, and the colony finds it by mining: nothing makes it. From
+> 2026-10-26 it dropped plain Soil, which builds only dirt and grass, so a deposit could be
+> farmed only where and in the shape the world left it. The owner, 2026-11-23: "that might not
+> work for players who want to essentially create a flat underground farm". Now every cave
+> soil block mined gives one Cave soil, `base:item:cave_soil` (chance 1.0, not the 25% of the
+> other soils), and Build's Cave soil lays it again as the same block, by Replace too. Dug up
+> and laid, the colony keeps exactly what it found; grass still drops Soil, which is fine: soil
+> laid under the open sky is grass again. Both goods are stored as Soil.
 >
 > **Ore (retuned 2026-08-14):** all six ores (copper, tin, iron, silver, coal, gold) cut from a
 > guaranteed 100% to **10%** — Alen: drop volume was flooding manual playtests (chests filling

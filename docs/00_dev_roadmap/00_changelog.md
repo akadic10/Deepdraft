@@ -9,6 +9,162 @@ milestone doc link, and whether the owner should restart Play or reload the proj
 
 ---
 
+**The river runs into its lake without a seam (2026-11-23):** From the owner's picture of a river's
+mouth in a new game: "the water transition from river to lake has some sharp edges compared to the remaining
+water implementation". It is in [doc 314](314_painted_water.md) ("From the owner's second look"). Unplayed.
+- **What it was.** Water took its tone column by column from its own depth, so where the depth changed the
+  tone ended on a column's square edge, beside shore bands that curve. At the owner's mouth the river's
+  light tone stood out into the lake as a rectangle two columns by two (a shelf one block deep in water
+  seven deep), with a ruled line across the mouth and a lighter rectangle in the shore band beside it.
+- **Now** water lightens toward shallower water of its own as it does toward a bank, by the same bands. The
+  river's tone runs into the lake's shore band, the shelf is a rounded patch with the lake's deeper band
+  round it, and the light rim along a bank rounds off where shallow water ends.
+- **Every lake shore changes with it.** Shores have such shelves every few columns: the bands now swell
+  round each one where they ran straight with light rectangles in them. Water of one depth looks as it did.
+- **Not changed:** the dark strips beside banks are the banks' own shadows, square like every shadow. The
+  shelf at the mouth is still there; taking it out would change the world and end saves.
+- **Choices of mine, to change if you see it otherwise:** shallow water counts as a whole shore (the mid
+  tone reaches 0.75 block past it and the deep band 2.5); beside deep water the deepest stays deep 0.75
+  block more; the light rim carries on 0.75 block past the end of shallow water.
+- **Under it:** the water's mesh measures how far each corner is from shallower water and the shader bands
+  it (`WaterMeshBuilder`, `water_surface.gdshaderinc`); a tile's build on a worker takes 0.3 to 3.4 ms more
+  (25 ms for the mouth's tile). The rule is in doc 33, "Shallower water is a shore".
+- `WaterShallowsTest` is new; the water area (19 tests), the gate (55) and the lint pass. Before and after
+  at the owner's camera: `tmp/water_mouth_20261123/before_after.png`.
+- Restart Play; nothing to reload (no `class_name`, no autoload). Saves are untouched.
+
+**Cave soil can be dug up and laid again (2026-11-23):** A mined cave soil block now gives Cave soil, a good of
+its own, and Build has a Cave soil material that lays it again. From the owner: "when a player mines a "cave
+soil", it drops regular soil. I think that might not work for players who want to essentially create a flat
+underground farm. I think grass also drops dirt and this might be ok." Unplayed.
+- **The drop.** Every cave soil block mined gives one Cave soil, every time. It gave plain Soil one time in
+  four, and Soil builds only dirt and grass, so the cave soil was gone for good. Grass, dirt and tilled soil
+  drop Soil as before.
+- **Build's Cave soil,** the fifth material, between Grass and Wood: 1 cave soil a block, built as the world's
+  own cave soil, under a roof or the sky. Mining it gives the cave soil back.
+- **A flat cave farm's bed:** mine the deposit, dig the hall, then build the cave soil as its floor, or switch
+  Replace on (F) and drag over the floor already dug. A block's panel offers Cave soil under Replace too.
+- **Kept with the soil.** Cave soil goes wherever Soil is allowed (a storage zone, the raw materials crate) and
+  shows under Materials in the stock. Its mound is the cave soil block's darker, warmer brown with the
+  mountain's grey grit in it; Build's picture is the dirt block in that brown, with stones.
+- **Copy** takes cave soil the colony has seen as Cave soil, where it took it as dirt. A deposit not yet found
+  still copies as the rock around it.
+- **Not in this:** crops underground. A field still needs the open sky (doc 42, "Underground Crops"; the to-do's
+  "Underground crops"). A field under the open sky takes cave soil as dirt and hoes it into tilled soil.
+- **Choices of mine, to change if you see it otherwise:** the drop is certain, not the 25% of the other soils,
+  so moving a farm loses nothing; cave soil may be laid anywhere dirt may, up to 8 tall; it is stored as Soil,
+  not as a kind of its own; and the two pictures are plain colour variants of Soil's mound and Dirt's block
+  (`tmp/cave_soil_20261123/pictures.png`).
+- **Under it:** only data and one lookup. `block_resources.json` names the drop, `blocks.json` and
+  `materials.json` the material, and `BlockRegistry.construction_kind_of` tells Copy which material builds a
+  block. No milestone doc: the rules went into docs 43, 23 and 42.
+- Every test (267, the gate's 55 among them) and the lint pass. `BuildMaterialsTest` builds three cave soil
+  blocks, mines them and counts three back, then has a dwarf swap a floor block for cave soil from that stock;
+  `ReplaceBlocksTest`, `ToolBarTest`, `HiddenCavePlacementTest`, `CrateTest` and `ItemArtTest` know the fifth
+  material and the new good.
+- Restart Play; nothing to reload (no `class_name`, no autoload). Saves are untouched: cave soil already in the
+  ground, and Soil already dug from it, stay as they are.
+
+**Pets in Colony dwarves (2026-11-23):** Colony dwarves has sections, a tab each along its top: Dwarves, Pets and
+a planned Livestock. It is [doc 322](322_pets_in_colony_dwarves.md), built on the owner's "we have a screen to
+manage dwarves, i think we might need a section for pets and then even a section for the upcoming livestock".
+Unplayed.
+- **The tabs.** Dwarves 3, Pets 1 and Livestock, each with its picture; the Pets tab wears your own cat's. The
+  band reads "Colony dwarves" or "Colony pets" with the tab. Livestock is dimmed under a Planned tag, as Trade
+  is, and opens nothing yet. The window opens on Dwarves, and Labor still shows the dwarves' Work view.
+- **Pets** lists every pet the colony has, a row each: its picture, its name over what kind it is ("Toast",
+  "Ginger cat"), how hungry it is as a tag (moss Fed, hay Hungry, rust Famished), what it is doing, its person
+  with how well they know each other ("Skalorn", "Best friend"; before it has one, "None yet" over "Getting to
+  know Thorgrim"), and Locate. A cat the slice hides stays listed and says it is on another slice.
+- **Its Details card,** at the left as a dwarf's is: a still of the whole cat, its name, what kind it is, who it
+  likes best, the dwarves it knows as tags, and Follow and Rename.
+- **Dwarves is as it was** under the tab row. Only at the smallest window (below 650 px tall) are the tabs and
+  the gaps between the rows slimmer and the card's DETAILS heading left out, so the window still clears the
+  dock.
+- **Ready for more.** A second cat, when trade or an event brings one, gets its row with no more work. The
+  Livestock section waits for livestock (`00_todo.md`).
+- **Also:** How to play's "Your dwarves" row says "Its Pets tab lists the cat", and the hover of Colony's
+  Dwarves entry adds "and the colony's pets".
+- **Under it:** the Details card's layout is shared by both sections (`RosterDetailsCard`), and the explorer
+  asks a card whether a selection is its to show (`set_inspector_host`), in place of knowing only dwarves.
+- Every test (267, the gate's 55 among them) and the lint pass. New: `PetRosterTest`. The player's path was also
+  walked with real clicks in the real game (Colony, Dwarves, the Pets tab, Locate, Follow, Rename).
+- Restart Play; nothing to reload (no `class_name`, no autoload). Saves are untouched.
+- Pictures of the real window at three sizes: `tmp/proposals_20261111/pets_roster/sheet.png`.
+
+**A cat for the colony (2026-11-23):** A cat comes with the flag: a tabby, a ginger or a black cat, as the new
+world has it. It eats, dwarves play with it and grow fond of it. It is
+[doc 321](321_a_cat_for_the_colony.md), built on the owner's "they start with a cat" for their niece and "the
+cat needs to eat too" (2026-11-22), and on "implement all three cats, a new game start picks a random one"
+(2026-11-23). Unplayed.
+- **Three cats.** The three looks of the proposal sheet are all in the game: the tabby loaf, the ginger with
+  white socks and the black cat with big amber eyes. A new game brings one of them, about a third of worlds
+  each, and the cat keeps its look for good. The founding card shows the cat that is coming beside a second
+  field that names it, with a suggestion that suits it (a ginger may be Marmalade, a black cat Soot) to keep or
+  type over.
+- **What it does.** It wanders about the flag, sits and watches, naps for a good while (most from 10 to 16 and
+  at night) and walks through doorways. It never runs from a dwarf, and nothing hunts or hurts it.
+- **It eats,** about a fish a day. Hungry, it takes a fish from storage, the oldest first, but only while the
+  colony has three days of food (Colony's Short line): dwarves come first. Famished, it fishes for itself at
+  the nearest water, and failing that hunts a rabbit or a duck on land, never below 40 rabbits or 8 ducks. If
+  nothing works, Events says once that it is hungry. It never starves.
+- **Dwarves play with it.** An idle dwarf near the cat may walk over, squat and pet it for 6 to 10 seconds:
+  "Played with Biscuit", +3 happiness for 8 game hours, once every 3 hours for each dwarf. A hungry cat does
+  not play.
+- **The bond.** Each play is 5 points between that dwarf and the cat, and a night with the cat beside the bed
+  2: Friend from 20, Best friend from 60, and Events says each rise. A Friend's play is +4 and a Best friend's
+  +5. The cat curls up beside its favourite's bed, and a dwarf who wakes with it near has "Slept near Biscuit",
+  +3 for 12 hours.
+- **Where you see it.** Click the cat: its name, what kind of cat it is and who it likes best ("Ginger cat ·
+  likes Hema best"), what it is doing, its appetite, Follow, Locate and Rename. A dwarf's sheet says how they
+  stand with it. Events, a chat's bubble and that row show your own cat's picture. One new tip after the first
+  play, journal lines, and a row in How to play.
+- **Not yet:** its sounds, and more cats, which are to come by trade or events (`00_todo.md`).
+- **You will notice:** three dwarves need 27 portions in store before the cat touches the stores, so early on
+  it fishes or hunts for itself. The ginger and the black cat nap standing with the head down (the poses were
+  made on a loaf); say if you want them lying.
+- **Start a new game.** The save gained the cat: saves from before no longer load.
+- `CatTest`, `CatFeedingTest`, `DwarfPetPlayTest` and `CatBondTest` are new; the wildlife art, settlement
+  naming, journal, tip, social and save tests were brought along. Every test (266, the gate's 55 among them) and the lint
+  pass.
+- **Pictures:** the three cats in a new world at your camera, standing, sitting, napping and eating, each being
+  petted, and the founding card: `tmp/cat_looks_build_20261123/` (`the_three_cats.png` first).
+- **One leftover file:** `assets/ui/icons/cat.png.import` belonged to the stand-in's picture, which is gone.
+  Delete it with the commit; agents leave `.import` files alone.
+- **Restart Play.** Nothing new to reload (no `class_name`, no autoload).
+
+**A slower start, and newcomers (2026-11-22):** A new colony starts with three dwarves, on spring day 1,
+and more walk in when the camp has a bed to spare, food in store and happy dwarves. It is
+[doc 320](320_a_slower_start.md), built on the owner's "proceed with your proposals and also let's consider
+if the game should start in the summer or Spring, I think most colony sims start in the Spring". Unplayed.
+- **Three Workers, not five,** arrive with the flag (`data/colony/founding.json`). The DEV spawn keeps five.
+  The First steps card shows for six days now, and the idle-dwarves tip fires at two.
+- **A new world starts in spring** (day 1, 10:00; it started in summer). The colony has 63 days before its first
+  winter instead of 42, and the opening screen looks as it did.
+- **Newcomers walk in.** The first visit is due on colony day 14, then one every 9 to 13 days, none in winter.
+  A traveler stays only if the camp has a spare bed, three days of food in store (the Colony page's Short line,
+  with the newcomer at the table) and an average mood of Content or better. A camp of six takes up to two at a
+  time, twelve up to three, never past 30. A visit that finds the welcome wanting waits three days, and Events
+  says what is missing (a spare bed, then food, then mood). The newcomer walks in from 60 to 140 blocks out in
+  the morning, a Worker with the next seeded name, and is offered no work until it is near the flag. A cheerful
+  colony's visits come sooner.
+- **Colony's page** has a Newcomers row: a tag each for a spare bed, food in store and a good mood, and where the
+  next visit stands. **First steps** has a second chapter, Room for a newcomer (four steps), there is one new
+  tip (a traveler who could not stay), and How to play has a Newcomers row.
+- **You will notice:** three Workers eat 9 portions a day, and the first spring's forage is thin (strawberries
+  near a flag cover about half; wild garlic and morels do not come up on a new world's first day). The first
+  newcomer probably waits for fish, a field or the autumn apples. The fix is in `00_todo.md`, your call.
+- **A bug fixed on the way:** a tip with no hold time (the one-tile storage zone) fired a second after every
+  founding, whether or not there was a zone.
+- **Start a new game.** The arrival scheduler's save changed (each event draws from its own stream, so the day
+  you plant the flag cannot move the rabbits), and a new world starts in spring: saves from before no longer load.
+- `NewcomerArrivalTest` and `FoundingCountTest` are new; the arrival, settlement, first-steps, tip and save
+  tests were brought along. Every test (262, the gate's 55 among them) and the lint pass.
+- **Pictures:** spring against summer at the first screen, `tmp/slower_start_20261122/pictures/`
+  (`start_spring_against_summer.png`), and the Colony page with the new row at 1280x720 and 960x540
+  (`page_*.png`).
+- **Restart Play.** Nothing new to reload (no `class_name`, no autoload).
+
 **How to play (2026-11-22):** The game menu and the title screen now have a How to play… page:
 short pages to read again whenever you like, in the game's own pictures. It is step 3 of
 [doc 319](319_first_steps.md), built on the owner's "move to the next steps, I'll test it later".

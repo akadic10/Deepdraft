@@ -1,9 +1,26 @@
 {
-  "__comment": "Colony's page (doc 23), read by UIRegistry for SettlementPanel: each row's picture, the goal its meter fills toward and where its tone turns. Food counts days of food at today's appetite: Short (rust) under short_days, Low (hay) under goal_days, Plenty (moss) from there. Storage turns hay (Filling up) once filling of its cells are used, and rust (Full) when all of them are. Happiness wears the colony's mood face, so it needs no picture here.",
+  "__comment": "Colony's page (doc 23), read by UIRegistry for SettlementPanel: each row's picture, the goal its meter fills toward and where its tone turns. Food counts days of food at today's appetite: Short (rust) under short_days, Low (hay) under goal_days, Plenty (moss) from there; short_days is also the least food a newcomer will come for (doc 320, ColonyVitals.short_days), so the page's rust and the welcome never disagree. Storage turns hay (Filling up) once filling of its cells are used, and rust (Full) when all of them are. Happiness wears the colony's mood face, so it needs no picture here. Newcomers (doc 320) has no meter: a tag for each need of the welcome (rust while it is wanting, moss when met), with the numbers on hover, and one line saying where the next visit stands. The words are whole sentences with named fields: needs.<need>.tag and .tip ({have}, {need}; mood names its steps), status.<state>.text (a sentence, or its forms by {count}) and its optional tone. The states: waiting (a visit is open and the welcome is wanting), coming (open and met), closed ({season} it opens again), full, quiet (no date yet), first and next ({count} days).",
   "rows": {
     "dwarves": {"picture": "res://assets/ui/icons/dwarves.png"},
     "food": {"picture": "res://assets/ui/items/apple.png", "goal_days": 10, "short_days": 3},
     "beds": {"picture": "res://assets/ui/furniture/log_bed.png"},
-    "storage": {"picture": "res://assets/ui/icons/storage_zone.png", "filling": 0.8}
+    "storage": {"picture": "res://assets/ui/icons/storage_zone.png", "filling": 0.8},
+    "newcomers": {
+      "picture": "res://assets/ui/icons/worker.png",
+      "needs": {
+        "beds": {"tag": "A spare bed", "tip": "A spare bed: {have} of {need}"},
+        "food": {"tag": "Food in store", "tip": "Food in store: {have} of {need} days, with a newcomer at the table"},
+        "mood": {"tag": "Good mood", "tip": "Mood: {have}. A newcomer wants {need} or better"}
+      },
+      "status": {
+        "waiting": {"text": "A traveler is waiting at the edge of camp", "tone": "waiting"},
+        "coming": {"text": "A traveler is on the road", "tone": "fine"},
+        "closed": {"text": "The passes are closed until {season}"},
+        "full": {"text": "The hall is full"},
+        "quiet": {"text": "Word of the camp is only starting to get round"},
+        "first": {"text": {"one": "Word of the camp is getting round: a first visit in about {count} day", "other": "Word of the camp is getting round: a first visit in about {count} days"}},
+        "next": {"text": {"one": "Next visit in about {count} day", "other": "Next visit in about {count} days"}}
+      }
+    }
   }
 }

@@ -177,7 +177,7 @@
       "intro": "Your dwarves choose their own work from what you have ordered. Look after how they feel.",
       "rows": [
         {"picture": {"entry": ["colony", "dwarves"]}, "title": "Your dwarves",
-          "text": "Colony, then Dwarves lists everyone and what they are doing. Click a dwarf for its sheet: how it feels, what it likes and what it can do."},
+          "text": "Colony, then Dwarves lists everyone and what they are doing. Click a dwarf for its sheet: how it feels, what it likes and what it can do. Its Pets tab lists the cat."},
         {"picture": {"entry": ["colony", "labor"]}, "title": "Labor",
           "text": "Labor sets what each dwarf may do: haul, gather, mine, build, craft, fish or farm. Untick a box to keep a dwarf from that work."},
         {"picture": {"dock": "colony"}, "title": "Idle dwarves",
@@ -185,7 +185,11 @@
         {"picture": {"icon": "res://assets/ui/icons/mood_content.png", "family": "people"}, "title": "Mood",
           "text": "A warm bed, good food and a pleasant room make a dwarf glad. Cold nights and the same food every day make it grumble. The sheet lists each thought."},
         {"picture": {"icon": "res://assets/ui/icons/worker.png", "family": "people"}, "title": "Professions",
-          "text": "Everyone starts as a Worker. Choose a trade on a dwarf's Profession tab, and the dwarf collects the trade's tool."}
+          "text": "Everyone starts as a Worker. Choose a trade on a dwarf's Profession tab, and the dwarf collects the trade's tool."},
+        {"picture": {"furniture": "base:furniture:log_bed"}, "title": "Newcomers",
+          "text": "A traveler may walk in when the camp has a bed to spare, food in store and dwarves who are content. Colony shows each need, and when the next visit is due. Visits come every week or two, and none in winter."},
+        {"picture": {"icon": "res://assets/ui/icons/cat_ginger.png", "family": "people"}, "title": "The cat",
+          "text": "A tabby, a ginger or a black cat comes with the flag: each new world brings its own. A dwarf with a spare moment may pet it, which cheers the dwarf for hours. The more they play, the better friends they are, and the cat sleeps by its favourite's bed. Click it to see who that is."}
       ]
     }
   ]

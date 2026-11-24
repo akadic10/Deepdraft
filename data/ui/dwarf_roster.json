@@ -1,5 +1,10 @@
 {
-  "__comment": "Roster filter captions and order. Classification and current activity come from DwarfInspection; no sample dwarves or simulated needs.",
+  "__comment": "Colony dwarves (doc 23). sections: the tabs along its top, in order: an id, its word, the window's title while it shows, its picture (Pets wears the colony's own pet's once there is one) and its hover; a planned one is dimmed under a Planned tag and opens nothing. filters: the dwarves' filter captions and order. Classification and current activity come from DwarfInspection and a pet's row from WildlifeManager; no sample dwarves or simulated needs.",
+  "sections": [
+    {"id": "dwarves", "label": "Dwarves", "title": "Colony dwarves", "icon": "res://assets/ui/icons/dwarves.png", "tooltip": "Your dwarves, their current work and rest"},
+    {"id": "pets", "label": "Pets", "title": "Colony pets", "icon": "res://assets/ui/icons/cat_tabby.png", "tooltip": "The animals that live with your dwarves"},
+    {"id": "livestock", "label": "Livestock", "icon": "res://assets/ui/icons/animal_pasture.png", "planned": true, "tooltip": "Livestock is planned. Animal keeping is not available yet."}
+  ],
   "filters": [
     {"id": "all", "label": "All"},
     {"id": "working", "label": "Working"},

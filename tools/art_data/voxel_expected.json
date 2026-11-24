@@ -274,6 +274,15 @@
       "assets/models/characters/dwarves/tools/mining_pickaxe.glb"
     ],
     "wildlife": [
+      "assets/models/animals/cat/black_body.glb",
+      "assets/models/animals/cat/black_head.glb",
+      "assets/models/animals/cat/black_tail.glb",
+      "assets/models/animals/cat/ginger_body.glb",
+      "assets/models/animals/cat/ginger_head.glb",
+      "assets/models/animals/cat/ginger_tail.glb",
+      "assets/models/animals/cat/tabby_body.glb",
+      "assets/models/animals/cat/tabby_head.glb",
+      "assets/models/animals/cat/tabby_tail.glb",
       "assets/models/animals/deer/antlers.glb",
       "assets/models/animals/deer/body.glb",
       "assets/models/animals/deer/ears.glb",
@@ -461,6 +470,7 @@
       "assets/models/items/ore/iron_ore.glb",
       "assets/models/items/ore/silver_ore.glb",
       "assets/models/items/ore/tin_ore.glb",
+      "assets/models/items/soil/cave_soil.glb",
       "assets/models/items/soil/soil.glb",
       "assets/models/items/stone/rough_stone.glb",
       "assets/models/items/tools/copper_chisel.glb",

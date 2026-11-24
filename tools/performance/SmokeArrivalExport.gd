@@ -155,7 +155,8 @@ func _run() -> void:
 	# Save a genuinely pending budgeted search, then resume it through recovery.
 	var events=current_scene.get_node("WorldEventDirector")
 	events.initialize_schedule()
-	for definition in events.config.events: events.schedules[definition.id].next.due=clock_node.elapsed_days()+100
+	for definition in events.config.events:
+		if events.schedules.has(definition.id): events.schedules[definition.id].next.due=clock_node.elapsed_days()+100
 	var decision: Dictionary=events.schedules.duck_arrival.next
 	decision.due=clock_node.elapsed_days(); decision.roll=0.0; decision.count=2
 	var arrival_id: String=decision.id

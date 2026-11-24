@@ -116,7 +116,7 @@
           "label": "Build",
           "icon": "res://assets/ui/icons/build.png",
           "family": "work",
-          "tooltip": "Place blocks of stone, dirt, grass or wood: 1 rough stone, soil or log a block. Q and E change the material. Haulers fill a materials crate, then a builder hammers each block for 3 seconds. Click or drag; Alt + wheel adjusts height.",
+          "tooltip": "Place blocks of stone, dirt, grass, cave soil or wood: 1 rough stone, soil, cave soil or log a block. Q and E change the material. Haulers fill a materials crate, then a builder hammers each block for 3 seconds. Click or drag; Alt + wheel adjusts height.",
           "action": "activate_tool",
           "target": "construct_build"
         },
@@ -340,7 +340,7 @@
           "label": "Dwarves",
           "action": "toggle_window",
           "target": "dwarves",
-          "tooltip": "Your dwarves, their current work and rest",
+          "tooltip": "Your dwarves, their current work and rest, and the colony's pets",
           "icon": "res://assets/ui/icons/dwarves.png",
           "family": "people"
         },

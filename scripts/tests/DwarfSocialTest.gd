@@ -6,7 +6,7 @@ const STOOL := "base:furniture:log_stool"
 const CHARISMA := "base:stat:charisma"
 const LONER := "base:trait:loner"
 const SOCIAL := "base:trait:social"
-const DEEDS := ["made", "felled", "struck", "mined", "built", "placed", "caught", "caught_big", "harvested"]
+const DEEDS := ["made", "felled", "struck", "mined", "built", "placed", "caught", "caught_big", "harvested", "played_with_cat"]
 var social
 var dwarves: Array = []
 var pose

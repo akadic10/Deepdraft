@@ -284,8 +284,8 @@ func _size_of(water: String) -> int:
 
 
 ## Fish in a water now: the last count plus what has regrown since, never above its maximum.
-## Only reads: a catch and a load write stocks. A load reads stocks before the clock is restored
-## (SaveManager restores it last), and a write then would move the count's day.
+## Only reads: a catch, the cat's draw and a load write stocks. A load reads stocks before the
+## clock is restored (SaveManager restores it last), and a write then would move the count's day.
 func stock(water: String) -> float:
 	var full := float(maximum(water))
 	if not _stocks.has(water): return full
@@ -296,6 +296,20 @@ func stock(water: String) -> float:
 
 func fished_out(water: String) -> bool:
 	return stock(water) < float(config.get("fished_out_share", 0.1)) * maximum(water)
+
+
+## One fish's worth out of a water for the colony's cat, which fishes for itself when it is
+## famished (doc 321), written as a catch writes it and saved with the stocks. False, and nothing
+## taken, for a water that is not generated, is Fished out or holds under a fish.
+func draw_fish(water: String) -> bool:
+	if not config.get("waters", {}).has(water) or fished_out(water) or stock(water) < 1.0: return false
+	_write_stock(water, stock(water) - 1.0)
+	print("FishingSystem: the cat took a %s from %s; it has %.1f." % [water_item(water), water, stock(water)])
+	return true
+
+
+func _write_stock(water: String, fish: float) -> void:
+	_stocks[water] = {"fish": fish, "day": WorldClock.elapsed_days()}
 
 
 ## Plenty, Some, Few or Fished out, for the zone's window.
@@ -421,7 +435,7 @@ func _land(dwarf_id: int, spot: RefCounted) -> bool:
 	if fish >= 1.0:
 		var agent := TaskManager.get_agent(dwarf_id)
 		big = big_catch(spot, agent)   # at the level the catch was made, before its award
-		_stocks[water] = {"fish": fish - 1.0, "day": WorldClock.elapsed_days()}
+		_write_stock(water, fish - 1.0)
 		var drops := ItemDropManager.find(get_tree())
 		if drops != null: drops.spawn_drop(water_item(water), 2 if big else 1, spot.origin + Vector3i.UP)
 		if is_instance_valid(agent): agent.note_deed("caught_big" if big else "caught", {"thing": water_item(water)})

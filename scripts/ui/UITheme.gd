@@ -506,6 +506,19 @@ static func apply_hearth_button(button: Button, primary: bool = false) -> void:
 	show_tab(button, primary)
 
 
+## A field for a name, in the cards' look: the display face on an inset, the caret in hay. It is only styled;
+## its owner sets the length, the text sizes and what the keys do.
+static func name_field() -> LineEdit:
+	var field := LineEdit.new()
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	field.add_theme_font_override("font", display_font())
+	field.add_theme_color_override("font_color", CARD_TITLE)
+	field.add_theme_color_override("caret_color", TAG_TONES.waiting[0])
+	field.add_theme_color_override("font_placeholder_color", MUTED)
+	for state: String in ["normal", "focus"]: field.add_theme_stylebox_override(state, cell_style("inset", 3))
+	return field
+
+
 ## A tab: the family block while it is the shown one, a raised block otherwise (doc 261).
 ## The block's ink comes from the theme, so colour overrides go.
 static func show_tab(button: Button, shown: bool) -> void:

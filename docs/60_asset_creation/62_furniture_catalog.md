@@ -268,7 +268,7 @@ will return with player crafting.
 | **Input bins / output boxes** | Already adopted in doc 44's workshop feeding model (doc 18 §2.5) | Workshops (doc 44) |
 | **Rugs / banners / wall décor** | Needs a room-appeal system first; cheap assets, no logic | After room detection (doc 34/51) |
 | **Dresser** | Only meaningful with per-dwarf belongings; no system planned | Far future |
-| **Pet beds** | Domestication and pet furniture are unplanned | Deferred until domestication is approved |
+| **Pet beds** | The colony cat is approved (doc 321) and lives without furniture; domestication and pet furniture are still unplanned | Deferred: a pet is not livestock, and approving the cat does not open the pasture or a basket or bowl for it |
 
 ### The variant strategy (the real structural difference)
 

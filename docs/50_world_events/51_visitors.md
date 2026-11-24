@@ -17,6 +17,57 @@ live conditions before entering. Spreading the work keeps the seeded decision a
 synchronous run would make on the same world; it only delays entry, and a world
 that changes meanwhile may pick a different candidate (doc 193).
 
+## Newcomers — 2026-11-22 (doc 320)
+
+The first provider that is not wildlife: dwarves walk in through the same scheduler. `DwarfDirector` is the
+provider (`arrival_provider_key()` is `dwarves`), `scripts/components/NewcomerArrivals.gd` does what it answers,
+the tuning is the `newcomers` event of `arrivals.json`, and `scripts/components/ColonyVitals.gd` reads the colony
+the welcome asks about. The player's side (the Colony page's row, the guide, the tip) is in
+[23](../20_player_interface/23_user_interface.md).
+
+- **When.** The schedule starts at the founding: the first visit is due `first_days` (12 to 16) after it, each later
+  one `interval_days` (9 to 13) after the last was consumed, a Joyful colony's gap `joyful.pace` (0.67) as long.
+  Spring, summer and autumn are open; `season_chance.winter` is 0, so a visit due in winter passes by and is recorded
+  as `season`.
+- **The welcome** (`ColonyVitals.welcome`), counted with the newcomers at the table. *A bed waiting:* the beds standing
+  (a piece with a `sleep_surface`, not packed away) minus the dwarves, `beds_each` for each newcomer. *A bite in store:*
+  days of food for the dwarves and the newcomers, at least what the Colony page does not call Short
+  (`rows.food.short_days` of `settlement_page.json`, the one place it is typed). *A good mood:* the colony's average
+  happiness at least mood step `mood_step` (2, Content). The group is the drawn `group_size` (1 to 3) cut to
+  `group_by_population` (1 under 6 dwarves, 2 from 6, 3 from 12), to the room under `population_cap` (30) and to what
+  the welcome allows (`largest_group`). Comfort draws newcomers; wealth (`wealth_score`, `trade_reputation`) draws
+  raiders, and nothing here reads either.
+- **A visit that finds the welcome wanting waits.** `prepare_arrival` answers `pending`, which keeps the opportunity open
+  until its `expiry_days` (3) without counting an attempt; the welcome is looked at once a second. Events says what is
+  missing once for each need, first need first (`newcomers_wait_beds`, `_food`, `_mood`), and again if the first need
+  changes; when the visit expires with nobody, `arrival_missed("newcomers", "expired")` makes `newcomers_left`, and
+  `no_corridor` (every entry failed) makes `newcomers_no_way`. A full camp ends the visit as `full`, with no line: the
+  Colony page says the hall is full.
+- **The way in.** An entry cell on a ring `entry_distance` (60 to 140 blocks) round the flag, seeded by the visit's seed
+  and attempt, on a floor that is not a lake and `keep_away` (30) from every dwarf, is tried with
+  `NavGrid.advance_reachability` a few thousand nodes a call under the scheduler's deadline, to about `search_nodes`
+  (4,000); the first that reaches a cell beside the flag gives the route, saved in the active plan as an animal's is.
+  Probed in new worlds (2026-11-22): A* from the map's edge to a flag found none of 21 routes within 24,000 nodes (a
+  6,000-node search costs about 200 ms), but about half of the cells on a ring 60 to 100 blocks out reach the camp (a
+  rocky plateau about one in five), so a visit tries up to `entry_attempts` (32) entries.
+- **Entering.** One dwarf at a time, `member_seconds` apart, and only between `entry_hours` (8 to 14): a dwarf waits for the
+  morning. Each entry looks at the welcome again for one more. `DwarfDirector.spawn_newcomer(path, arrived_near)` makes the
+  next dwarf off the roster's stream (a Worker; the same name, looks and traits for the same world), registers it with the
+  task manager and holds it out of the idle pool (`notify_dwarf_unavailable`) while it walks the route. Within
+  `arrive_distance` (8 blocks) of the flag, or once its route has ended (one more walk is ordered first),
+  `notify_dwarf_idle` makes it a dwarf of the camp. Walkers are saved (`dwarves.arriving`) and walk on after a load.
+  Events: `newcomer_walks_in` names the dwarf and the side they come from, and Locate follows them.
+- **What the scheduler asks of a provider now.** `arrival_pace(event)` answers `{"base", "scale"}`: the day its first
+  wait is counted from (-1 while it cannot count: the newcomers before the founding have no schedule at all) and a
+  factor for the later gaps. An event with `"announces": false` words its own arrivals. The director emits
+  `arrival_missed(event_id, reason)` when an opportunity ends with nobody entering. Each event draws from a stream of its
+  own, seeded by the world, the event and its count of draws (`schedules.<id>.draws`, saved), so the moment the player
+  founds never changes another event's dates; the shared generator and its `rng` are gone from the save.
+  `WorldEventDirector.find(tree)`, `event_definition(id)`, `days_until_next(id)` and `is_open(id)` answer for the
+  Colony page.
+- **Not built:** a walk from the map's edge (it needs a route planner over the passes), the trade road, dwarves who
+  leave, and a trade for a newcomer (they are Workers; doc 306).
+
 ## Implementation status — 2026-10-10
 
 The shared arrival scheduler is live with rabbit, deer, wolf and duck wildlife providers; merchant,
@@ -47,7 +98,7 @@ tuning is in `data/world_events/arrivals.json`, which only the director loads.
   `prepare_arrival` makes at most one bounded candidate search per frame and returns
   `ready` with the accepted `route`, `edge` and `count` (plus `member_routes` when a
   group spreads out), `blocked` with a reason, `pending`, or an empty result to
-  retry; after `entry_attempts` tries the group ends with "no corridor".
+  retry; after `entry_attempts` tries the group ends with `no_corridor`.
   `spawn_arrival_member` enters one member atomically and returns `spawned`, `wait`
   (try again after `member_seconds`) or a reason that ends the group. Entry types
   today are `wilderness` and `air`. A new visitor needs its own provider and entry
@@ -97,9 +148,10 @@ Visitors enter from a fixed **world-edge entry node** placed by the world genera
 ground at the map's edge leads on foot to every shelf but the summit. In the owner's Torvik
 world the walk from the edge to the colony's door measured about 530 blocks on the planning
 sheets. What is still not built:
-- **Visitors that walk in.** No visitor of any kind exists yet, and no entry node is placed.
-  When one is, it must stand in the walking area the colony is in: in 4 of 160 seeds a small
-  pocket of lowland behind water stays apart from the rest (`WorldGenerator.pass_layout.left`).
+- **Visitors that walk in from the map's edge.** The newcomers (above) walk in from a ring round
+  the flag; no visitor enters at the edge and no entry node is placed. When one is, it must stand
+  in the walking area the colony is in: in 4 of 160 seeds a small pocket of lowland behind water
+  stays apart from the rest (`WorldGenerator.pass_layout.left`).
 - **Wider walkers.** A pass is three columns wide with treads one column deep. Anything that
   needs level footing wider than one column, as deer and wolves do, cannot climb one; a cart
   or a large invader would need wider and deeper treads, a dial in `data/world_gen/passes.json`.
@@ -268,7 +320,7 @@ Beyond standard trade, caravans may trigger special events:
 
 | Event | Trigger Condition | Effect |
 |---|---|---|
-| Migrant Wave | Colony population < 10 AND trade_reputation > 50 | 2–6 new dwarves join |
+| Hopefuls | A caravan trades and the camp's welcome holds (Newcomers, above) | 1–3 dwarves come with it, on top of the walk-ins; never past 30 dwarves. Replaces the old Migrant Wave (population under 10 and `trade_reputation` over 50), which would have stopped growth at ten |
 | Diplomatic Message | Random, weighted by trade activity | Lore message, optional quest hook |
 | Hostile Raid | Low colony defence rating (future) | Caravan is attacked en route |
 | Supply Crisis | Colony has zero food for > 3 days | Emergency caravan with food only |

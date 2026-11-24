@@ -391,10 +391,18 @@ in Play. The zone's tool and window are in doc 23, "Fishing Zones".
   and two flops as it flaps on the line, its tail swinging with each. All are recordings; the
   cues, their sources and their levels are in doc 13, "WorkFeedback".
 - **Saves:** the `fishing` section keeps each zone's spots and Keep, and each water's stock
-  with the day it was counted (doc 13). Fish are ordinary items. Only a catch and a load
-  write a stock; reading one (`FishingSystem.stock`) never does. A load reads stocks before
+  with the day it was counted (doc 13). Fish are ordinary items. Only a catch, the cat's
+  draw and a load write a stock; reading one (`FishingSystem.stock`) never does. A load reads stocks before
   the clock is restored, so a read that wrote would have moved the count's day, and the
   water would have refilled once the clock caught up.
+- **The colony's cat draws on the stock** (doc 321, step 2). A famished cat that no store can feed
+  fishes for itself: at the nearest bank within 24 blocks it sits about a minute and
+  `FishingSystem.draw_fish(water)` takes one fish's worth from that water's stock, written as a
+  catch is (`_write_stock`) and saved with the stocks. The bank is a cell the cat can stand on
+  that `water_of_spot` names a generated water for, never in a cave the colony has not found
+  (Hard Rule 11). A water that is Fished out, or holds under a fish, refuses the draw and the cat
+  goes on to hunt (doc 45, "What it eats"). A cat takes at most about a fish a day, a small draw
+  beside a Ranger's, but on a small tarn it is the Rangers' fish.
 
 ## Spoilage
 
@@ -519,6 +527,15 @@ work is tracked in `00_todo.md` (World / caves).
 ### Underground Crops (cave soil — `base:terrain:soil:cave`)
 
 These crops require no light and cannot survive on surface dirt. Dwarves expose cave soil patches during normal mining operations and designate them as farm plots.
+
+**The ground can be moved — live 2026-11-23.** A deposit is a lump and a cave floor's patch is
+rough, so a farm is not held to where the world left its soil: every cave soil block mined
+gives one Cave soil good, and Build's Cave soil lays it again as the same block, in the air or,
+with Replace, into a floor already dug (doc 43, "Cave soil"; doc 23, "Build"). Nothing is
+lost on the way and nothing makes more, so the cave soil a colony has found is the size of
+the cave farm it can lay. The crops themselves are still planned, as below. Until their rule
+is written, note that cave soil is of the `dirt` kind: a field under the open sky takes it as
+dirt, and a Farmer hoes it into tilled soil, which mines to plain Soil.
 
 | Crop Key | Grow Time | Yield | Notes |
 |---|---|---|---|

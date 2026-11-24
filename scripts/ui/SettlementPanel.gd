@@ -9,9 +9,10 @@ extends MarginContainer
 ## - Colony's entries (dock.json's "colony"): Dwarves, Labor, Settlement flag and the
 ##   planned Trade. Each closes the page and opens its own window or view.
 ## - At a glance: dwarves at work, food in days, own bedrooms, storage and happiness, each
-##   with its picture, what it counts and its value in words. The last four fill a meter
+##   with its picture, what it counts and its value in words. Four fill a meter
 ##   toward their goal (settlement_page.json) in the tag tones: moss when met, hay below,
-##   rust when short.
+##   rust when short. The sixth, Newcomers (doc 320), has a tag for each need of the welcome
+##   (a spare bed, food in store, a good mood) and one line on where the next visit stands.
 ## - The journal beside the rows (ColonyJournal): what the dwarves said, newest day first,
 ##   complaints then praises, a line per topic with the speaker's face, name and words and
 ##   how many share it. It is as tall as the rows, and only it scrolls. Small or narrow
@@ -24,7 +25,10 @@ extends MarginContainer
 signal entry_requested(target: String)
 
 const Inspection = preload("res://scripts/components/DwarfInspection.gd")
-const Inventory = preload("res://scripts/components/ColonyInventory.gd")
+const Vitals = preload("res://scripts/components/ColonyVitals.gd")
+const Newcomers = preload("res://scripts/components/NewcomerArrivals.gd")
+const WorldEvents = preload("res://scripts/systems/WorldEventDirector.gd")
+const Wording = preload("res://scripts/components/Wording.gd")
 const Portrait = preload("res://scripts/ui/DwarfPortrait.gd")
 const SettlementName = preload("res://scripts/components/SettlementName.gd")
 const MUTED := UITheme.MUTED
@@ -32,7 +36,9 @@ const SOFT := Color("bdb8a9")
 const RULE := UITheme.RULE
 const HAY := UITheme.HAY
 const REFRESH_SECONDS := 1.0
-const ROWS := {"dwarves": "Dwarves", "food": "Food", "beds": "Beds", "storage": "Storage", "happiness": "Happiness"}
+const ROWS := {"dwarves": "Dwarves", "food": "Food", "beds": "Beds", "storage": "Storage", "happiness": "Happiness", "newcomers": "Newcomers"}
+## The rows with tags in place of a meter: a tag for each group of dwarves, a tag for each need of the welcome.
+const TAG_ROWS := ["dwarves", "newcomers"]
 const GROUPS := [["working", "fine"], ["resting", "waiting"], ["idle", "waiting"]]
 const BEFORE := "Plant the settlement flag to found it. Your dwarves arrive with it."
 const JOURNAL_INTRO := "What your dwarves said, newest first."
@@ -56,7 +62,7 @@ const SIZES := {
 	"medium": {"width": 1200, "narrow": 920, "glance": 540, "margin": 16, "gap": 10, "flag": 96, "name": MEDIUM.display, "line": MEDIUM.body,
 		"badge": 38, "face": 80, "mood": 230, "word": MEDIUM.title, "entry": 46, "icon": 30, "heading": MEDIUM.heading, "tile": 60, "label": MEDIUM.body,
 		"value": MEDIUM.heading, "sub": MEDIUM.body, "tag": MEDIUM.small, "meter": Vector2(240, 18), "button": 34, "portrait": 50, "who": MEDIUM.body, "quote": MEDIUM.body, "day": MEDIUM.lead, "type": MEDIUM},
-	"short": {"width": 1020, "narrow": 860, "glance": 470, "margin": 12, "gap": 6, "flag": 64, "name": SMALL.display, "line": SMALL.body,
+	"short": {"width": 1020, "narrow": 860, "glance": 470, "margin": 12, "gap": 6, "rows": 3, "flag": 64, "name": SMALL.display, "line": SMALL.body,
 		"badge": 28, "face": 58, "mood": 210, "word": SMALL.title, "entry": 34, "icon": 22, "heading": SMALL.heading, "tile": 44, "label": SMALL.body,
 		"value": SMALL.heading, "sub": SMALL.body, "tag": SMALL.small, "meter": Vector2(200, 14), "button": 30, "portrait": 40, "who": SMALL.body, "quote": SMALL.body, "day": SMALL.lead, "type": SMALL},
 	"small": {"width": 680, "narrow": 680, "glance": 0, "margin": 10, "gap": 6, "flag": 56, "name": SMALL.display, "line": SMALL.body,
@@ -186,11 +192,12 @@ func refresh() -> void:
 
 ## The colony as the page reads it now: how many dwarves and which are working, resting
 ## or idle, its professions, its average happiness and main complaint, days of food, own
-## bedrooms, and the storage cells used of all storage.
+## bedrooms, the storage cells used of all storage, and where the newcomers stand. The numbers
+## the welcome counts (happiness, food) are ColonyVitals', read once for the page and the welcome alike.
 static func read_colony(tree: SceneTree) -> Dictionary:
 	var colony := {"dwarves": 0, "groups": {"working": [], "resting": [], "idle": []}, "professions": {}, "points": 0,
-		"complaint": {}, "food_days": 0.0, "beds": 0, "used": 0, "capacity": 0, "items": 0}
-	var points := 0
+		"complaint": {}, "food_days": 0.0, "beds": 0, "used": 0, "capacity": 0, "items": 0, "newcomers": {}}
+	var vitals := Vitals.read(tree)
 	var complaints := {}
 	var agents: Array[DwarfAgent] = []
 	for agent: DwarfAgent in TaskManager.get_agents():
@@ -198,7 +205,6 @@ static func read_colony(tree: SceneTree) -> Dictionary:
 		agents.append(agent)
 		(colony.groups[String(Inspection.roster_state(agent).group)] as Array).append(agent.dwarf_name)
 		colony.professions[agent.profession] = int(colony.professions.get(agent.profession, 0)) + 1
-		points += int(agent.get_mood().points())
 		var worst: Dictionary = agent.get_mood().strongest_negative_thought()
 		if worst.is_empty(): continue
 		var help := String(worst.help).get_slice(".", 0)
@@ -207,19 +213,11 @@ static func read_colony(tree: SceneTree) -> Dictionary:
 		complaint.count = int(complaint.count) + 1
 		complaints[worst.reason] = complaint
 	colony.dwarves = agents.size()
-	colony.points = roundi(float(points) / maxi(1, agents.size()))
+	colony.points = int(vitals.points)
 	for complaint: Dictionary in complaints.values():
 		if colony.complaint.is_empty() or int(complaint.count) > int(colony.complaint.count): colony.complaint = complaint
 	# Food: the edible goods' nutrition against what the dwarves eat in a day.
-	var items := ItemDropManager.find(tree)
-	if items != null and not agents.is_empty():
-		var nutrition := 0.0
-		var stock := Inventory.snapshot(items, tree.get_first_node_in_group("furniture_controller"))
-		for key: String in stock:
-			var food := items.food_definition(key)
-			if not food.is_empty(): nutrition += int(stock[key].total) * float(food.nutrition)
-		var daily := float(TaskManager.get_config_section("food").drain_per_hour) * WorldClock.hours_per_day() * agents.size()
-		colony.food_days = nutrition / daily
+	if not agents.is_empty(): colony.food_days = Vitals.food_days(float(vitals.nutrition), agents.size())
 	var owners := {}
 	for room: Dictionary in RoomManager.get_rooms().values():
 		if int(room.get("owner_id", -1)) >= 0: owners[int(room.owner_id)] = true
@@ -230,7 +228,50 @@ static func read_colony(tree: SceneTree) -> Dictionary:
 		colony.capacity = int(colony.capacity) + zone.storage_capacity()
 		var held := zone.contents()
 		for key: String in held: colony.items = int(colony.items) + int(held[key])
+	colony.newcomers = _read_newcomers(tree, vitals)
 	return colony
+
+
+## Where the newcomers stand, as codes and numbers the page words (settlement_page.json): the three needs of the
+## welcome for one more dwarf ({have, need, ok} each), and the state of the next visit: `waiting` (a visit is open and
+## the welcome wanting), `coming` (open and met), `closed` (the passes are shut; `season` opens them), `full`, `quiet`
+## (no date yet), `first` or `next` (`days` away). {} when the scene has no arrival scheduler (the title, a test).
+static func _read_newcomers(tree: SceneTree, vitals: Dictionary) -> Dictionary:
+	var director := WorldEvents.find(tree)
+	var event: Dictionary = director.event_definition(Newcomers.EVENT) if director != null else {}
+	if event.is_empty(): return {}
+	var welcome := Vitals.welcome(vitals, event.welcome, 1)
+	var needs := {}
+	for code: String in Vitals.NEEDS:
+		var check: Dictionary = welcome.checks[code]
+		needs[code] = {"ok": bool(check.ok), "have": float(check.have), "need": float(check.need)}
+	var state := "next"
+	var days := 0
+	var season := ""
+	if int(vitals.dwarves) >= int(event.population_cap):
+		state = "full"
+	elif director.is_open(Newcomers.EVENT):
+		state = "coming" if welcome.ok else "waiting"
+	elif float(event.season_chance.get(WorldClock.season, 0.0)) <= 0.0:
+		state = "closed"
+		season = _next_open_season(event)
+	else:
+		var left: float = director.days_until_next(Newcomers.EVENT)
+		var flag := tree.get_first_node_in_group("settlement")
+		var age: float = WorldClock.elapsed_days() - float(flag.founded_day) if flag != null and flag.is_founded() else 0.0
+		days = maxi(1, roundi(left))
+		state = "quiet" if left < 0.0 else ("first" if age < float(event.first_days[0]) else "next")
+	return {"needs": needs, "state": state, "days": days, "season": season}
+
+
+## The season the passes open again: the next, in the calendar's order, that the event is not closed in.
+static func _next_open_season(event: Dictionary) -> String:
+	var order := WorldClock.season_order()
+	var at := order.find(WorldClock.season)
+	for step in range(1, order.size() + 1):
+		var season: String = order[(at + step) % order.size()]
+		if float(event.season_chance.get(season, 0.0)) > 0.0: return season
+	return ""
 
 
 ## Shows `colony` (read_colony's shape) in the header's counts and the rows.
@@ -434,7 +475,20 @@ func _build_row(id: String) -> Dictionary:
 	words.add_child(row.value)
 	row.line = HBoxContainer.new()
 	words.add_child(row.line)
-	if id != "dwarves":
+	if id == "newcomers":
+		# A sentence, not a figure: the body's type, wrapped to the column, with a tag for each need under it.
+		row.value.add_theme_font_override("font", UITheme.body_font())
+		row.value.set_meta("font_role", "line")
+		row.value.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_size_piece(row.value)
+		row.chips = {}
+		for code: String in Vitals.NEEDS:
+			var chip := _tag("", "blocked")
+			chip.name = "Need" + code.to_pascal_case()
+			chip.mouse_filter = Control.MOUSE_FILTER_STOP
+			row.line.add_child(chip)
+			row.chips[code] = chip
+	if not TAG_ROWS.has(id):
 		row.meter = Meter.new()
 		row.meter.name = "Meter"
 		row.meter.set_meta("meter_role", "meter")
@@ -472,7 +526,7 @@ func _show_rows(colony: Dictionary, count: int, step: Dictionary) -> void:
 	var food: Dictionary = page.get("food", {})
 	var goal := float(food.get("goal_days", 10))
 	var days := float(colony.food_days)
-	var food_tone := "blocked" if days < float(food.get("short_days", 3)) else ("waiting" if days < goal else "fine")
+	var food_tone := "blocked" if days < Vitals.short_days() else ("waiting" if days < goal else "fine")
 	if count > 0:
 		_show_meter(_rows.food, _food_words(days), days / goal, food_tone,
 			"Goal %d days" % goal, {"blocked": "Short", "waiting": "Low", "fine": "Plenty"}[food_tone])
@@ -500,6 +554,30 @@ func _show_rows(colony: Dictionary, count: int, step: Dictionary) -> void:
 	var complaint: Dictionary = colony.complaint
 	happiness.note.text = "No complaints: nothing is wearing on them." if complaint.is_empty() else "Main complaint: %s, %s. %s" % [
 		String(complaint.text).to_lower(), _count(int(complaint.count), "dwarf", "dwarves"), String(complaint.help)]
+	_show_newcomers(colony.get("newcomers", {}), page.get("newcomers", {}))
+
+
+## The Newcomers row (doc 320): a tag for each need of the welcome, moss when met and rust while it is wanting,
+## with the numbers on hover, and the state of the next visit in one line. Hidden where the scene has no
+## arrival scheduler. `info` is read_colony's `newcomers`, `words` the row's data.
+func _show_newcomers(info: Dictionary, words: Dictionary) -> void:
+	var row: Dictionary = _rows.newcomers
+	row.box.visible = not info.is_empty()
+	if info.is_empty(): return
+	var steps: Array = TaskManager.get_config_section("mood").steps
+	for code: String in Vitals.NEEDS:
+		var need: Dictionary = info.needs[code]
+		var said: Dictionary = words.needs[code]
+		var fields := {"have": maxi(0, roundi(float(need.have))), "need": roundi(float(need.need))}
+		if code == "food": fields = {"have": _number(float(need.have)), "need": _number(float(need.need))}
+		elif code == "mood": fields = {"have": String(steps[int(need.have)].word), "need": String(steps[int(need.need)].word)}
+		var tone := "fine" if bool(need.ok) else "blocked"
+		_set_tag(row.chips[code], String(said.tag), tone)
+		row.chips[code].tooltip_text = Wording.fill(said.tip, fields)
+	var status: Dictionary = words.status[String(info.state)]
+	row.value.text = Wording.fill(status.text, {"count": int(info.days), "season": String(info.season)})
+	var tone: String = String(status.get("tone", ""))
+	row.value.add_theme_color_override("font_color", UITheme.TAG_TONES[tone][1] if not tone.is_empty() else UITheme.CARD_TITLE)
 
 
 func _show_meter(row: Dictionary, value: String, fraction: float, tone: String, goal: String, tag: String) -> void:
@@ -508,6 +586,11 @@ func _show_meter(row: Dictionary, value: String, fraction: float, tone: String, 
 	row.goal.text = goal
 	row.tag.visible = not tag.is_empty()
 	_set_tag(row.tag, tag, tone)
+
+
+## A number as a person says it: a whole one plain, any other to a tenth.
+static func _number(value: float) -> String:
+	return str(roundi(value)) if is_equal_approx(value, roundf(value)) else "%.1f" % value
 
 
 ## "Food for 6 days", in whole days, and under a day as such.
@@ -661,11 +744,9 @@ static func _day_title(day: int, today: int) -> String:
 ## The mood step for `points`, as DwarfMood.step() reads a dwarf's: index, word, line, icon.
 static func _step(points: int) -> Dictionary:
 	var steps: Array = TaskManager.get_config_section("mood").steps
-	for index in range(steps.size()):
-		var entry: Dictionary = steps[index]
-		if index == steps.size() - 1 or points <= int(entry.most):
-			return {"index": index, "word": String(entry.word), "line": String(entry.line), "icon": String(entry.icon)}
-	return {}
+	var index := Vitals.mood_step(points)
+	var entry: Dictionary = steps[index]
+	return {"index": index, "word": String(entry.word), "line": String(entry.line), "icon": String(entry.icon)}
 
 
 ## Rust for the two lowest steps, where the face shows over a dwarf's head; hay for the
@@ -715,11 +796,12 @@ func _apply_size() -> void:
 	_journal_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO if _wide else ScrollContainer.SCROLL_MODE_DISABLED
 	_journal.add_theme_constant_override("separation", s.gap)
 	_journal_list.add_theme_constant_override("separation", s.gap + 4)
-	_glance.add_theme_constant_override("separation", s.gap)
+	# The rows lie a little closer on the short size, so that all six stay above the dock at 1280x720 (the page's rule).
+	_glance.add_theme_constant_override("separation", s.get("rows", s.gap))
 	_column.add_theme_constant_override("separation", s.gap)
 	_header.add_theme_constant_override("separation", s.gap * 2)
 	_mood.add_theme_constant_override("separation", s.gap)
-	_list.add_theme_constant_override("separation", s.gap)
+	_list.add_theme_constant_override("separation", s.get("rows", s.gap))
 	for row: Dictionary in _rows.values():
 		row.box.add_theme_constant_override("separation", s.gap + 4)
 		row.line.add_theme_constant_override("separation", s.gap)

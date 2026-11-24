@@ -167,11 +167,23 @@
     "material_group": "wood",
     "material_palette": "starter_tool"
   },
-  "__comment_soil": "Soft earth — one Soil good, dug from grass, dirt and cave soil",
+  "__comment_soil": "Soft earth — Soil is dug from grass and dirt and builds them. Cave soil is dug whole from cave soil and laid again as it (Build's Cave soil), so the ground cave farms are meant for can be moved (doc 43)",
   "base:item:soil": {
     "display_name": "Soil",
-    "description": "Loose earth dug from grass, dirt and cave soil.",
+    "description": "Loose earth dug from grass and dirt.",
     "model": "res://assets/models/items/soil/soil.glb",
+    "carry_cost": 1,
+    "weight_class": "heavy",
+    "material_tags": [
+      "dirt",
+      "soil",
+      "stockpile_soil"
+    ]
+  },
+  "base:item:cave_soil": {
+    "display_name": "Cave soil",
+    "description": "Dark earth dug from inside the mountain. Build lays it again, wherever you want it.",
+    "model": "res://assets/models/items/soil/cave_soil.glb",
     "carry_cost": 1,
     "weight_class": "heavy",
     "material_tags": [

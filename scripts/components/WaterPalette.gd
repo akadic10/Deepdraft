@@ -21,10 +21,14 @@ static func apply(material: ShaderMaterial, look: Dictionary) -> void:
 	material.set_shader_parameter("water_streak_density",float(look.streak_density))
 	material.set_shader_parameter("water_shade_keep",float(look.shade_keep))
 
+## Which of the tones water of a depth is, from 0 (shallow) to the deepest, by the look's
+## `tone_depths`. The water shader reads a depth the same way.
+static func tone_index(depths: Array, depth: float) -> int:
+	var index := 0
+	while index < depths.size() and depth >= float(depths[index]): index += 1
+	return index
+
 ## The colour of still water of a depth, for a mesh that paints its own vertices. It
 ## is linear, as the colours such meshes carry are (BlockRegistry.get_terrain_color).
 static func tone(look: Dictionary, depth: float) -> Color:
-	var depths: Array = look.tone_depths
-	var index := 0
-	while index < depths.size() and depth >= float(depths[index]): index += 1
-	return Color(String(look.colors[TONES[index]])).srgb_to_linear()
+	return Color(String(look.colors[TONES[tone_index(look.tone_depths,depth)]])).srgb_to_linear()

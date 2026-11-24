@@ -149,8 +149,8 @@ func _slice_at(height: int) -> Node:
 
 
 ## A box of unexplored rock copies whole, as stone, though a deposit of cave soil and a pocket of
-## water lie in it as the world made them; a cell dug beside the deposit shows it as dirt, while
-## the pocket stays stone. A hidden cave copies as solid.
+## water lie in it as the world made them; a cell dug beside the deposit shows it as cave soil,
+## the material that builds it, while the pocket stays stone. A hidden cave copies as solid.
 func _copy_test() -> void:
 	var low := Vector3i(35,7,35)
 	var deposit := Vector3i(36,8,36)
@@ -165,6 +165,6 @@ func _copy_test() -> void:
 		"unexplored rock copies whole, as stone: %s" % [copy.blocks.keys()])
 	world.set_block(deposit.x,deposit.y+1,deposit.z,blocks.AIR_ID)
 	copy = builder.blueprints.capture(low,Vector3i(4,3,3))
-	_expect(str(copy.blocks.get("dirt",[]))==str([deposit-low]) and (copy.blocks.stone as Array).size()==34,
-		"a deposit beside a dug cell copies as dirt; the water beyond stays stone: %s" % [copy.blocks.get("dirt",[])])
+	_expect(str(copy.blocks.get("cave_soil",[]))==str([deposit-low]) and not copy.blocks.has("dirt") and (copy.blocks.stone as Array).size()==34,
+		"a deposit beside a dug cell copies as cave soil; the water beyond stays stone: %s" % [copy.blocks.keys()])
 	_expect(not builder.blueprints.material_at(Vector3i(45,15,41)).is_empty(),"a hidden cave copies as solid")

@@ -80,11 +80,11 @@ Family contracts:
 | Ground stones | `rocks/` | 6 |
 | Dwarves: appearance parts, hair as it lies under a hat, trade hats, work tools | `characters/dwarves/` | 85 |
 | Eyelids and meal servings | `presentation/` | 8 |
-| Wildlife | `animals/` | 23 |
+| Wildlife (the colony's cat has three looks of three parts each, doc 321) | `animals/` | 32 |
 | Furniture, support forms and flame libraries | `furniture/` | 42 |
-| Loose goods | `items/` | 147 |
+| Loose goods | `items/` | 148 |
 | Materials crate and built log pieces | `construction/` | 2 |
-| **Total** | | **523** |
+| **Total** | | **533** |
 
 The seven field vegetables are the plants of a Farmer's fields (doc 42, "Fields"): three stages
 each, kale's picked form, and the bare tilled tile, every one carrying its tile's soil ridges.

@@ -173,6 +173,15 @@ func begin_waking() -> void:
 	state = "waking"
 	_eyes(false)
 
+## Where the dwarf lies, for the colony's cat to curl up beside (doc 321, step 4): {} unless it is settling down to
+## sleep, asleep or waking, else {"stand": the floor cell it stands on and wakes on, "cells": the floor cells it lies
+## over (its bed's, or the ground it lies or sits on)}.
+func lying_place() -> Dictionary:
+	if state not in ["settling","sleeping","waking"]: return {}
+	if bed_rest.bed != null and not is_instance_valid(bed_rest.bed.node): return {}
+	var over: Array = bed_rest.bed.cells if bed_rest.bed != null else cells
+	return {"stand": goal, "cells": over if not over.is_empty() else [goal]}
+
 func _settle() -> void:
 	agent.stop_walking()
 	agent._reset_part_offsets()

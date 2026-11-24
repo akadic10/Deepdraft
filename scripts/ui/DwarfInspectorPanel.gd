@@ -128,6 +128,9 @@ var _carry_tiles: HBoxContainer
 var _cargo: Label
 var _latest: GridContainer
 var _latest_empty: Label
+var _bond_row: HBoxContainer   # how they stand with the colony's cat, once they have a bond with it (doc 321, step 4)
+var _bond_icon: TextureRect
+var _bond_line: Label
 var _see_mood: Button
 # Mood
 var _mood_columns: GridContainer
@@ -362,6 +365,14 @@ func _build_overview(page: VBoxContainer) -> void:
 	_latest = GridContainer.new()
 	page.add_child(_latest)
 	_latest_empty = _text(page, "No thoughts on their mind right now.", MEDIUM.body, MUTED)
+	_bond_row = HBoxContainer.new()
+	_bond_row.add_theme_constant_override("separation", 8)
+	_bond_row.hide()
+	page.add_child(_bond_row)
+	_bond_icon = _picture_rect()
+	_bond_row.add_child(_bond_icon)
+	_bond_line = _text(_bond_row, "", MEDIUM.body, MUTED)
+	_bond_line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
 
 func _build_mood(page: VBoxContainer) -> void:
@@ -621,6 +632,11 @@ func _show_overview(data: Dictionary) -> void:
 			var path := Pictures.of(key)   # a packed piece shows its furniture's picture
 			_carry_tiles.add_child(_counted_tile(_texture(path), int(entry.count)))
 	_carry_tiles.visible = _carry_tiles.get_child_count() > 0
+	var bond: Dictionary = data.get("cat_bond", {})
+	_bond_row.visible = not bond.is_empty()
+	if not bond.is_empty():
+		_bond_icon.texture = _texture(String(bond.picture))
+		_bond_line.text = String(bond.line)
 
 
 func _show_mood(mood: Dictionary) -> void:
@@ -917,8 +933,9 @@ func _apply_size() -> void:
 	for label: Label in _headings: label.add_theme_font_size_override("font_size", s.label)
 	_see_mood.add_theme_font_size_override("font_size", s.label)
 	UITheme.format_label(_activity, true, int(s.title), UITheme.CARD_TITLE)
-	for label: Label in [_explanation, _destination, _cargo, _latest_empty, _bad_empty, _good_empty, _happiness, _traits_note, _profession_line, _profession_quality]:
+	for label: Label in [_explanation, _destination, _cargo, _latest_empty, _bad_empty, _good_empty, _happiness, _traits_note, _profession_line, _profession_quality, _bond_line]:
 		label.add_theme_font_size_override("font_size", s.text)
+	_bond_icon.custom_minimum_size = Vector2.ONE * roundf(float(s.need) * 0.62)
 	_concern_title.add_theme_font_size_override("font_size", s.text)
 	_concern_help.add_theme_font_size_override("font_size", int(s.text))
 	_needs.columns = 2

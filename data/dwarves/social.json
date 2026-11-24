@@ -1,21 +1,25 @@
 {
   "__comment": [
     "Company (doc 41): the words and pictures of a chat, read by DwarfAssets for DwarfSocial.",
-    "activity: what a dwarf's panel says it is doing, by the chat's state. explanation: the line under it, until the talk begins.",
+    "activity: what a dwarf's panel says it is doing, by the chat's state, and for the colony's cat (doc 321, step 3) to_pet and petting, where {name} is the cat's. explanation: the line under it, until the talk begins, and for the cat while it walks over and while it plays.",
     "listening: the line under it while the other dwarf has the turn.",
-    "topics: what a dwarf can talk about, by code. `telling` is the speaker's line: {name} is the listener, {thing} what it is about, {weather} the sky's words and {thought} a bad thought's. `picture` is the bubble's: a res:// path, \"thing\" for the thing's own picture, \"weather\" or \"complaint\" for the tables below, \"\" for none. `mime` is what the hands do (DwarfTalkPose.MIMES) and `tone` the bubble's edge: plain, glad or sour.",
+    "topics: what a dwarf can talk about, by code. `telling` is the speaker's line: {name} is the listener, {thing} what it is about, {pet} the cat's name, {weather} the sky's words and {thought} a bad thought's. `picture` is the bubble's: a res:// path, \"thing\" for the thing's own picture, \"pet\" for the cat's own (in the look it has), \"weather\" or \"complaint\" for the tables below, \"\" for none. `mime` is what the hands do (DwarfTalkPose.MIMES) and `tone` the bubble's edge: plain, glad or sour.",
     "weather: each weather's words in a sentence, its picture and its tone. complaint_pictures: a bad thought's picture by its id, `default` for the rest."
   ],
   "activity": {
     "to_chat": "Going to chat with {name}",
     "waiting": "Waiting for {name}",
     "greeting": "Saying hello to {name}",
-    "chatting": "Chatting with {name}"
+    "chatting": "Chatting with {name}",
+    "to_pet": "Going to pet {name}",
+    "petting": "Petting {name}"
   },
   "explanation": {
     "to_chat": "Walking over to {name} for a chat; available for work.",
     "waiting": "{name} is coming over for a chat; available for work.",
-    "greeting": "About to chat with {name}; available for work."
+    "greeting": "About to chat with {name}; available for work.",
+    "to_pet": "Walking over to {name} for a moment together; available for work.",
+    "petting": "Scratching {name} behind the ears; available for work."
   },
   "listening": "Listening to {name}.",
   "topics": {
@@ -29,6 +33,8 @@
     "caught": {"telling": "Telling {name} about the {thing} they caught.", "picture": "thing", "mime": "this_big", "tone": "plain"},
     "caught_big": {"telling": "Telling {name} about the big {thing} they caught.", "picture": "thing", "mime": "this_bigger", "tone": "glad"},
     "harvested": {"telling": "Telling {name} about the {thing} they picked.", "picture": "thing", "mime": "pull", "tone": "plain"},
+    "played_with_cat": {"telling": "Telling {name} about {pet}.", "picture": "pet", "mime": "stroke", "tone": "glad"},
+    "slept_near_cat": {"telling": "Telling {name} how {pet} slept by their bed.", "picture": "pet", "mime": "sleep", "tone": "glad"},
     "bedroom_good": {"telling": "Telling {name} how fine their bedroom is.", "picture": "thing", "mime": "sleep", "tone": "glad"},
     "bedroom_bad": {"telling": "Grumbling to {name} about their bedroom.", "picture": "thing", "mime": "arms_crossed", "tone": "sour"},
     "bedroom": {"telling": "Telling {name} about their bed.", "picture": "thing", "mime": "sleep", "tone": "plain"},

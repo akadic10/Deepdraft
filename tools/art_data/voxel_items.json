@@ -5,7 +5,8 @@
     "rough_stone"
   ],
   "soil": [
-    "soil"
+    "soil",
+    "cave_soil"
   ],
   "ore": [
     "copper_ore",
@@ -404,6 +405,17 @@
         "light": "95775A",
         "accent": "B4A081",
         "cleft": "483E34"
+      },
+      "shape": "soil"
+    },
+    "cave_soil": {
+      "pattern": "soil",
+      "palette": {
+        "body": "6B4C2A",
+        "shade": "553C21",
+        "light": "855E32",
+        "accent": "ACAAA4",
+        "cleft": "402E19"
       },
       "shape": "soil"
     },

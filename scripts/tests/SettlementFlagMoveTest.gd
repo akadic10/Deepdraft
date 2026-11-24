@@ -11,7 +11,7 @@ class FoundingProbe extends Node:
 	var settlement_anchor := Vector3i(-1,-1,-1)
 	var squads := 0
 	func set_settlement_anchor(cell: Vector3i) -> void: settlement_anchor=cell
-	func spawn_squad_at(_x: int, _z: int) -> int: squads+=1; return 1
+	func spawn_squad_at(_x: int, _z: int, _count: int) -> int: squads+=1; return 1
 
 func _run() -> void:
 	create_timer(90).timeout.connect(func(): push_error("Settlement flag Move timed out"); quit(1))

@@ -489,21 +489,28 @@ function stoneCube(v, x0, x1, y0, y1, z0, z1) {
   v.paint(x1 - 1, x1, mid, y1 - 1, jz, jz + 1, 'stone_dark');
 }
 
-// Earth with two-cell flecks; `grassy` gives it a grass top with a ragged lip.
-function earthCube(v, x0, x1, y0, y1, z0, z1, grassy) {
+// Earth with two-cell flecks; `grassy` gives it a grass top with a ragged lip. `tone` names the
+// earth's three colours (`earth`, or `cave_earth` for cave soil). `stony` earth is the
+// mountain's own: its pale flecks are stones, with one more on the front and two on top.
+function earthCube(v, x0, x1, y0, y1, z0, z1, grassy, tone = 'earth', stony = false) {
   const w = x1 - x0, h = y1 - y0, d = z1 - z0, lip = Math.max(2, Math.round(h / 6));
-  v.cut(x0, x1, y0, y1, z0, z1, 1, 'earth');
-  v.paint(x0, x1, y0, y0 + 1, z0, z1, 'earth_dark');
-  for (const [fx, fy] of [[0.2, 0.2], [0.6, 0.45], [0.35, 0.65]]) {
+  const dark = tone + '_dark', light = tone + '_light', fleck = stony ? 'stone_light' : light;
+  v.cut(x0, x1, y0, y1, z0, z1, 1, tone);
+  v.paint(x0, x1, y0, y0 + 1, z0, z1, dark);
+  for (const [fx, fy, stone] of [[0.2, 0.2], [0.6, 0.45, stony], [0.35, 0.65]]) {
     const x = Math.round(x0 + w * fx), y = Math.round(y0 + (h - lip) * fy);
-    v.paint(x, x + 2, y, y + 2, z1 - 1, z1, 'earth_dark');
+    v.paint(x, x + 2, y, y + 2, z1 - 1, z1, stone ? fleck : dark);
   }
   for (const [fz, fy] of [[0.3, 0.35], [0.7, 0.15]]) {
     const z = Math.round(z0 + d * fz), y = Math.round(y0 + (h - lip) * fy);
-    v.paint(x1 - 1, x1, y, y + 2, z, z + 2, 'earth_light');
+    v.paint(x1 - 1, x1, y, y + 2, z, z + 2, fleck);
   }
   if (!grassy) {
-    v.paint(x0, x1, y1 - 1, y1, z0, z1, 'earth_light');
+    v.paint(x0, x1, y1 - 1, y1, z0, z1, light);
+    if (stony) for (const [fx, fz] of [[0.25, 0.3], [0.65, 0.7]]) {
+      const x = Math.round(x0 + w * fx), z = Math.round(z0 + d * fz);
+      v.paint(x, x + 2, y1 - 1, y1, z, z + 2, fleck);
+    }
     return;
   }
   v.paint(x0, x1, y1 - lip, y1, z0, z1, 'grass');
@@ -551,6 +558,8 @@ define('build', v => {
 define('block_stone', v => stoneCube(v, -11, 11, 0, 22, -11, 11));
 define('block_dirt', v => earthCube(v, -11, 11, 0, 22, -11, 11, false));
 define('block_grass', v => earthCube(v, -11, 11, 0, 22, -11, 11, true));
+// Cave soil: the cave soil block's own darker, warmer brown, with the mountain's stones in it.
+define('block_cave_soil', v => earthCube(v, -11, 11, 0, 22, -11, 11, false, 'cave_earth', true));
 
 // Shapes (doc 273, Phase 2): small dressed stone blocks, `s` cells each, laid out as the game
 // plans each shape; a 'plan' block is the game's blue outline.
@@ -1193,6 +1202,11 @@ const head = (species, parts, shift) => v => { for (const part of parts) replayI
 define('rabbit', head('rabbit', ['rabbit/head', 'rabbit/ears'], [0, -6, 4]), { yaw: 212 });
 define('deer', head('deer', ['deer/neck', 'deer/head', 'deer/ears', 'deer/antlers'], [0, -18, 9]), { yaw: 212 });
 define('wolf', head('wolf', ['wolf/head', 'wolf/ears'], [0, -15, 20]), { yaw: 212 });
+// The colony's cat (doc 321): the head of each of its looks, for Events, the founding card, a chat's
+// bubble and a dwarf's sheet, so the picture is the colony's own cat.
+define('cat_tabby', head('cat', ['cat/tabby_head'], [0, -3, 4]), { yaw: 212 });
+define('cat_ginger', head('cat', ['cat/ginger_head'], [0, -4, 4]), { yaw: 212 });
+define('cat_black', head('cat', ['cat/black_head'], [0, -4, 4]), { yaw: 212 });
 define('duck', head('duck', ['duck/male_head'], [0, -10, 6]), { yaw: 245 });
 
 // Discovery: a cave mouth in a grassy hillside of rough rock, a torch standing on the

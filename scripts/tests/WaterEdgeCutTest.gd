@@ -33,9 +33,12 @@ func quads(tile: Vector2i) -> Array:
 	for i in range(0,vertices.size(),4):
 		# Godot draws the clockwise side of a triangle, and the quads wind as (0, 2, 1).
 		var facing := (vertices[i+1]-vertices[i]).cross(vertices[i+2]-vertices[i]).normalized()
+		# A corner's number is its bank's byte plus 256 times its shallows' (WaterShallowsTest).
+		var bank := PackedByteArray()
+		for n in 4: bank.append(roundi(arrays[Mesh.ARRAY_CUSTOM1][i*4+n])&255)
 		found.append({"kind":roundi(arrays[Mesh.ARRAY_TEX_UV2][i].x),"value":arrays[Mesh.ARRAY_TEX_UV2][i].y,
 			"points":[vertices[i],vertices[i+1],vertices[i+2],vertices[i+3]],"normal":arrays[Mesh.ARRAY_NORMAL][i],"facing":facing,
-			"alpha":arrays[Mesh.ARRAY_COLOR][i].a,"bank":arrays[Mesh.ARRAY_CUSTOM1].slice(i*4,i*4+4)})
+			"alpha":arrays[Mesh.ARRAY_COLOR][i].a,"bank":bank})
 	return found
 
 func of_kind(list: Array, kind: int) -> Array:

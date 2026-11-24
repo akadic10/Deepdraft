@@ -31,7 +31,9 @@ settlement's rooms, loose goods, production and wildlife. Routine benchmarks
 use 5, 20 and 30 dwarves; 50/100 are optional stress cases. Smooth camera and
 slice interaction, reliable job progress and long-session stability at the
 intended scale take priority. Population enforcement remains an implementation
-task for recruitment; this decision does not alter current spawning or saves.
+task for recruitment. **A new settlement starts with three dwarves**
+(`data/colony/founding.json`, 2026-11-22, doc 320), so the first year is slower
+and the rest of the colony is meant to arrive later.
 
 2. Setting & Theme
 
@@ -114,6 +116,12 @@ signal day_changed(new_day: int)
 ```
 spring → summer → autumn → winter → spring → …
 ```
+
+**A new world starts on spring, day 1, at 10:00** (`start` in `data/calendar/calendar.json`; it
+started in summer until 2026-11-22, doc 320). At the spring equinox the sun rises at 8:00 (solar
+noon 14:00 less half of 12 hours of daylight), so the first screen is two hours into the day, as
+the summer start's 08:00 was. The colony has 63 days before its first winter, against 42 from a
+summer start, and the first autumn's harvest (apples, juniper berries) is the food that keeps for it.
 
 ### Per-Season Effects
 

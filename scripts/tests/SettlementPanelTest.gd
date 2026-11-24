@@ -18,18 +18,21 @@ var manager: Node
 var dock: Node
 var flag: Node
 var panel: Node
+var events: Node
 var dwarves: Array = []
 
 
 class FurnitureProbe extends Node:
 	signal furniture_installed(key: String, cell: Vector3i)
+	var pieces: Array = []   # the beds that stand: the page counts a spare bed for the newcomers' row
 	func install_now(key: String, cell: Vector3i, _yaw: int) -> void: furniture_installed.emit(key, cell)
 	func get_catalog_location(_key: String) -> Dictionary: return {}
+	func get_installed_pieces() -> Array: return pieces
 
 
 class FoundingProbe extends Node:
 	func set_settlement_anchor(_cell: Vector3i) -> void: pass
-	func spawn_squad_at(_x: int, _z: int) -> int: return 3
+	func spawn_squad_at(_x: int, _z: int, _count: int) -> int: return 3
 
 
 func _init() -> void:
@@ -60,6 +63,7 @@ func _run() -> void:
 	await _test_before_founding()
 	await _test_founded()
 	_test_rows()
+	_test_newcomers()
 	await _test_entries()
 	await _test_rename()
 	await _test_journal()
@@ -97,6 +101,11 @@ func _build() -> void:
 	flag.dwarf_director_path = NodePath("../Founder")
 	scene.add_child(flag)
 	flag.set_process(false)
+	# The arrival scheduler, for the Newcomers row (doc 320); it is never run, only asked.
+	events = load("res://scripts/systems/WorldEventDirector.gd").new()
+	events.name = "Events"
+	scene.add_child(events)
+	events.set_process(false)
 	await _settle()
 	panel = dock._colony_panel
 
@@ -185,6 +194,64 @@ func _test_rows() -> void:
 	panel.show_colony(nobody)
 	_expect(_row_text("food") == "No dwarves to feed" and _tags("food").is_empty(), "with nobody to feed, food carries no tag: %s" % [_tags("food")])
 	panel.show_colony(colony)
+	panel.set_process(true)
+
+
+## The Newcomers row (doc 320): a tag for each need of the welcome, moss when met and rust while wanting, the numbers
+## on hover, and one line on where the next visit stands; hidden where nothing schedules visits.
+func _test_newcomers() -> void:
+	panel.set_process(false)
+	var base := {"dwarves": 3, "groups": {"working": [], "resting": [], "idle": ["A", "B", "C"]}, "professions": {"base:profession:worker": 3}, "points": 50,
+		"complaint": {}, "food_days": 2.0, "beds": 0, "used": 0, "capacity": 0, "items": 0}
+	var wanting := {"beds": {"ok": false, "have": -1.0, "need": 1.0}, "food": {"ok": false, "have": 1.6, "need": 3.0}, "mood": {"ok": true, "have": 2.0, "need": 2.0}}
+	var met := {"beds": {"ok": true, "have": 1.0, "need": 1.0}, "food": {"ok": true, "have": 3.4, "need": 3.0}, "mood": {"ok": true, "have": 3.0, "need": 2.0}}
+	var colony: Dictionary = base.duplicate(true)
+	panel.show_colony(colony)
+	_expect(not panel._rows.newcomers.box.visible, "without an arrival scheduler's numbers the Newcomers row is hidden")
+	colony.newcomers = {"needs": wanting, "state": "waiting", "days": 0, "season": ""}
+	panel.show_colony(colony)
+	_expect(panel._rows.newcomers.box.visible and _row_text("newcomers") == "A traveler is waiting at the edge of camp",
+		"a visit waiting says so: %s" % _row_text("newcomers"))
+	_expect(_tags("newcomers") == [["A spare bed", "blocked"], ["Food in store", "blocked"], ["Good mood", "fine"]],
+		"a tag for each need, rust while wanting and moss when met: %s" % [_tags("newcomers")])
+	var chips: Dictionary = panel._rows.newcomers.chips
+	_expect(chips.beds.tooltip_text == "A spare bed: 0 of 1", "the bed's numbers on hover, a lack counted as none: %s" % chips.beds.tooltip_text)
+	_expect(chips.food.tooltip_text == "Food in store: 1.6 of 3 days, with a newcomer at the table", "the food's: %s" % chips.food.tooltip_text)
+	_expect(chips.mood.tooltip_text == "Mood: Content. A newcomer wants Content or better", "and the mood's, by the mood steps' words: %s" % chips.mood.tooltip_text)
+	_expect(chips.beds.mouse_filter == Control.MOUSE_FILTER_STOP, "a tag takes the pointer, so its numbers show")
+	colony.newcomers = {"needs": met, "state": "coming", "days": 0, "season": ""}
+	panel.show_colony(colony)
+	_expect(_row_text("newcomers") == "A traveler is on the road" and _tags("newcomers") == [["A spare bed", "fine"], ["Food in store", "fine"], ["Good mood", "fine"]],
+		"met on every need, a traveler is on the road: %s, %s" % [_row_text("newcomers"), _tags("newcomers")])
+	var cases := [["closed", 0, "spring", "The passes are closed until spring"], ["full", 0, "", "The hall is full"],
+		["quiet", 0, "", "Word of the camp is only starting to get round"], ["first", 1, "", "Word of the camp is getting round: a first visit in about 1 day"],
+		["first", 9, "", "Word of the camp is getting round: a first visit in about 9 days"], ["next", 1, "", "Next visit in about 1 day"],
+		["next", 6, "", "Next visit in about 6 days"]]
+	for case: Array in cases:
+		colony.newcomers = {"needs": wanting, "state": case[0], "days": case[1], "season": case[2]}
+		panel.show_colony(colony)
+		_expect(_row_text("newcomers") == case[3], "the %s state in words: %s" % [case[0], _row_text("newcomers")])
+	# Read from the live colony: the director has no date before the founding or a visit, then a first one, then a next.
+	var live: Dictionary = panel.read_colony(self)
+	_expect(live.newcomers.state == "quiet" and live.newcomers.needs.beds.ok == false, "with no date yet the page says word is only starting to get round: %s" % [live.newcomers.get("state")])
+	var clock: Node = root.get_node("WorldClock")
+	events.schedules["newcomers"] = {"next": {"id": "newcomers:1:1", "due": clock.elapsed_days() + 5.2}, "active": {}, "draws": 1}
+	live = panel.read_colony(self)
+	_expect(live.newcomers.state == "first" and live.newcomers.days == 5, "before the first visit's day: %s in %s days" % [live.newcomers.state, live.newcomers.days])
+	clock.restore_state({"year": 1, "season": "autumn", "day": 17, "hour": 9.0, "speed": 1.0, "paused": true})
+	events.schedules.newcomers.next.due = clock.elapsed_days() + 6.4
+	live = panel.read_colony(self)
+	_expect(live.newcomers.state == "next" and live.newcomers.days == 6, "past the first visit's day: %s in %s days" % [live.newcomers.state, live.newcomers.days])
+	events.schedules.newcomers.active = {"id": "newcomers:1:1"}
+	live = panel.read_colony(self)
+	_expect(live.newcomers.state == "waiting", "an open visit with the welcome wanting is waiting: %s" % live.newcomers.state)
+	events.schedules.newcomers.active = {}
+	clock.restore_state({"year": 1, "season": "winter", "day": 4, "hour": 9.0, "speed": 1.0, "paused": true})
+	live = panel.read_colony(self)
+	_expect(live.newcomers.state == "closed" and live.newcomers.season == "spring", "in winter the passes are closed until spring: %s, %s" % [live.newcomers.state, live.newcomers.season])
+	clock.restore_state({"year": 1, "season": "autumn", "day": 3, "hour": 9.0, "speed": 1.0, "paused": true})
+	events.schedules.erase("newcomers")
+	panel.show_colony(base)
 	panel.set_process(true)
 
 
@@ -321,7 +388,7 @@ func _test_sizes() -> void:
 			"the Planned tag stays inside Trade and clear of its word at %s" % size)
 		var list_height: float = panel._glance.get_combined_minimum_size().y
 		_expect(panel._scroll.size.y >= list_height - 1.0 or (key == "small" and panel._scroll.get_v_scroll_bar().visible),
-			"all five rows show above the dock, and only small screens scroll them: %s at %s" % [panel._scroll.size.y, size])
+			"all six rows show above the dock, and only small screens scroll them: %s of %s tall at %s" % [panel._scroll.size.y, list_height, size])
 		var glance: Rect2 = panel._glance.get_global_rect()
 		var journal: Rect2 = panel._journal.get_global_rect()
 		if key == "small":

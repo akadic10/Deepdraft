@@ -2,7 +2,7 @@ extends Node
 
 # Registry autoload for data-driven UI layout.
 # Owns dock/menu layout, icon family tiles, world order markers, the compact panel's
-# action pictures, Place captions/order, Inventory categories, roster filters,
+# action pictures, Place captions/order, Inventory categories, roster sections and filters,
 # Colony's page rows, Settings' key list, the title screen and the DEV item stamper.
 #
 # Pattern mirrors BlockRegistry: this autoload is the SINGLE owner of UI-layout
@@ -21,6 +21,7 @@ const INVENTORY_PATH := "res://data/ui/inventory_catalog.json"
 var _inventory_catalog: Dictionary = {}
 const ROSTER_PATH := "res://data/ui/dwarf_roster.json"
 var _roster_filters: Array[Dictionary] = []
+var _roster_sections: Array[Dictionary] = []
 var _storage_categories: Array[Dictionary] = []
 var _storage_groups: Array[Dictionary] = []
 var _sky_dial: Dictionary = {}
@@ -457,16 +458,29 @@ func get_roster_filters() -> Array[Dictionary]:
 	return _roster_filters
 
 
+## Colony dwarves' sections, in the order of their tabs: each an "id", its "label", the window's "title" while it
+## shows, its "icon" and "tooltip"; a "planned" one is dimmed and opens nothing.
+func get_roster_sections() -> Array[Dictionary]:
+	return _roster_sections
+
+
 func _load_roster_filters() -> void:
 	_roster_filters.clear()
+	_roster_sections.clear()
 	var parsed: Variant = JsonData.read(ROSTER_PATH)
 	if parsed == null: return
-	if not parsed.get("filters") is Array:
-		push_error("UIRegistry: malformed dwarf roster filters")
+	if not parsed.get("filters") is Array or not parsed.get("sections") is Array:
+		push_error("UIRegistry: malformed dwarf roster filters or sections")
 		return
 	for entry in parsed.filters:
 		if entry is Dictionary and entry.get("id") in ["all", "working", "resting", "idle"] and entry.get("label") is String:
 			_roster_filters.append(entry)
+	for entry in parsed.sections:
+		if entry is Dictionary and entry.get("id") is String and entry.get("label") is String and entry.get("icon") is String \
+				and (bool(entry.get("planned", false)) or entry.get("title") is String):
+			_roster_sections.append(entry)
+		else:
+			push_error("UIRegistry: a roster section needs an id, a label, an icon and, unless planned, a title: %s" % str(entry))
 
 
 func get_inventory_catalog() -> Dictionary:

@@ -182,11 +182,25 @@ vec3 water_paint(vec3 position, vec3 face_normal, vec2 uv, vec2 data, vec4 colou
         float footprint = max(length(dFdx(coord)),length(dFdy(coord)));
         vec2 here = water_current_at_cell(current,coord);   // taken outside any branch: it needs the screen derivatives
         float detail = (1.0-smoothstep(0.045,0.18,footprint))*distant;
-        float bank = kind == WATER_EDGE ? 0.0 : floor(water_corners(bank_corners,uv)*water_reach.x*16.0)/16.0;
-        // The body of the water: a tone for its depth, one tone lighter along its banks.
-        float tone = depth < water_tone_depths.x ? 0.0 : (depth < water_tone_depths.y ? 1.0 : (depth < water_tone_depths.z ? 2.0 : 3.0));
-        if (tone > 2.5) tone = bank < water_shore_bands.x ? 1.0 : (bank < water_shore_bands.y ? 2.0 : 3.0);
-        else if (bank < water_shore_bands.x) tone = max(tone-1.0,0.0);
+        // A corner's number holds two measures (WaterMeshBuilder): the bank's in its low byte and,
+        // in the next, the nearest shallower water's of this same water (its shallows).
+        vec4 pairs = floor(bank_corners+0.5);
+        vec4 shallows_corners = floor(pairs/256.0);
+        float bank_away = kind == WATER_EDGE ? 0.0 : water_corners(pairs-shallows_corners*256.0,uv)/255.0*water_reach.x;
+        float shallows_away = kind == WATER_EDGE ? water_reach.x : water_corners(shallows_corners,uv)/255.0*water_reach.x;
+        float bank = floor(bank_away*16.0)/16.0;
+        float shallows = floor(shallows_away*16.0)/16.0;
+        // The body of the water: a tone for its depth. Toward shallower water of its own it
+        // lightens as toward a bank, a tone within the first band and, for the deepest water,
+        // within the second too, so a tone never ends along the square edge of a column.
+        float own = depth < water_tone_depths.x ? 0.0 : (depth < water_tone_depths.y ? 1.0 : (depth < water_tone_depths.z ? 2.0 : 3.0));
+        float tone = own;
+        if (own > 2.5) tone = shallows < water_shore_bands.x ? 1.0 : (shallows < water_shore_bands.y ? 2.0 : 3.0);
+        else if (shallows < water_shore_bands.x) tone = max(own-1.0,0.0);
+        // Along a bank it is a tone lighter still: shallow where the water is mid or shallower,
+        // and round the end of such water, so its light rim has no square end; mid otherwise.
+        if (bank < water_shore_bands.x) tone = (own < 1.5 || floor(length(vec2(bank_away,shallows_away))*16.0)/16.0 < water_shore_bands.x) ? 0.0 : 1.0;
+        else if (bank < water_shore_bands.y) tone = min(tone,2.0);
         body = tone < 0.5 ? water_shallow : (tone < 1.5 ? water_mid : (tone < 2.5 ? water_deep : water_abyss));
         // A breeze: slow, wide patches a shade lighter, so a big water is never one flat sheet.
         vec2 q = floor(coord*8.0)/8.0;

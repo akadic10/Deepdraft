@@ -189,6 +189,13 @@ Since 2026-11-22 the diet's lean is taken off the distance as well ("A balanced 
   Several dwarves can claim different portions of one crate. Hunger, the last meal and
   its arrangement save; a portion in hand uses the carried-item save, and claims are
   rebuilt, never saved.
+- **The colony's cat** (doc 321, step 2) takes a stored fish by this same search and claim, not a copy:
+  `StockpileManager.advance_material_quote` (with a `max_distance`, its radius), `reserve_portion` and
+  `take_portion`. Its claim id is one no dwarf has (`CatFromStore.CLAIM`, -321): storage only keys the portion
+  by it, `puller_ids` and `claimed_workers` never list it (they name haulers) and `TaskManager.get_agent`
+  resolves it to none. It leaves the stores alone while the colony holds fewer days of food than the Colony
+  page calls Short, and checks again at the store; the claim is given back when its trip ends however it ends
+  (doc 45, "What it eats").
 - **Priority.** A meal in progress finishes before sleep. A famished search comes before
   sleep, while ordinary hunger waits until the dwarf wakes. A failed search never keeps a
   tired dwarf awake, and hunger never wakes a sleeper.
@@ -252,7 +259,8 @@ one actual game hour asleep; strongest thermal penalty only, lasting 24 hours (d
 > per the table, with reachable bed use, sheltered ground sleeping and the release protocol
 > (`31_task_system.md` §Release Protocol). Procedural generation (names/appearance/traits,
 > seed-deterministic per `world_seed + birth_index`) runs through `DwarfFactory` +
-> `DwarfAssets`; dwarves spawn at the player-placed Settlement Flag. NOT yet implemented:
+> `DwarfAssets`; dwarves spawn at the player-placed Settlement Flag: three Workers, the number in
+> `data/colony/founding.json` (doc 320; the DEV spawn's squad is `DwarfDirector.squad_size`, five). NOT yet implemented:
 > thirst/alcohol/health, the broader thought system, the full profession roster and the
 > full needs-interrupt priority ladder — the tables below remain their design source.
 >
@@ -309,7 +317,8 @@ Its buttons are Follow (lit while following), Locate and Character sheet. Charac
 sheet opens the character sheet (Overview, Mood, Traits, Equipment, Profession; see
 `23_user_interface.md`); closing it keeps the dwarf selected. Colony → Dwarves shows the dwarf on
 its Details card instead, with the character sheet a click away, and each row shows the
-dwarf's mood.
+dwarf's mood. The same window lists the colony's pets on its Pets tab (doc 23, "Colony
+Dwarves").
 
 2026-10-05 inspection and roster: visible dwarves have a portrait, live work/rest
 and cargo readouts in the shared inspector. **Colony → Dwarves** adds a stable
@@ -467,15 +476,15 @@ or access, and seated clearance newly blocked (rechecked with FurnitureSeating's
 placement rules after navigation changes). Removing the fire only stops the head turn.
 The activity reads Looking around, Strolling nearby, Stepping up, Leaving bedroom, Going
 to sit, Sitting or Getting up (doc 99), and in company Going to chat with …, Waiting for …,
-Saying hello to … or Chatting with ….
+Saying hello to … or Chatting with …, Going to pet … or Petting … (the cat).
 
 ## Company — implemented 2026-11-21
 
 From the owner (2026-11-21): "I want to implement Dwarves socializing with each other", with a
 hello in passing, idle dwarves who talk about what they did, table talk, "some cartoony bla bla
 noise" and gestures (doc 315). Dwarves meet in three ways, and each leaves a small good
-thought. It is all leisure: nothing is claimed, the dwarves stay in the idle pool, and only the
-thought saves.
+thought; the colony's cat is a second kind of company, below (doc 321, step 3). It is all
+leisure: nothing is claimed, the dwarves stay in the idle pool, and only the thought saves.
 
 - **A hello.** Two awake dwarves within `hello.distance` (3 blocks) on one level (a step up or
   down counts), with no ground between their heads, greet. Each turns its head to the other for
@@ -548,10 +557,76 @@ thought saves.
   `DwarfSocial.Chat` holds a chat's two dwarves, its phase (gathering, greeting, talking) and
   its turns; `DwarfIdleBehavior` holds each dwarf's part (`to_chat`, `chatting`, or `sitting`
   with a chat); `DwarfGreeting` is the hello's overlay.
+- **The cat (doc 321, step 3).** Company's second kind, through the same door. After its chat
+  attempt, and before a stroll or a seat, an idle dwarf that may keep company (the chat's own
+  rules, `DwarfSocial.free_for_company`) looks for the colony's cat (`WildlifeManager.find(tree).pet()`):
+  within `social.pet.radius` (12 blocks) on its level, in the mood for company
+  (`CatAgent.wants_company()`: a hungry cat is not, doc 321 step 2), and with a place to stand beside
+  it that a stroll could reach (`DwarfIdleBehavior.stop_beside`, the chat's stop rule with the cat's
+  floor cell and `stand_apart` 1). Half the time it goes (`chance`). A dwarf with no `social`, or in a
+  scene with no cat, meets nobody; traits do not matter, so a Loner may pet the cat.
+  - **The play.** `DwarfPetPlay` (held beside the chat by `DwarfIdleBehavior`, `pet_play`) walks over
+    (state `to_pet`, the idle behaviour's own walk) and then pets the cat (`petting`) for 6 to 10
+    seconds, turned to it. The cat is told as the dwarf sets out: it sits, faces the dwarf and waits
+    (at most `company.wait_seconds` in cat.json), then holds still, `being_petted`, and purrs in
+    motion (doc 45). Nothing is reserved and nobody is stopped: the cat keeps a guest for each dwarf that
+    comes, and what keeps two dwarves from standing beside it is the idle spacing (2.4 blocks, so in
+    practice one at a time), not the cat. The panel says "Going to pet Biscuit" and "Petting Biscuit"
+    (`social.json`).
+  - **What it gives.** A play of `earn_seconds` (6) or more, however it ends, leaves "Played with
+    Biscuit" (`mood.pet`: +3 for 8 game hours, renewed by the next play and never stacked; it counts
+    beside a chat's or a hello's thought, which are other company), keeps the dwarf from playing
+    again for 3 game hours (`pet_retry_hours`) and notes a deed, `played_with_cat`, for talk
+    ("Telling Birna about Biscuit.", with the cat's own picture, in the look it has, and a stroking mime: the
+    topic's `"picture": "pet"`, which the deed carries as `pet_picture`). A play cut short
+    earlier leaves nothing and may be tried again after 20 seconds (`retry_seconds`). The bonus is
+    `DwarfMood.pet_points(tier)`: +3 for an Acquaintance and a point more for each step of the bond
+    (Friend +4, Best friend +5). `CatCompany.finish_play`, the one place a play completes, adds the
+    play's points to the dwarf's bond and gives back the tier AFTER them, so a play that makes a
+    Friend is thanked as a Friend. The journal has four lines for it; the first play also brings the
+    tip `pet_cat` (doc 23).
+  - **What ends it.** `DwarfIdleBehavior.cancel()`, as for every leisure; or the cat: it has gone off,
+    or its `wants_company()` turned false. A planning hold stops the walk over and a play under way
+    plays on through it, as a chat does.
+  - **Motion** (`DwarfPetPose`): `DwarfBodyRig.pet_overlay` lays it over the clip and `begin_frame`
+    takes it off again, as for a talk. The dwarf squats beside the cat, not over it: the body sinks
+    0.6 and sits a touch back, the head tips down, the right hand reaches the cat's head and strokes
+    (as far as the cat is: `gap`) and the left rests on a knee, and the whole drawn dwarf, feet too,
+    stands 1 block off to its left and half a block back (`SIDE`, `BACK`), so a 2-block head and a
+    broad back do not cover a cat half a block high. Every dwarf is drawn the same way round: the pose
+    turns with the dwarf and favours no side of the world. The offset is not eased by the pose, the rig's
+    crossfade steps the dwarf there and back. A wall at its side or behind keeps the body (not the
+    stroking hand) from that. It is drawn only: the dwarf's cell, its three blocks of height and its
+    navigation are as they were (Hard Rules 4 and 6). From the owner's camera (pitch 45, due south of
+    the pair, and 18 degrees round) the cat shows 85 to 98% of itself with the dwarf north, east or west
+    of it, and 36 to 65% with the dwarf south, between the camera and the cat, whose 2-block head still
+    hides most of it from there (the camera does not drive the simulation, so nothing moves the dwarf to
+    the camera's side).
+  - **The bond (step 4).** Each dwarf has 0 to 100 points with the cat, kept on the cat
+    (`CatAgent.bonds`, `CatBonds`; doc 45) and never falling: +5 for a play that lasted (a cut-short
+    one gives nothing), +2 for a night with the cat beside the bed. Acquaintance below 20, Friend
+    from 20, Best friend from 60 (`bond` in `cat.json`). A rise to Friend or Best friend is an
+    Events entry, once for each rise ("Biscuit and Hema are friends now."), with Locate to the dwarf.
+    The dwarf's sheet says how they stand ("Biscuit: Friend", a row on the Overview once they have a
+    bond), and the cat's card who it likes best and who it knows (doc 23).
+  - **A night with the cat (step 4).** While the cat's person, the Friend or better with the most
+    points, is lying in bed or on the ground, the cat comes and curls up beside them (doc 45,
+    `CatSleepBeside`). When the dwarf's night ends (`DwarfAgent._process_sleeping`, beside
+    `finish_sleep`) and the cat lies within `mood.cat_sleep.near_blocks` (2.5) of where the dwarf
+    wakes, `DwarfCatSleep.wake` leaves "Slept near Biscuit" (+3 for 12 game hours, renewed by the
+    next such night and never stacked; `DwarfMood.record_cat_sleep`), two points of the bond
+    (which can make a rise) and something to talk of (the deed `slept_near_cat`: "Telling Birna how
+    Biscuit slept by their bed."). A wake with no cat near leaves nothing and costs nothing, and a
+    dwarf woken early (no night finished) gets none of it. The journal has four lines for it.
 - **Saves.** The mood keeps `hello_hours`, and for a chat `chat_hours`, `chat_bonus` and
-  `chat_with` (the other dwarf's name), each written only while it lasts. Who may greet or
-  chat again, the chats under way and the deeds start afresh after a load.
-- **Tuning** is `social` and `mood.company` in `task_config.json`.
+  `chat_with` (the other dwarf's name), each written only while it lasts; for a play with the cat
+  `pet_hours`, `pet_bonus` and `pet_with` (the cat's name) the same way, and `pet_retry_hours` while
+  the wait lasts; for a night with the cat `cat_sleep_hours` and `cat_sleep_with` while it lasts. The
+  bonds are the cat's (`pet.bonds` in the `wildlife` section, doc 45). Who may greet or chat again, the
+  chats and plays under way, the twenty-second wait after a play cut short and the deeds start afresh
+  after a load.
+- **Tuning** is `social` (`social.pet` for the cat) and `mood.company`, `mood.pet` and `mood.cat_sleep` in
+  `task_config.json`.
 - **DEV.** Development → Dwarf tools → DEV: start a chat sends the selected dwarf, or the
   first idle one, to the nearest idle dwarf on its level, whatever the waits.
 - **For agents:** a behaviour that needs two live dwarves is checked once in the real scene as
@@ -789,6 +864,8 @@ The broader table below remains design material. The live thoughts
 | Thought | Points | Lasts |
 |---|---|---|
 | A friendly hello / Had a chat with … (Company) | +1 / +3, or +1 to +5 by the talker's Charisma | 4 / 8 game hours |
+| Played with the cat (Company; doc 321) | +3, +4 for a Friend, +5 for a Best friend | 8 game hours |
+| Slept near the cat (Company; doc 321) | +3 | 12 game hours |
 | A board game with a friend / on one's own | +8 / +4 | 12 game hours |
 | Grilled fish with company / by the fire (doc 290) | +8 / +6 | 12 game hours |
 | Hungry / Famished | −5 / −15 | until fed |
@@ -893,6 +970,8 @@ mood = clamp(thoughts.reduce(func(acc, t): return acc + t.magnitude, 0.0), 0.0, 
 ## Dwarf Generation
 
 Every dwarf is procedurally generated at creation time from three component pool files. The same world seed always produces the same sequence of dwarves in the same order, so saves are deterministic.
+
+**Arrivals (doc 320).** The founding brings the Workers `data/colony/founding.json` names (three). Every later dwarf is a newcomer: the same factory at the next birth index, a Worker, who walks in through the arrival scheduler once the camp has a spare bed, food in store and a good mood (doc 51, "Newcomers"). A newcomer is on the roster and registered with the task manager from the first step but is not offered work until it is near the flag.
 
 ### Component Files
 

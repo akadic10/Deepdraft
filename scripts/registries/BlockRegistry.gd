@@ -26,6 +26,7 @@ var _construction_shapes: Dictionary = {}
 var _build_materials: Dictionary = {}   # Build's materials (doc 275): material id -> label, kinds, menu
 var _woods: Dictionary = {}             # wood id -> label, item_key, one, many, blocks by direction
 var _logs: Dictionary = {}              # runtime id of a built log -> {wood, direction}
+var _block_kinds: Dictionary = {}       # runtime id of a block -> the construction kind that builds it
 var _appearance: Dictionary = {}
 var _terrain_color_luts: Dictionary = {}
 var _appearance_ids := PackedByteArray()
@@ -48,6 +49,7 @@ func _ready() -> void:
 	_load_palettes()
 	_load_resource_defs()
 	_construction_defs = JsonData.read_dict(CONSTRUCTION_PATH)
+	_index_construction_blocks()
 	_construction_shapes = JsonData.read_dict(SHAPES_PATH)
 	_load_build_materials()
 	_load_appearance()
@@ -196,6 +198,18 @@ func _load_build_materials() -> void:
 			_logs[id] = {"wood": wood, "direction": direction}
 
 
+## The construction kinds that build one block of their own (dirt, grass, cave soil), by that
+## block, so a block's kind comes from data.
+func _index_construction_blocks() -> void:
+	_block_kinds.clear()
+	for kind: String in _construction_defs:
+		var definition: Dictionary = _construction_defs[kind]
+		if not definition.has("block_key"): continue
+		var id := get_id(StringName(String(definition.block_key)))
+		assert(id >= 0, "BlockRegistry: unknown block for construction kind " + kind)
+		_block_kinds[id] = kind
+
+
 func _load_resource_defs() -> void:
 	var root := JsonData.read_dict(RESOURCES_PATH)
 	_resource_defs.clear()
@@ -227,7 +241,7 @@ func construction_keys() -> Array:
 func get_construction_shapes() -> Dictionary:
 	return _construction_shapes
 
-## Build's materials in tool bar order (doc 275): Stone, Dirt, Grass, Wood.
+## Build's materials in tool bar order (doc 275): Stone, Dirt, Grass, Cave soil, Wood.
 func build_materials() -> Array:
 	return _build_materials.keys()
 
@@ -240,6 +254,11 @@ func build_material_of(kind: String) -> String:
 	for id: String in _build_materials:
 		if kind in _build_materials[id].kinds: return id
 	return ""
+
+## The construction kind that builds exactly this block (dirt, grass, cave soil), or "": stone
+## builds its layer's rock and a log its wood's, so neither names one block.
+func construction_kind_of(id: int) -> String:
+	return _block_kinds.get(id, "")
 
 ## The woods logs are built from, in menu order.
 func woods() -> Array:

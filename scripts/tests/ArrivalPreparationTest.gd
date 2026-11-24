@@ -35,7 +35,7 @@ func _run() -> void:
 	var nav=wildlife.duck_navigation
 	var generator=root.get_node("WorldGenerator")
 	var water=root.get_node("WaterManager")
-	var settings: Dictionary=events.config.events[-1]
+	var settings: Dictionary=events.event_definition("duck_arrival")
 	var last_ready: Dictionary={}
 	for seed_value in [42,1234,1675083273,20261010]:
 		root.get_node("WorldData").clear_world(); water.reset(); generator._reset_generation_state()
@@ -67,7 +67,8 @@ func _run() -> void:
 	check(not last_ready.is_empty(),"oracle exercise includes successful arrivals")
 	# A partial attempt remains the same saved decision until it completes.
 	events.initialize_schedule()
-	for definition in events.config.events: events.schedules[definition.id].next.due=clock_node.elapsed_days()+100
+	for definition in events.config.events:
+		if events.schedules.has(definition.id): events.schedules[definition.id].next.due=clock_node.elapsed_days()+100
 	var state: Dictionary=events.schedules.duck_arrival
 	state.active={"id":"duck:pending-fixture","count":3,"seed":"875323","attempt":0,"issued":0,"due":clock_node.elapsed_days(),"wait":0.0,"route":[],"edge":""}
 	clock_node.paused=false

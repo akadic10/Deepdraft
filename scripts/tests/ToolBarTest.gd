@@ -54,7 +54,7 @@ func _check_build() -> void:
 	_expect(bar._bar.visible and bar._name.text == "Build" and bar._keys.get_child_count() > 0
 		and bar._settings.get_node("Height/Row/Value").text == "1", "Build shows its name, keys and height")
 	var row: Control = bar._settings.get_node("Material/Row")
-	_expect(row.get_child_count() == 4 and (row.get_node("Stone") as Button).button_pressed, "Build's four materials are pictures, stone chosen")
+	_expect(row.get_child_count() == 5 and row.has_node("CaveSoil") and (row.get_node("Stone") as Button).button_pressed, "Build's five materials are pictures, stone chosen")
 	(row.get_node("Wood") as Button).pressed.emit()
 	var menu: Control = bar.open_menu()
 	_expect(builder._material == "wood" and (row.get_node("Wood") as Button).button_pressed and not (row.get_node("Stone") as Button).button_pressed
@@ -164,7 +164,7 @@ func _check_shapes() -> void:
 	await _frames(2)
 	bar.refresh()
 	_expect(bar._name.text == "Shapes" and bar._settings.get_node("Shape/Row").get_child_count() == 3
-		and bar._settings.get_node("Material/Row").get_child_count() == 4, "Shapes shows its shapes and Build's materials")
+		and bar._settings.get_node("Material/Row").get_child_count() == 5, "Shapes shows its shapes and Build's materials")
 	_expect(bar._settings.has_node("Door") and bar._settings.has_node("Filled") and (bar._settings.get_node("Guide") as Button).button_pressed,
 		"a hollow rectangle offers a door gap and Filled, and the guide stays on from Build")
 	(bar._settings.get_node("Shape/Row/Stairs") as Button).pressed.emit()

@@ -6,9 +6,12 @@ extends RefCounted
 ## on the live colony in the game (GuideFacts). Pure: no node, no file, no words.
 ## Used as: const Rules = preload("res://scripts/components/FirstStepRules.gd")
 
-## The facts the data may name; GuideFacts answers each.
+## The facts the data may name; GuideFacts answers each. `welcome` is one need of the newcomers' welcome
+## (the key: "beds", "food" or "mood"), `newcomers` the dwarves who came after the founding's, and
+## `traveler_waiting` a visit standing open with the welcome wanting (doc 320), and `pet_played` the dwarves who
+## have lately played with the colony's cat (doc 321).
 const FACTS := ["flag", "tool_on", "tasks", "stock", "tagged", "installed", "planned", "crafting", "zone_cells",
-	"age_days", "night", "idle", "loose", "stores", "room", "small_zones"]
+	"age_days", "night", "idle", "loose", "stores", "room", "small_zones", "welcome", "newcomers", "traveler_waiting", "pet_played"]
 
 
 ## Whether a fact stands where the condition asks: at least `min` (default 1) and, when it has one,
@@ -54,12 +57,50 @@ static func current_index(steps: Array, done: Dictionary) -> int:
 	return -1
 
 
+## Whether every one of `steps` is done. An empty list is.
+static func all_done(steps: Array, done: Dictionary) -> bool:
+	return current_index(steps, done) < 0
+
+
+## The steps of the chapter `chapter_id`, in order. A step names its chapter (`chapter`); one that does not
+## belongs to the first.
+static func steps_of(steps: Array, chapters: Array, chapter_id: String) -> Array:
+	var first := String(chapters[0].id) if not chapters.is_empty() else ""
+	var found: Array = []
+	for step: Dictionary in steps:
+		if String(step.get("chapter", first)) == chapter_id: found.append(step)
+	return found
+
+
+## The chapter the card is on (doc 320): the first, in order, whose steps are not all done and whose window
+## (`max_age_days` after the founding; `age` is the colony's) is still open, or -1. So a chapter is reached
+## once the one before it is finished or its window has closed.
+static func chapter(chapters: Array, steps: Array, done: Dictionary, age: float) -> int:
+	for index in chapters.size():
+		if all_done(steps_of(steps, chapters, String(chapters[index].id)), done): continue
+		if age < float(chapters[index].max_age_days): return index
+	return -1
+
+
 ## Mistakes in the steps' data, one sentence each: a step with no id, line, how or way of being
 ## done, a condition naming a fact that GuideFacts does not answer, a point that names a how
-## its step does not have.
-static func problems(steps: Array) -> Array[String]:
+## its step does not have. With the `chapters` too (when given): a chapter with no id, title, finish,
+## window or steps, or a step in a chapter that is not there.
+static func problems(steps: Array, chapters: Array = []) -> Array[String]:
 	var found: Array[String] = []
 	var seen := {}
+	var known := {}
+	for chapter_data: Dictionary in chapters:
+		var chapter_id := String(chapter_data.get("id", ""))
+		if chapter_id.is_empty() or known.has(chapter_id): found.append("chapter %s: no id, or the id is used twice" % chapter_id)
+		known[chapter_id] = true
+		for key in ["title", "finished", "done_line"]:
+			if String(chapter_data.get(key, "")).is_empty(): found.append("chapter %s: no %s" % [chapter_id, key])
+		if float(chapter_data.get("max_age_days", 0.0)) <= 0.0: found.append("chapter %s: no window (max_age_days)" % chapter_id)
+		if steps_of(steps, chapters, chapter_id).is_empty(): found.append("chapter %s: no steps" % chapter_id)
+	for step: Dictionary in steps:
+		if not chapters.is_empty() and step.has("chapter") and not known.has(String(step.chapter)):
+			found.append("step %s: names the chapter %s, which is not there" % [step.get("id", ""), step.chapter])
 	for step: Dictionary in steps:
 		var id := String(step.get("id", ""))
 		if id.is_empty() or seen.has(id): found.append("step %s: no id, or the id is used twice" % id)

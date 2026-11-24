@@ -1,0 +1,24 @@
+{
+  "__comment": "The names the world's seed suggests for the colony's cat (doc 321), read by WildlifeManager.suggest_pet_name: the founding card starts on the first, and the same world suggests the same names in the same order. `names` suit a cat of any look. `look_names` suit one look alone, by its code in cat.json's looks (a ginger is not called Soot, nor a black cat Nutmeg; a name two looks may have is in both lists), and a cat of that look is suggested names from both lists. Short and friendly, and each keeps SettlementName's rules for a name (3 to 24 letters, spaces, hyphens and apostrophes).",
+  "names": [
+    "Biscuit", "Pickle", "Clover", "Pebble", "Ember", "Thistle", "Juniper", "Bramble",
+    "Sorrel", "Acorn", "Dumpling", "Fennel", "Ivy", "Jasper", "Kipper", "Lentil",
+    "Mochi", "Nettle", "Olive", "Parsnip", "Quill", "Tansy", "Velvet", "Willow",
+    "Yarrow", "Button", "Cricket", "Dusty", "Figgy", "Gravy", "Hobnob", "Whiskers",
+    "Pretzel"
+  ],
+  "look_names": {
+    "tabby": [
+      "Tiger", "Humbug", "Bumble", "Badger", "Bracken", "Chestnut", "Mackerel", "Mittens",
+      "Nutmeg", "Toast", "Maple", "Hazel", "Barley", "Umber", "Truffle"
+    ],
+    "ginger": [
+      "Marmalade", "Pumpkin", "Ginger", "Rusty", "Saffron", "Carrot", "Apricot", "Socks",
+      "Mittens", "Nutmeg", "Toast", "Maple", "Hazel", "Barley"
+    ],
+    "black": [
+      "Soot", "Cinder", "Shadow", "Midnight", "Inky", "Pepper", "Raven", "Liquorice",
+      "Umber", "Truffle"
+    ]
+  }
+}

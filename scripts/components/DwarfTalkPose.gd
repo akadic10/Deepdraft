@@ -13,7 +13,7 @@ const BEAT := 3.3   # beats of the hands a second while talking
 const HEAD_REACH := 1.15   # how far a head turns to another dwarf, in radians
 
 ## What a topic's mime is called in data/dwarves/social.json.
-const MIMES := ["talk","swing","hammer","this_big","this_bigger","point_up","sleep","belly","arms_crossed","pull"]
+const MIMES := ["talk","swing","hammer","this_big","this_bigger","point_up","sleep","belly","arms_crossed","pull","stroke"]
 
 
 static func still() -> Dictionary:
@@ -79,6 +79,14 @@ static func speaking(t: float, left: float, dwarf_seed: int, mime: String) -> Di
 			pose.left = Vector3(.4,-.1+.6*up,1.1)
 			pose.right = Vector3(.4,-.1+.6*up,1.1)
 			pose.lean += .1*(1.0-up)*weight
+		"stroke":
+			# One hand low and out in front, drawing long slow strokes along a warm back that is not there:
+			# the cat. The other hangs loose, and the head leans a little toward it.
+			var along := sin(t*TAU*.8)
+			pose.right = Vector3(.45,.1,.85+.3*along)
+			pose.left = Vector3(.05,.3,.55)
+			pose.nod = .1*weight
+			pose.lean += .04*weight
 		_:
 			# Plain talk: the hands come up and beat with the words, and now and then open wide.
 			var open := smoothstep(0.0,.3,fposmod(t+dwarf_seed*.37,2.6)-1.9)*(1.0-smoothstep(.45,.7,fposmod(t+dwarf_seed*.37,2.6)-1.9))

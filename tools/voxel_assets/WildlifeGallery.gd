@@ -4,8 +4,10 @@ const Shadows=preload("res://scripts/components/VoxelShadowSetup.gd")
 var output := "res://tmp/settlement_art_20261013/wildlife_roster/"
 
 static func stage_models(owner: Node) -> void:
-	for table_name in ["_models","_deer_models","_wolf_models","_duck_models"]:
-		var table: Dictionary=owner.get(table_name)
+	var tables: Array=[]
+	for table_name in ["_models","_deer_models","_wolf_models","_duck_models"]: tables.append(owner.get(table_name))
+	for look: String in owner._cat_models: tables.append(owner._cat_models[look])   # the cat's models are kept by look (doc 321)
+	for table: Dictionary in tables:
 		for key in table:
 			var path: String=table[key].resource_path
 			var doc:=GLTFDocument.new()
@@ -31,7 +33,9 @@ func _run() -> void:
 	var wildlife=load("res://scripts/systems/WildlifeManager.gd").new()
 	holder.add_child(wildlife); wildlife.set_process(false)
 	if not "--production" in OS.get_cmdline_user_args(): stage_models(wildlife)
-	for kind in ["rabbit","deer","wolf","duck_male","duck_female"]:
+	var kinds: Array=["rabbit","deer","wolf","duck_male","duck_female"]
+	for look: String in wildlife.cat_definition.looks: kinds.append("cat_"+look)   # a page for each of the cat's looks (doc 321)
+	for kind: String in kinds:
 		var species: String=kind.split("_")[0]
 		var canvas:=Control.new(); root.add_child(canvas)
 		var backdrop:=ColorRect.new(); backdrop.color=Color("182322"); backdrop.size=Vector2(1600,1000); canvas.add_child(backdrop)
@@ -44,11 +48,14 @@ func _run() -> void:
 			var actor=load("res://scripts/entities/"+species.capitalize()+"Agent.gd").new()
 			vp.add_child(actor)
 			if species=="duck": actor.navigation=wildlife.duck_navigation
+			if species=="cat": actor.look=kind.split("_")[1]   # a cat is made in its look
 			var definition: Dictionary=wildlife.get("definition" if species=="rabbit" else species+"_definition")
-			var models: Dictionary=wildlife.get("_models" if species=="rabbit" else "_"+species+"_models")
+			var models: Dictionary=wildlife._cat_models[actor.look] if species=="cat" else wildlife.get("_models" if species=="rabbit" else "_"+species+"_models")
 			actor.configure(definition,"gallery:"+str(slot),Vector3i(40,21,40),155,models)
 			actor.position=Vector3.ZERO
 			actor.activity="sleeping" if slot in [7,8] else "eating" if slot==6 and species=="wolf" else "grazing" if slot==6 else "exploring" if slot in [4,5] else "idle"
+			# The cat's own activities (doc 321): its sit, its nap, a dwarf petting it, a meal and a stalk.
+			if species=="cat": actor.activity="napping" if slot in [7,8] else "sitting" if slot==6 else "wandering" if slot in [4,5] else "being_petted" if slot==9 else "eating" if slot==10 else "idle"
 			actor.hop_progress=.25 if slot==4 else .75 if slot==5 else 1.0
 			actor.pose_time=float(slot)*.3
 			if species=="duck":
@@ -85,5 +92,5 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(output+kind+".png")
 		canvas.free()
-	print("WILDLIFE_GALLERY_PASS 5 species/sex pages, 60 views")
+	print("WILDLIFE_GALLERY_PASS %d species, sex and look pages, %d views" % [kinds.size(), kinds.size()*12])
 	quit()

@@ -42,6 +42,18 @@
       "{name} talked and I nodded. We both enjoyed it.",
       "Put the world to rights with {name}. It is still crooked."
     ],
+    "played_with_cat": [
+      "Scratched {name} behind the ears until it purred like a kettle.",
+      "{name} let me stroke it for a whole minute. I count that as a friendship.",
+      "The work will keep. {name} would not.",
+      "A warm back under my hand, a quiet minute and nothing to carry. I could do that all day."
+    ],
+    "slept_near_cat": [
+      "Woke with {name} curled up by the bed. A good start to a day.",
+      "{name} kept watch by the bed all night. Nothing got past.",
+      "Opened one eye and there was {name}, round as a loaf. I let the morning wait.",
+      "A small warm weight beside the bed and a purr in the dark. I slept like a stone."
+    ],
     "hungry": [
       "My stomach growls louder than the picks.",
       "I keep thinking about berries. Any berries."

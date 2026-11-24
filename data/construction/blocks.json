@@ -35,6 +35,24 @@
     "max_height": 8,
     "max_drag_size": 32
   },
+  "cave_soil": {
+    "display_name": "Cave soil block",
+    "tool": "build",
+    "label": "Cave soil",
+    "picture": "res://assets/ui/icons/block_cave_soil.png",
+    "tooltip": "1 cave soil a block. Mining it gives the cave soil back.",
+    "good": "cave soil",
+    "item_key": "base:item:cave_soil",
+    "block_key": "base:terrain:soil:cave",
+    "cost": 1,
+    "work_seconds": 3.0,
+    "materials_crate_model": "res://assets/models/construction/materials_crate.glb",
+    "materials_crate_radius": 6,
+    "reach_up": 5,
+    "reach_down": 1,
+    "max_height": 8,
+    "max_drag_size": 32
+  },
   "grass": {
     "display_name": "Grass block",
     "tool": "build",

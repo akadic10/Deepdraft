@@ -71,6 +71,38 @@
       "parts": [
         {
           "name": "main",
+          "cells": 924,
+          "visual_triangles": 532,
+          "occlusion": true,
+          "shadow": {
+            "stride": 2,
+            "retained_volume": 0.7965367965367965,
+            "triangles": 88
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.375
+          ],
+          "max": [
+            0.375,
+            0.625,
+            0.375
+          ]
+        }
+      ],
+      "bytes": 67668,
+      "sha256": "c73f38ea2bacb5f230e4c41c3727b1d8546c472c13ac0ea2798c145736cb2b66",
+      "path": "assets/models/items/soil/cave_soil.glb",
+      "authoring": {
+        "item": "cave_soil",
+        "source": "tools/voxel_assets/hearthblock_goods.py"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
           "cells": 1029,
           "visual_triangles": 678,
           "occlusion": true,

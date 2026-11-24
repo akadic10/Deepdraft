@@ -226,7 +226,7 @@ These come from the owner and override older guidance in milestone docs.
   - **Asking.** At the start of a session, if the date below is 7 or more days old and the
     changelog has entries since the log's last check, ask the owner once whether to run one.
     Then set the date to today, whatever the answer.
-  - **Last asked:** 2026-11-16
+  - **Last asked:** 2026-11-23
 
 ---
 

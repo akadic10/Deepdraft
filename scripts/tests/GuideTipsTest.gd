@@ -11,12 +11,15 @@ const Rules = preload("res://scripts/components/FirstStepRules.gd")
 const CELL := Vector3i(40, 20, 40)
 const TIPS_PATH := "res://data/guide/tips.json"
 const LOG := "base:item:pine_log"
+const APPLE := "base:item:apple"
 var failures: Array[String] = []
 var tasks: Node
 var scene: Node3D
 var dock: Node
 var flag: Node
 var items: Node
+var furniture: Node
+var events: Node
 var tips: Node
 var data: Dictionary
 var zones: Array = []
@@ -25,12 +28,14 @@ var zones: Array = []
 class FurnitureProbe extends Node:
 	signal furniture_installed(key: String, cell: Vector3i)
 	func install_now(key: String, cell: Vector3i, _yaw: int) -> void: furniture_installed.emit(key, cell)
+	var pieces: Array = []   # the beds that stand, for the newcomers' welcome (doc 320)
 	func get_catalog_location(_key: String) -> Dictionary: return {}
+	func get_installed_pieces() -> Array: return pieces
 
 
 class FoundingProbe extends Node:
 	func set_settlement_anchor(_cell: Vector3i) -> void: pass
-	func spawn_squad_at(_x: int, _z: int) -> int: return 1
+	func spawn_squad_at(_x: int, _z: int, _count: int) -> int: return 1
 
 
 func _init() -> void:
@@ -62,6 +67,7 @@ func _run() -> void:
 	await _test_unfounded()
 	await _test_facts()
 	await _test_tips()
+	await _test_chapter_two()
 	await _test_cadence()
 	root.remove_child(scene)
 	scene.free()
@@ -79,7 +85,7 @@ func _clock(hour: float) -> void:
 func _test_data() -> void:
 	var list: Array = data.tips
 	_expect(Rules.tip_problems(list).is_empty(), "the tips' data has no mistakes: %s" % [Rules.tip_problems(list)])
-	_expect(list.size() == 6, "six tips: %d" % list.size())
+	_expect(list.size() == 8, "eight tips: %d" % list.size())
 	var dock_data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/ui/dock.json"))
 	var content: Node = root.get_node("ContentRegistry")
 	for tip: Dictionary in list:
@@ -140,9 +146,13 @@ func _build() -> void:
 	dock.name = "Dock"
 	dock.window_manager_path = NodePath("../Windows")
 	scene.add_child(dock)
-	var furniture := FurnitureProbe.new()
+	furniture = FurnitureProbe.new()
 	furniture.add_to_group("furniture_controller")
 	scene.add_child(furniture)
+	events = load("res://scripts/systems/WorldEventDirector.gd").new()   # asked, never run
+	events.name = "Events"
+	scene.add_child(events)
+	events.set_process(false)
 	var founder := FoundingProbe.new()
 	founder.name = "Founder"
 	scene.add_child(founder)
@@ -221,6 +231,14 @@ func _test_facts() -> void:
 	facts.begin_tick()
 	_expect(facts.value("room", "") == 1, "a zone with every tile taken has no room: %d with room" % facts.value("room", ""))
 	_expect(facts.value("idle", "") == 3, "three dwarves with nothing to do are idle: %d" % facts.value("idle", ""))
+	# A dwarf who has lately played with the colony's cat (doc 321) is the moment of the cat's tip.
+	_expect(facts.value("pet_played", "") == 0, "no dwarf has played with the cat")
+	var playing: Node = tasks.get_agents()[0]
+	playing.get_mood().record_pet("Biscuit")
+	facts.begin_tick()
+	_expect(facts.value("pet_played", "") == 1, "a dwarf holding the thought of a play with the cat is one who has played: %d" % facts.value("pet_played", ""))
+	playing.get_mood().pet_hours = 0.0
+	facts.begin_tick()
 	_expect(facts.value("age_days", "") == 0, "the colony is not yet a day old")
 	root.get_node("WorldClock").advance_hours(30.0)
 	facts.begin_tick()
@@ -232,6 +250,56 @@ func _test_facts() -> void:
 	facts.begin_tick()
 	_expect(facts.value("loose", "") == 5, "five logs on the ground are five loose goods: %d" % facts.value("loose", ""))
 	_drop_zones()
+	_test_newcomer_facts(facts)
+
+
+## The newcomers' facts (doc 320): each need of the welcome for one more dwarf, the dwarves beyond the founding's, and a visit
+## standing open with the welcome wanting. Three dwarves, no bed and no food, a Content mood.
+func _test_newcomer_facts(facts: Object) -> void:
+	facts.begin_tick()
+	_expect(facts.value("welcome", "beds") == 0 and facts.value("welcome", "food") == 0 and facts.value("welcome", "mood") == 1,
+		"three dwarves with no bed and no food: only the mood is welcome: beds %d, food %d, mood %d" % [facts.value("welcome", "beds"), facts.value("welcome", "food"), facts.value("welcome", "mood")])
+	_expect(facts.value("newcomers", "") == 0 and facts.value("traveler_waiting", "") == 0, "no newcomer has come, and no traveler waits")
+	for count in range(3): furniture.pieces.append(_bed())
+	facts.begin_tick()
+	_expect(facts.value("welcome", "beds") == 0, "a bed for each of the three is no bed to spare")
+	furniture.pieces.append(_bed())
+	facts.begin_tick()
+	_expect(facts.value("welcome", "beds") == 1, "a fourth bed is one to spare")
+	var fourth := _dwarf(504)
+	facts.begin_tick()
+	_expect(facts.value("newcomers", "") == 1, "a dwarf beyond the founding's three is a newcomer")
+	tasks.deregister_dwarf(504)
+	fourth.free()
+	events.schedules["newcomers"] = {"next": {"id": "newcomers:1:1", "due": 99.0}, "active": {}, "draws": 1}
+	facts.begin_tick()
+	_expect(facts.value("traveler_waiting", "") == 0, "a visit not open is no traveler waiting")
+	events.schedules.newcomers.active = {"id": "newcomers:1:1"}
+	facts.begin_tick()
+	_expect(facts.value("traveler_waiting", "") == 1, "an open visit with a bed to spare but no food is a traveler waiting: %d" % facts.value("traveler_waiting", ""))
+	furniture.pieces.clear()
+	facts.begin_tick()
+	_expect(facts.value("traveler_waiting", "") == 1, "and so is one with nothing to offer")
+	# Four beds and two crates of apples are the welcome met: nobody waits who can stay.
+	for count in range(4): furniture.pieces.append(_bed())
+	var crates: Array = []
+	for crate in range(2):
+		var apples: Node3D = items.create_item_visual(APPLE, 24)
+		items.drop_loose(apples, Vector3i(CELL.x + 20 + crate, 20, CELL.z))
+		crates.append(apples)
+	facts.begin_tick()
+	_expect(facts.value("welcome", "food") == 1 and facts.value("traveler_waiting", "") == 0, "with a bed to spare and food in store an open visit is welcomed: food %d, waiting %d" % [facts.value("welcome", "food"), facts.value("traveler_waiting", "")])
+	for apples: Node3D in crates: items.discard(apples)
+	events.schedules.erase("newcomers")
+	furniture.pieces.clear()
+
+
+## A bed that stands: an installed piece with a sleep surface.
+func _bed() -> RefCounted:
+	var piece: RefCounted = load("res://scripts/components/InstalledFurnitureComponent.gd").new()
+	piece.def = {"sleep_surface": {"height": 0.75}}
+	piece.furniture_key = "base:furniture:log_bed"
+	return piece
 
 
 # ── The tips ─────────────────────────────────────────────────────────────────
@@ -255,6 +323,9 @@ func _test_tips() -> void:
 	var text := {}
 	for tip: Dictionary in data.tips: text[tip.id] = String(tip.text)
 	tips = await _new_tips()
+	# A tip with no hold is no more due when its moment is not here: a colony with no zone at all is told nothing of zones.
+	_tick(3)
+	_expect(not tips.has_seen("drag_zone"), "a founded colony with no storage zone is not told how to drag one")
 	# The urgent tip comes at once, with its toast and no ring.
 	_zone(9201, [CELL + Vector3i(2, 0, 0)] as Array[Vector3i])
 	_zone(9202, [CELL + Vector3i(4, 0, 0)] as Array[Vector3i])
@@ -322,6 +393,25 @@ func _test_tips() -> void:
 	_expect(not steps.is_active(), "the card is hidden")
 	_tick(1)
 	_expect(tips.has_seen("no_food") and _toast_has(text.no_food), "the camp with no food is told as soon as the card is gone")
+	# A traveler came and could not stay: a visit open with no bed to spare, for a minute.
+	events.schedules["newcomers"] = {"next": {"id": "newcomers:1:1", "due": 99.0}, "active": {"id": "newcomers:1:1"}, "draws": 1}
+	tips.set("_gap", 0.0)
+	_tick(59)
+	_expect(not tips.has_seen("no_room"), "a traveler waiting fifty-nine seconds is not yet a tip")
+	_tick(1)
+	_expect(tips.has_seen("no_room") and _toast_has(text.no_room), "a traveler who came and could not stay, a minute on, is told")
+	_expect(tips._ring.visible and tips._ring.get("_target") == dock._button_by_target.craft, "and the ring goes round Craft")
+	events.schedules.erase("newcomers")
+	# The colony's first play with the cat (doc 321): told once, as a toast with no ring.
+	tips.set("_gap", 0.0)
+	_tick(3)
+	_expect(not tips.has_seen("pet_cat"), "nobody has played with the cat: no word of it")
+	var petter: Node = tasks.get_agents()[0]
+	petter.get_mood().record_pet("Biscuit")
+	_tick(1)
+	_expect(tips.has_seen("pet_cat") and _toast_has(text.pet_cat), "a dwarf has played with the cat: the tip, at once")
+	_expect(not tips._ring.visible and not text.pet_cat.is_empty(), "it names no button, so there is no ring")
+	petter.get_mood().pet_hours = 0.0
 	# The setting switches tips off, and they come back with it.
 	full.cell_stacks[full.tile_cells[0]] = {"item": LOG, "count": 1}
 	settings.set_value("tips", "off")
@@ -345,6 +435,46 @@ func _test_tips() -> void:
 	_tick(5)
 	_expect(dock._toasts.get_child_count() == toasts_then, "and the same moment again says nothing")
 	_drop_zones()
+
+
+## The second chapter's card (doc 320) repeats only two tips, so the weeks it shows do not silence the others: a tip it
+## does not repeat is told while it shows, the two it does are quiet until it goes.
+func _test_chapter_two() -> void:
+	var settings: Node = root.get_node("VideoSettings")
+	DirAccess.remove_absolute("user://tips.cfg")
+	DirAccess.remove_absolute("user://first_steps.cfg")
+	settings.set_value("tips", "on")
+	settings.set_value("first_steps", "on")
+	# A week on, at night: the first chapter's six days are over, so the card is on the second.
+	root.get_node("WorldClock").restore_state({"year": 1, "season": "autumn", "day": 10, "hour": 23.0, "speed": 1.0, "paused": true})
+	var steps: Node = load("res://scripts/systems/FirstSteps.gd").new()
+	steps.name = "FirstSteps"
+	steps.dock_ui_path = NodePath("../Dock")
+	scene.add_child(steps)
+	await _settle()
+	steps._tick()
+	_expect(steps.is_active() and steps.view().title == "Room for a newcomer", "a week on, the card is on its second chapter: %s" % [steps.view().get("title")])
+	_expect(steps.says_tip("no_food") and steps.says_tip("no_room") and not steps.says_tip("idle_dwarves") and not steps.says_tip("dark_camp"),
+		"it repeats the food and the traveler, not the idle dwarves or the dark camp")
+	tips = await _new_tips()
+	_tick(60)
+	_expect(tips.has_seen("idle_dwarves"), "three idle dwarves are told while the second chapter shows: it does not say that")
+	_expect(not tips.has_seen("no_food"), "but the food, which the card does say, is quiet")
+	# A traveler came and could not stay: the card says so, so the tip waits for it to go.
+	events.schedules["newcomers"] = {"next": {"id": "newcomers:1:1", "due": 99.0}, "active": {"id": "newcomers:1:1"}, "draws": 1}
+	tips.set("_gap", 0.0)
+	_tick(61)
+	_expect(not tips.has_seen("no_room"), "a traveler waiting a minute is quiet while the card says so")
+	settings.set_value("first_steps", "off")
+	_expect(not steps.is_active(), "the card is hidden")
+	tips.set("_gap", 0.0)
+	_tick(1)
+	tips.set("_gap", 0.0)
+	_tick(1)
+	_expect(tips.has_seen("no_food") and tips.has_seen("no_room"), "and both are told once it has gone")
+	events.schedules.erase("newcomers")
+	steps.free()
+	tips.free()
 
 
 func _test_cadence() -> void:

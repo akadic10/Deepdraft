@@ -147,7 +147,7 @@ func _run() -> void:
 	wildlife.restore_state(replay)
 	for i in range(20): wildlife.advance(.05,[])
 	_expect(future == wildlife.serialize_state(),"mixed-species decisions resume deterministically")
-	wildlife.restore_state({"initialized":true,"rabbits":[],"deer_initialized":true,"deer":[],"wolf_initialized":true,"wolves":[],"duck_initialized":true,"ducks":[]})
+	wildlife.restore_state({"initialized":true,"rabbits":[],"deer_initialized":true,"deer":[],"wolf_initialized":true,"wolves":[],"duck_initialized":true,"ducks":[],"cats":[]})
 	_expect(wildlife.animals.is_empty() and wildlife.deer_initialized,"explicit empty deer population does not respawn")
 	for failure in failures: push_error(failure)
 	if failures.is_empty(): print("DEER_WILDLIFE_OK")
@@ -158,7 +158,9 @@ func _run() -> void:
 ## status holds; any other line naming `activity` names activities.
 func _unworded_codes() -> Array:
 	var marks := {"entities/GrazerAgent": "status", "entities/DeerAgent": "status", "entities/RabbitAgent": "status",
-		"entities/WolfAgent": "status", "entities/DuckAgent": "status", "components/DuckPopulation": "duck.arrival"}
+		"entities/WolfAgent": "status", "entities/DuckAgent": "status", "components/DuckPopulation": "duck.arrival",
+		"entities/CatAgent": "status", "components/CatWander": "status", "components/CatMeal": "status", "components/CatFromStore": "status",
+		"components/CatFishing": "status", "components/CatHunting": "status", "components/CatFeeding": "status"}
 	# A quoted code that is neither a dictionary's key nor the name a saved state is read by.
 	var literal := RegEx.create_from_string("(?<!get\\()\"([a-z][a-z0-9_]*)\"(?!\\s*:)")
 	var missing: Array = []

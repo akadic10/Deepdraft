@@ -74,11 +74,13 @@ var _blend_rises := false
 const RISE_MIN_GAP := .25
 const RISE_LEAN := .22
 var _showing_blend := false
-var _overlaid: Array = []   # [part, its transform under talk_overlay], for begin_frame to put back
+var _overlaid: Array = []   # [part, its transform under talk_overlay or pet_overlay], for begin_frame to put back
 ## How far an idle dwarf stands back from a wall at its face (doc 298): the head reaches .75 ahead
 ## of the actor and a wall starts .5 ahead. Drawn only; the actor keeps its cell centre.
 const HEAD_CENTRE := Vector3(0,2.45,0)
 const BODY_CENTRE := Vector3(0,1.15,0)
+const BELT := Vector3(0,.7,0)          # the body leans about its belt when it crouches (DwarfPetPose)
+const PET_ROOM := Vector2(1.0,.6)      # the room a crouching dwarf takes beside and behind where it is drawn
 const STAND_BACK := .3
 const CELL_EDGE := .45
 const BREATH := .04
@@ -146,7 +148,7 @@ func begin_frame() -> void:
 			_parts[i].rotation = _targets[i][1]
 			_parts[i].scale = _targets[i][2]
 			_parts[i].position = _targets[i][0]
-	# A talking or hello pose is laid over the clip afresh each frame. Take the last one off, so a
+	# A talking, hello or petting pose is laid over the clip afresh each frame. Take the last one off, so a
 	# clip that leaves a part alone this frame does not gather it frame after frame.
 	for i in range(_overlaid.size() - 1, -1, -1):
 		(_overlaid[i][0] as Node3D).transform = _overlaid[i][1]
@@ -495,13 +497,55 @@ func talk_overlay(talk: Dictionary) -> void:
 	if body != null:
 		_turn_further(body, BODY_CENTRE, Basis(Vector3.RIGHT, float(talk.lean)))
 		body.position.y += float(talk.rise)
+	_move_hands(talk)
+
+
+## Lays a pet-stroking pose (DwarfPetPose) over whatever clip wrote this frame, as talk_overlay lays a talking
+## one: the body sinks and leans about its belt, the head rides on it and then turns and tips on its own
+## centre, each hand moves from where it rests, and every part, feet too, is drawn `shift` off (the dwarf
+## squats beside the cat, not over it). A wall in the way keeps the body from that, but the stroking hand (the
+## right) still goes where the cat is, as far as the pose has `ease`d in. Taken off again by begin_frame.
+## Drawn only: the logical dwarf keeps its cell and its height.
+func pet_overlay(pet: Dictionary) -> void:
+	for part in [head, body, hand_l, hand_r, foot_l, foot_r]:
+		if part != null: _overlaid.append([part, part.transform])
+	var asked: Vector3 = pet.shift
+	var shift := _clear_shift(asked)
+	var lean := Basis(Vector3.RIGHT, float(pet.lean))
+	var sink := Vector3(0, -float(pet.drop), 0) + shift
+	if body != null:
+		_swing(body, BELT, lean)
+		body.position += sink
+	if head != null:
+		_swing(head, BELT, lean)
+		_turn_further(head, HEAD_CENTRE, Basis(Vector3.UP, float(pet.yaw)) * Basis(Vector3.RIGHT, float(pet.nod)) * Basis(Vector3.BACK, float(pet.tilt)))
+		head.position += sink
+	_move_hands(pet)
+	for part in [foot_l, foot_r]:
+		if part != null: part.position += shift
+	for hand in [hand_l, hand_r]:
+		if hand != null: hand.position += shift.lerp(asked, float(pet.ease)) if hand == hand_r else shift
+
+
+## `shift` (in the dwarf's own frame) less what a wall forbids: the drawn dwarf stays out of solid ground, so a
+## side, or a step back, with a wall in it is not taken.
+func _clear_shift(shift: Vector3) -> Vector3:
+	var clear := shift
+	if _solid_at_head(agent.global_position + agent.global_basis * Vector3(shift.x + signf(shift.x) * PET_ROOM.x, 0, 0)): clear.x = 0.0
+	if _solid_at_head(agent.global_position + agent.global_basis * Vector3(0, 0, shift.z - PET_ROOM.y)): clear.z = 0.0
+	return clear
+
+
+## Each hand moves from where it rests by the pose's `left` and `right` (in, up, forward) and turns about
+## its palm by `left_turn` and `right_turn`.
+func _move_hands(pose: Dictionary) -> void:
 	for hand in [hand_l, hand_r]:
 		if hand == null: continue
 		var left: bool = hand == hand_l
-		var move: Vector3 = talk.left if left else talk.right
+		var move: Vector3 = pose.left if left else pose.right
 		# The left hand hangs on +X, so "in" is -X for it and +X for the right.
 		hand.position += Vector3(-move.x if left else move.x, move.y, move.z)
-		var turn: float = talk.left_turn if left else talk.right_turn
+		var turn: float = pose.left_turn if left else pose.right_turn
 		if not is_zero_approx(turn): _turn_further(hand, CarryPose.PALM, Basis(Vector3.BACK, turn))
 
 
@@ -511,6 +555,11 @@ func _turn_further(part: Node3D, centre: Vector3, turn: Basis) -> void:
 	var at := part.transform * centre
 	part.basis = turn * part.basis
 	part.position = at - part.basis * centre
+
+
+## Swings a part about a fixed point of the dwarf's own frame, carrying its place with it.
+func _swing(part: Node3D, pivot: Vector3, turn: Basis) -> void:
+	part.transform = Transform3D(turn, pivot - turn * pivot) * part.transform
 
 
 ## The climb's body offset: behind the ladder, unless a wall stands there.

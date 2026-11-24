@@ -23,7 +23,7 @@ Construction materializes the original chunk before editing. Since 212 it
 retains no completed-block provenance: WorldData stores only the current value
 at each changed cell. Returning to the generated value removes the override.
 Exploration is saved separately and never writes terrain. Built stone takes its layer's
-natural rock key, and built dirt and grass the world's own, so they add no block type;
+natural rock key, and built dirt, grass and cave soil the world's own, so they add no block type;
 built logs (since 2026-10-26, doc 275) have their own keys,
 `base:construction:log:<wood>:<up|x|z>`, so mining gives the log back and saves keep the way it
 lies. `data/construction/materials.json` names each wood's block for each direction.

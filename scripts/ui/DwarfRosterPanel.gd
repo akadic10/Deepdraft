@@ -5,10 +5,18 @@ extends VBoxContainer
 ## (what each dwarf is doing and carrying, their mood and rest); the card holds who the
 ## dwarf is and the ways into more, the character sheet first. ObjectExplorer retains
 ## ownership of world selection.
+## The window has sections (doc 322), a tab each along its top, from dwarf_roster.json:
+## Dwarves is this table, Pets lists the colony's pets the same way (PetRosterPage), and a
+## planned one (Livestock) is dimmed under a Planned tag. The band names the section that
+## shows, the window keeps one size from section to section, and it opens on Dwarves.
 const Inspection = preload("res://scripts/components/DwarfInspection.gd")
 const Pictures = preload("res://scripts/components/Pictures.gd")
 const Portrait = preload("res://scripts/ui/DwarfPortrait.gd")
 const Card = preload("res://scripts/ui/DwarfDetailsCard.gd")
+const Parts = preload("res://scripts/ui/RosterParts.gd")
+const Pets = preload("res://scripts/ui/PetRosterPage.gd")
+const DWARVES := "dwarves"   # the section the window opens on, and the one with the Work view
+const PETS := "pets"
 const REFRESH_SECONDS := 0.35
 # Text sizes come from the type scale (doc 23, "Type").
 const LARGE := UITheme.TYPE_LARGE
@@ -16,33 +24,38 @@ const MEDIUM := UITheme.TYPE_MEDIUM
 const SMALL := UITheme.TYPE_SMALL
 ## Sizes by the screen's height: large from 1300 px tall (the 7680×2160 screen), short
 ## below 900, where the card sets the portrait beside the name to save height, and small
-## below 650. `width` and
+## below 650, where the tabs and the padding between the rows (`pad`) are slimmer and the card
+## drops its DETAILS heading (`card_titled`), so the sections' tabs fit above the dock. `width` and
 ## `body` are the most the window and its body take; narrow screens (below 1150 px across)
 ## trim the card, the search and the name column.
 const SIZES := {
 	"large": {"width": 1680.0, "body": 1180.0, "card": 420.0, "gap": 10, "row": 76.0, "portrait": 48.0, "identity": 240.0,
 		"name": LARGE.lead, "sub": LARGE.small, "activity": LARGE.body, "note": LARGE.small, "face": 44.0, "mood": 160.0, "mood_font": LARGE.body, "rest": 72.0, "level_bar": Vector2(150, 8),
 		"locate": Vector2(92, 40), "button_font": LARGE.body, "heading": LARGE.small, "filter": 44.0, "filter_font": LARGE.body, "search": Vector2(380, 42),
+		"section": 54.0, "section_icon": 36, "section_font": LARGE.lead, "pad": 10, "person": 280.0,
 		"mode": Vector2(124, 38), "check": Vector2(62, 44), "footer": LARGE.small, "empty": LARGE.lead,
-		"vertical": true, "card_heading": LARGE.small, "card_portrait": 180.0, "card_name": LARGE.title, "card_role": LARGE.lead, "card_role_tile": 44.0,
+		"card_titled": true, "vertical": true, "card_heading": LARGE.small, "card_portrait": 180.0, "card_name": LARGE.title, "card_role": LARGE.lead, "card_role_tile": 44.0,
 		"card_bar": Vector2(300, 14), "card_line": LARGE.body, "card_tag": LARGE.small, "card_button": 46.0, "card_main": 54.0, "card_button_font": LARGE.body, "type": LARGE},
 	"medium": {"width": 1200.0, "body": 780.0, "card": 328.0, "gap": 8, "row": 56.0, "portrait": 32.0, "identity": 172.0,
 		"name": MEDIUM.lead, "sub": MEDIUM.small, "activity": MEDIUM.body, "note": MEDIUM.small, "face": 32.0, "mood": 116.0, "mood_font": MEDIUM.body, "rest": 52.0, "level_bar": Vector2(108, 6),
 		"locate": Vector2(60, 30), "button_font": MEDIUM.body, "heading": MEDIUM.small, "filter": 34.0, "filter_font": MEDIUM.body, "search": Vector2(280, 32),
+		"section": 40.0, "section_icon": 26, "section_font": MEDIUM.lead, "pad": 10, "person": 200.0,
 		"mode": Vector2(92, 30), "check": Vector2(46, 34), "footer": MEDIUM.small, "empty": MEDIUM.lead,
-		"vertical": true, "card_heading": MEDIUM.small, "card_portrait": 120.0, "card_name": MEDIUM.title, "card_role": MEDIUM.lead, "card_role_tile": 30.0,
+		"card_titled": true, "vertical": true, "card_heading": MEDIUM.small, "card_portrait": 120.0, "card_name": MEDIUM.title, "card_role": MEDIUM.lead, "card_role_tile": 30.0,
 		"card_bar": Vector2(220, 10), "card_line": MEDIUM.body, "card_tag": MEDIUM.small, "card_button": 36.0, "card_main": 42.0, "card_button_font": MEDIUM.body, "type": MEDIUM},
 	"short": {"width": 1200.0, "body": 780.0, "card": 328.0, "gap": 6, "row": 56.0, "portrait": 32.0, "identity": 172.0,
 		"name": MEDIUM.lead, "sub": MEDIUM.small, "activity": MEDIUM.body, "note": MEDIUM.small, "face": 32.0, "mood": 116.0, "mood_font": MEDIUM.body, "rest": 52.0, "level_bar": Vector2(108, 6),
 		"locate": Vector2(60, 30), "button_font": MEDIUM.body, "heading": MEDIUM.small, "filter": 34.0, "filter_font": MEDIUM.body, "search": Vector2(280, 32),
+		"section": 40.0, "section_icon": 26, "section_font": MEDIUM.lead, "pad": 10, "person": 200.0,
 		"mode": Vector2(92, 30), "check": Vector2(46, 34), "footer": MEDIUM.small, "empty": MEDIUM.lead,
-		"vertical": false, "card_heading": SMALL.small, "card_portrait": 72.0, "card_name": SMALL.title, "card_role": SMALL.lead, "card_role_tile": 24.0,
+		"card_titled": true, "vertical": false, "card_heading": SMALL.small, "card_portrait": 72.0, "card_name": SMALL.title, "card_role": SMALL.lead, "card_role_tile": 24.0,
 		"card_bar": Vector2(0, 8), "card_line": SMALL.body, "card_tag": SMALL.small, "card_button": 30.0, "card_main": 34.0, "card_button_font": SMALL.body, "type": MEDIUM},
 	"small": {"width": 1200.0, "body": 780.0, "card": 328.0, "gap": 4, "row": 56.0, "portrait": 32.0, "identity": 172.0,
 		"name": MEDIUM.lead, "sub": MEDIUM.small, "activity": MEDIUM.body, "note": MEDIUM.small, "face": 32.0, "mood": 116.0, "mood_font": MEDIUM.body, "rest": 52.0, "level_bar": Vector2(108, 6),
 		"locate": Vector2(60, 30), "button_font": MEDIUM.body, "heading": MEDIUM.small, "filter": 34.0, "filter_font": MEDIUM.body, "search": Vector2(280, 32),
+		"section": 28.0, "section_icon": 18, "section_font": SMALL.lead, "pad": 4, "person": 200.0,
 		"mode": Vector2(92, 30), "check": Vector2(46, 34), "footer": MEDIUM.small, "empty": MEDIUM.lead,
-		"vertical": false, "card_heading": SMALL.small, "card_portrait": 56.0, "card_name": SMALL.title, "card_role": SMALL.lead, "card_role_tile": 20.0,
+		"card_titled": false, "vertical": false, "card_heading": SMALL.small, "card_portrait": 56.0, "card_name": SMALL.title, "card_role": SMALL.lead, "card_role_tile": 20.0,
 		"card_bar": Vector2(0, 6), "card_line": SMALL.body, "card_tag": SMALL.small, "card_button": 28.0, "card_main": 32.0, "card_button_font": SMALL.body, "type": SMALL},
 }
 
@@ -50,6 +63,13 @@ var director: Node
 var dock: Node   # DockUI, when there is one: the roster fits above it
 var window: UIWindow
 var category := "all"
+var section := DWARVES
+var _sections := {}   # id -> {"button", "entry", "tag"}: the tabs, a planned one with its tag
+var _dwarves_page: VBoxContainer
+var _pets: VBoxContainer
+var _strip_margin: MarginContainer
+var _filter_margin: MarginContainer
+var _footer_margin: MarginContainer
 var _size: Dictionary = {}
 var _elapsed := 0.0
 var _rows := {}
@@ -82,9 +102,22 @@ var _work_heading: HBoxContainer
 func _ready() -> void:
 	UITheme.apply_surface(self)
 	add_theme_constant_override("separation", 0)
+	var strip := HBoxContainer.new()
+	strip.add_theme_constant_override("separation", 6)
+	_strip_margin = Parts.margin(strip, 12, 10, 0)
+	add_child(_strip_margin)
+	for entry: Dictionary in UIRegistry.get_roster_sections(): strip.add_child(_section_tab(entry))
+	_dwarves_page = VBoxContainer.new()
+	_dwarves_page.add_theme_constant_override("separation", 0)
+	_dwarves_page.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	add_child(_dwarves_page)
+	_pets = Pets.new()
+	_pets.hide()
+	add_child(_pets)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 8)
-	add_child(_margin(top, 12, 10))
+	_filter_margin = Parts.margin(top, 12, 10)
+	_dwarves_page.add_child(_filter_margin)
 	var filters := HBoxContainer.new()
 	filters.add_theme_constant_override("separation", 6)
 	filters.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -105,7 +138,7 @@ func _ready() -> void:
 	top.add_child(_search)
 	_body = HBoxContainer.new()
 	_body.add_theme_constant_override("separation", 12)
-	add_child(_margin(_body, 12, 0))
+	_dwarves_page.add_child(Parts.margin(_body, 12, 0))
 	# The Details card, after Stonehearth's: who the selected dwarf is, and the ways in.
 	_detail_frame = PanelContainer.new()
 	_detail_frame.add_theme_stylebox_override("panel", UITheme.hearth_panel(true))
@@ -113,7 +146,7 @@ func _ready() -> void:
 	var details := VBoxContainer.new()
 	details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_detail_frame.add_child(details)
-	_detail_empty = _label("Select a dwarf\n\nTheir portrait, profession and traits appear here, with their character sheet a click away.", MEDIUM.lead, UITheme.HEARTH_MUTED)
+	_detail_empty = Parts.label("Select a dwarf\n\nTheir portrait, profession and traits appear here, with their character sheet a click away.", MEDIUM.lead, UITheme.HEARTH_MUTED)
 	_detail_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_detail_empty.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -135,25 +168,25 @@ func _ready() -> void:
 		_view_buttons.append(mode)
 	_heading = HBoxContainer.new()
 	_heading.add_theme_constant_override("separation", 10)
-	table.add_child(_margin(_heading, 8, 4))
+	table.add_child(Parts.margin(_heading, 8, 4))
 	_heading_portrait = Control.new()
 	_heading.add_child(_heading_portrait)
-	_heading_dwarf = _label("DWARF", MEDIUM.small, UITheme.HEARTH_MUTED)
+	_heading_dwarf = Parts.label("DWARF", MEDIUM.small, UITheme.HEARTH_MUTED)
 	_heading.add_child(_heading_dwarf)
 	# Stonehearth's Morale column: the step's face and word on every row.
-	_heading_mood = _label("MOOD", MEDIUM.small, UITheme.HEARTH_MUTED)
+	_heading_mood = Parts.label("MOOD", MEDIUM.small, UITheme.HEARTH_MUTED)
 	_heading.add_child(_heading_mood)
-	_heading_activity = _label("ACTIVITY / CARRYING", MEDIUM.small, UITheme.HEARTH_MUTED)
+	_heading_activity = Parts.label("ACTIVITY / CARRYING", MEDIUM.small, UITheme.HEARTH_MUTED)
 	_heading_activity.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_heading.add_child(_heading_activity)
-	_heading_rest = _label("REST", MEDIUM.small, UITheme.HEARTH_MUTED)
+	_heading_rest = Parts.label("REST", MEDIUM.small, UITheme.HEARTH_MUTED)
 	_heading.add_child(_heading_rest)
 	_heading_action = Control.new()
 	_heading.add_child(_heading_action)
 	_work_heading = HBoxContainer.new()
 	_work_heading.add_theme_constant_override("separation", 0)
 	for entry: Dictionary in DwarfAssets.work_permissions():
-		var label := _label(entry.label, MEDIUM.small, UITheme.HEARTH_MUTED)
+		var label := Parts.label(entry.label, MEDIUM.small, UITheme.HEARTH_MUTED)
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		label.tooltip_text = entry.description
 		_work_heading.add_child(label)
@@ -169,46 +202,110 @@ func _ready() -> void:
 	_list.add_theme_constant_override("separation", 3)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
-	_empty = _label("No dwarves have arrived yet.\nPlace a settlement flag to welcome your first settlers.", MEDIUM.lead)
+	_empty = Parts.label("No dwarves have arrived yet.\nPlace a settlement flag to welcome your first settlers.", MEDIUM.lead)
 	_empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_empty.custom_minimum_size.y = 70
 	_list.add_child(_empty)
-	_footer = _label("Select a dwarf for details · Locate moves the camera", MEDIUM.small, UITheme.HEARTH_MUTED)
+	_footer = Parts.label("Select a dwarf for details · Locate moves the camera", MEDIUM.small, UITheme.HEARTH_MUTED)
 	_footer.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	add_child(_margin(_footer, 12, 10))
+	_footer_margin = Parts.margin(_footer, 12, 10)
+	_dwarves_page.add_child(_footer_margin)
 	_scroll.get_v_scroll_bar().value_changed.connect(func(_value: float): _queue_portrait_update())
 	get_viewport().size_changed.connect(func(): refit.call_deferred())
 	set_process(false)
 
 
+## A section's tab: a raised button with its picture and word, and the count of what it lists once
+## there is something to count; the family block while its section shows. A planned one is dimmed
+## and opens nothing, with its hay tag inside at the right (as Trade among Colony's entries).
+func _section_tab(entry: Dictionary) -> Button:
+	var id := String(entry.id)
+	var planned := bool(entry.get("planned", false))
+	var tab := Button.new()
+	tab.name = "Section" + id.to_pascal_case()
+	tab.text = String(entry.label)
+	tab.icon = _texture(String(entry.icon))
+	tab.tooltip_text = String(entry.get("tooltip", ""))
+	tab.focus_mode = Control.FOCUS_ALL
+	tab.add_theme_constant_override("h_separation", 8)
+	var tag: PanelContainer
+	if planned:
+		tab.disabled = true
+		tab.add_theme_color_override("icon_disabled_color", Color(1, 1, 1, 0.5))
+		tag = Parts.tag("Planned", "waiting", MEDIUM.small)
+		tag.mouse_filter = Control.MOUSE_FILTER_IGNORE   # the tab's hover says what is planned
+		tab.add_child(tag)
+		tab.resized.connect(_place_tag.bind(tab, tag))
+	else:
+		tab.pressed.connect(show_section.bind(id))
+	_sections[id] = {"button": tab, "entry": entry, "tag": tag}
+	return tab
+
+
+## The Planned tag at its tab's right, as small as its word: a size change leaves a control no
+## smaller by itself.
+func _place_tag(tab: Button, tag: PanelContainer) -> void:
+	tag.reset_size()
+	tag.position = Vector2(tab.size.x - tag.size.x - 10.0, roundf((tab.size.y - tag.size.y) / 2.0) - 1.0)
+
+
+## The sections that can be shown, in their tabs' order: a planned one is none yet.
+func section_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for id: String in _sections:
+		if not bool(_sections[id].entry.get("planned", false)): ids.append(id)
+	return ids
+
+
+## Shows a section: its page takes the window, the band takes its title, and the explorer
+## hosts what is selected on its Details card, so what the last section's card showed is let
+## go. With nothing of its own selected, the section's first row is.
+func show_section(id: String) -> void:
+	if not id in section_ids(): return
+	section = id
+	_dwarves_page.visible = id == DWARVES
+	_pets.visible = id == PETS
+	if window != null: window.set_window_title(String(_sections[id].entry.title))
+	if not is_processing():   # the window is closed: nothing is selected or hosted for it
+		_show_tabs()
+		return
+	if is_instance_valid(_explorer): _explorer.set_inspector_host(_pets.card if id == PETS else _card)
+	refresh()
+	if id == PETS:
+		_pets.select_first()
+	elif is_instance_valid(_explorer) and _explorer.selected_dwarf(director) == null:
+		for agent: DwarfAgent in director.get_roster():
+			if _rows[agent].button.visible and director.can_inspect_dwarf(agent):
+				director.inspect_dwarf(agent)
+				break
+	refit.call_deferred()
+
+
+## The Work view is the dwarves': asking for it shows their section.
 func set_work_view(enabled: bool) -> void:
 	_work_view = enabled
+	if enabled and section != DWARVES:
+		show_section(DWARVES)
+		return
 	refresh()
 	refit.call_deferred()
 
 
+## The window has opened: on Dwarves, whatever it showed last, as the entry that opens it says.
 func begin_browsing() -> void:
 	_elapsed = 0.0
 	_explorer = get_tree().get_first_node_in_group("object_explorer")
-	if is_instance_valid(_explorer):
-		_explorer.set_dwarf_inspector_host(_card)
-		if not _explorer.selection_changed.is_connected(refresh):
-			_explorer.selection_changed.connect(refresh)
-	refresh()
-	if is_instance_valid(_explorer):
-		if _explorer.selected_dwarf(director) == null:
-			for agent: DwarfAgent in director.get_roster():
-				if _rows[agent].button.visible and director.can_inspect_dwarf(agent):
-					director.inspect_dwarf(agent)
-					break
-	refit.call_deferred()
+	_pets.explorer = _explorer
+	if is_instance_valid(_explorer) and not _explorer.selection_changed.is_connected(refresh):
+		_explorer.selection_changed.connect(refresh)
 	set_process(true)
+	show_section(DWARVES)
 
 
 func end_browsing() -> void:
 	set_process(false)
 	if is_instance_valid(_explorer):
-		_explorer.set_dwarf_inspector_host(null)
+		_explorer.set_inspector_host(null)
 
 
 func _process(delta: float) -> void:
@@ -220,6 +317,10 @@ func _process(delta: float) -> void:
 
 func refresh() -> void:
 	if not is_instance_valid(director) or window == null or not window.visible: return
+	_show_tabs()
+	if section == PETS:
+		_pets.refresh()
+		return
 	var agents: Array = director.get_roster()
 	for i in range(_view_buttons.size()): UITheme.apply_hearth_button(_view_buttons[i], _work_view == (i == 1))
 	for column: Control in [_heading_activity, _heading_rest, _heading_action]: column.visible = not _work_view
@@ -301,6 +402,20 @@ func refresh() -> void:
 	# Never sort by changing activity, rebuild rows or refit on these wakes.
 
 
+## The tabs as things stand: the shown section's is the family block, Dwarves and Pets count
+## what they list once there is any, and Pets wears the colony's own pet's picture.
+func _show_tabs() -> void:
+	var pets: Array = _pets.pets()
+	var counts := {DWARVES: director.get_roster().size() if is_instance_valid(director) else 0, PETS: pets.size()}
+	for id: String in _sections:
+		var entry: Dictionary = _sections[id].entry
+		var tab: Button = _sections[id].button
+		var count := int(counts.get(id, 0))
+		tab.text = "%s  %d" % [entry.label, count] if count > 0 else String(entry.label)
+		if id == PETS: tab.icon = _texture(String(pets[0].icon()) if not pets.is_empty() else String(entry.icon))
+		if not tab.disabled: UITheme.show_tab(tab, id == section)
+
+
 ## A specialist's focus (its level 1 reward: "Mining focus", "Fishing focus"), or that its own
 ## work is switched off; "General work" for the others.
 static func _work_note(agent: DwarfAgent) -> String:
@@ -311,34 +426,22 @@ static func _work_note(agent: DwarfAgent) -> String:
 
 
 func _build_row(agent: DwarfAgent) -> void:
-	var button := Button.new()
-	button.toggle_mode = true
-	for state: String in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
-		button.add_theme_stylebox_override(state, UITheme.catalog_item_style(state in ["hover", "pressed", "hover_pressed"]))
+	var button := Parts.row()
 	_list.add_child(button)
-	var line := HBoxContainer.new()
-	line.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	line.offset_left = 8; line.offset_right = -8
-	line.offset_top = 4; line.offset_bottom = -4
-	line.add_theme_constant_override("separation", 10)
-	button.add_child(line)
-	var portrait := TextureRect.new()
-	portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var line := Parts.line(button)
+	var portrait := Parts.picture()
 	line.add_child(UITheme.framed_picture(portrait))   # on the people tile
 	# The profession's picture on a tile of its own, at the portrait's size (doc 23).
-	var role := TextureRect.new()
-	role.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	role.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var role := Parts.picture()
 	line.add_child(UITheme.framed_picture(role))
 	var identity := VBoxContainer.new()
 	identity.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	identity.add_theme_constant_override("separation", 1)
 	line.add_child(identity)
-	var name_label := _label(agent.dwarf_name, MEDIUM.lead)
+	var name_label := Parts.label(agent.dwarf_name, MEDIUM.lead)
 	UITheme.apply_heading(name_label, MEDIUM.lead)
 	identity.add_child(name_label)
-	var profession := _label("", MEDIUM.small, UITheme.HEARTH_MUTED)
+	var profession := Parts.label("", MEDIUM.small, UITheme.HEARTH_MUTED)
 	identity.add_child(profession)
 	# The way to the next level, where the profession earns them. Every row keeps the
 	# bar's room, so names and words line up whatever the profession.
@@ -350,11 +453,9 @@ func _build_row(agent: DwarfAgent) -> void:
 	mood.add_theme_constant_override("separation", 6)
 	mood.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(mood)
-	var face := TextureRect.new()
-	face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var face := Parts.picture()
 	mood.add_child(face)
-	var word := _label("", MEDIUM.body)
+	var word := Parts.label("", MEDIUM.body)
 	UITheme.apply_heading(word, MEDIUM.body)
 	word.size_flags_horizontal = Control.SIZE_EXPAND_FILL   # a clipped label has no width of its own
 	word.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -363,22 +464,20 @@ func _build_row(agent: DwarfAgent) -> void:
 	work.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	work.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(work)
-	var activity := _label("", MEDIUM.body)
+	var activity := Parts.label("", MEDIUM.body)
 	work.add_child(activity)
 	var cargo_row := HBoxContainer.new()
 	work.add_child(cargo_row)
-	var cargo_icon := TextureRect.new()
+	var cargo_icon := Parts.picture()
 	cargo_icon.custom_minimum_size = Vector2(20, 18)
-	cargo_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	cargo_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	cargo_row.add_child(cargo_icon)
-	var note := _label("", MEDIUM.small, UITheme.HEARTH_MUTED)
+	var note := Parts.label("", MEDIUM.small, UITheme.HEARTH_MUTED)
 	note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cargo_row.add_child(note)
 	var rest_box := VBoxContainer.new()
 	rest_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	line.add_child(rest_box)
-	var rest_label := _label("", MEDIUM.small)
+	var rest_label := Parts.label("", MEDIUM.small)
 	rest_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rest_box.add_child(rest_label)
 	var rest := ProgressBar.new()
@@ -408,11 +507,11 @@ func _build_row(agent: DwarfAgent) -> void:
 			refresh())
 		permissions.add_child(check)
 		checks[entry.id] = check
-	var work_note := _label("", MEDIUM.small, UITheme.HEARTH_MUTED)
+	var work_note := Parts.label("", MEDIUM.small, UITheme.HEARTH_MUTED)
 	work_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	work_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	permissions.add_child(work_note)
-	_ignore_mouse(line)
+	Parts.ignore_mouse(line)
 	button.pressed.connect(func():
 		if is_instance_valid(agent): director.inspect_dwarf(agent)
 		refresh())
@@ -464,6 +563,7 @@ func refit() -> void:
 		_size = chosen
 		_apply_size()
 	var s := _size
+	_pets.apply_size(s, _compact)
 	custom_minimum_size.x = minf(float(s.width), viewport.x - 50)
 	_detail_frame.custom_minimum_size.x = float(s.card) - (32.0 if _compact else 0.0)
 	_search.custom_minimum_size = Vector2(s.search.x - (60.0 if _compact else 0.0), s.search.y)
@@ -471,14 +571,16 @@ func refit() -> void:
 	_heading_portrait.custom_minimum_size.x = (float(s.portrait) + (4.0 if _compact else 8.0)) * 2.0 + 10.0
 	_heading_dwarf.custom_minimum_size.x = _identity_width()
 	for row: Dictionary in _rows.values(): _size_row(row)
-	_body.custom_minimum_size.y = 0
-	var body_height := _body.get_combined_minimum_size().y
+	# The shown section's body takes the height, so the window is one size whichever shows.
+	var body: Control = _pets.body if section == PETS else _body
+	body.custom_minimum_size.y = 0
+	var body_height := body.get_combined_minimum_size().y
 	var chrome := window.get_combined_minimum_size().y - body_height
 	# Between the top (lower on larger screens) and the dock, with a gap above the dock;
 	# without a dock (test fixtures), down to the screen's edge.
 	var top := UIWindow.VIEWPORT_MARGIN if viewport.y < 650 else 32.0
 	var bottom: float = (dock.dock_top() if dock != null else viewport.y) - 8.0
-	_body.custom_minimum_size.y = maxf(body_height, minf(float(s.body), bottom - top) - chrome)
+	body.custom_minimum_size.y = maxf(body_height, minf(float(s.body), bottom - top) - chrome)
 	window.reset_size()
 	window.position.y = minf(window.position.y, bottom - window.size.y)
 	window.clamp_to_viewport()
@@ -488,6 +590,21 @@ func refit() -> void:
 ## The size's fonts and blocks for everything but the rows.
 func _apply_size() -> void:
 	var s := _size
+	_strip_margin.add_theme_constant_override("margin_top", int(s.pad))
+	for margin: MarginContainer in [_filter_margin, _footer_margin]: Parts.pad(margin, int(s.pad))
+	for part: Dictionary in _sections.values():
+		var tab: Button = part.button
+		tab.custom_minimum_size.y = float(s.section)
+		tab.add_theme_font_size_override("font_size", s.section_font)
+		tab.add_theme_constant_override("icon_max_width", int(s.section_icon))
+		if part.tag == null: continue
+		# A planned tab keeps room at its right for its tag, measured from the tag's word.
+		Parts.set_tag(part.tag, "Planned", "waiting", int(s.heading))
+		var room := UITheme.body_font().get_string_size("Planned", HORIZONTAL_ALIGNMENT_LEFT, -1, int(s.heading)).x + 16.0 + 10.0
+		var style: StyleBox = UITheme.button_disabled_style().duplicate()
+		style.content_margin_right += room
+		tab.add_theme_stylebox_override("disabled", style)
+		_place_tag.call_deferred(tab, part.tag)
 	for entry: Dictionary in _filters.values():
 		entry.button.custom_minimum_size.y = float(s.filter)
 		entry.button.add_theme_font_size_override("font_size", s.filter_font)
@@ -537,26 +654,3 @@ func _identity_width() -> float:
 	return float(_size.identity) - (48.0 if _compact else 0.0)
 
 
-func _label(text: String, font_size: int, color := UITheme.HEARTH_TEXT) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.clip_text = true
-	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	label.add_theme_font_size_override("font_size", font_size)
-	label.add_theme_color_override("font_color", color)
-	return label
-
-
-func _margin(child: Control, horizontal: int, vertical_padding: int) -> MarginContainer:
-	var margin := MarginContainer.new()
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side: String in ["left", "right"]: margin.add_theme_constant_override("margin_" + side, horizontal)
-	for side: String in ["top", "bottom"]: margin.add_theme_constant_override("margin_" + side, vertical_padding)
-	margin.add_child(child)
-	return margin
-
-
-func _ignore_mouse(node: Node) -> void:
-	if node is Button: return
-	if node is Control: node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for child in node.get_children(): _ignore_mouse(child)

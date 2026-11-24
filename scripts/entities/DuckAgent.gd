@@ -341,6 +341,10 @@ func _pose() -> void:
 			_foam[i].position = Vector3(sign_value*(.23+phase*.4),sin(phase*PI)*.25 if _splash_left>0 else 0.0,.2+phase*.8)
 			_foam[i].scale = Vector3.ONE*(1-phase)*(.9 if _splash_left>0 else .6)
 
+## A duck is within a hunter's reach only on the bank, never swimming or flying.
+func can_be_caught_afoot() -> bool:
+	return mode == "land"
+
 func update_effect_visibility() -> void:
 	if is_instance_valid(_wake): _wake.visible = is_visible_in_tree() and mode=="water" and (hop_progress<1 or _splash_left>0)
 

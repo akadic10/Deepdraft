@@ -11,8 +11,9 @@ extends Node
 ##   storage tool in hand already).
 ## - One tip at a time: not before `start_after_seconds` of the colony's life, and `min_gap_seconds`
 ##   between two. An `urgent` tip (a click that made a one-tile zone) skips both.
-## - Quiet while the first steps card shows (it says the same things), unless the tip says
-##   `quiet_while_steps` is false.
+## - Quiet while the card on show says the same thing (a chapter of the first steps lists the tips it
+##   repeats: FirstSteps.says_tip), unless the tip says `quiet_while_steps` is false. The second chapter
+##   repeats only two, so the card's weeks do not silence the rest.
 ## - A tip seen is kept in `user://tips.cfg`, for every colony; Settings → Interface → Tips switches
 ##   them off. Nothing is saved with a colony.
 ## - It looks at the colony every `check_seconds`, and every `slow_check_seconds` once the colony is
@@ -99,14 +100,15 @@ func _tick() -> void:
 	_gap = maxf(0.0, _gap - step)
 	_facts.begin_tick()
 	var steps := Steps.find(get_tree())
-	var guided: bool = steps != null and steps.is_active()
 	var due: Dictionary = {}
 	for tip: Dictionary in _tips:
 		var id := String(tip.id)
 		if _seen.has(id): continue
 		var now := Rules.all_hold(tip.when, _facts.value) and not Rules.holds(tip.get("unless", []), _facts.value)
 		_held[id] = float(_held.get(id, 0.0)) + step if now else 0.0
-		var long_enough: bool = float(_held[id]) >= float(tip.get("hold_seconds", 0.0)) and not (guided and bool(tip.get("quiet_while_steps", true)))
+		var guided: bool = steps != null and steps.says_tip(id)
+		# The moment must be here: a tip with no hold (hold_seconds 0) is no more due when its moment is not.
+		var long_enough: bool = now and float(_held[id]) >= float(tip.get("hold_seconds", 0.0)) and not (guided and bool(tip.get("quiet_while_steps", true)))
 		var allowed: bool = bool(tip.get("urgent", false)) or (_life >= float(_settings.start_after_seconds) and _gap <= 0.0)
 		if long_enough and allowed and due.is_empty(): due = tip
 	if not due.is_empty(): _show(due)

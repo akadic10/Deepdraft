@@ -4,6 +4,7 @@
     "stone": {"label": "Stone", "menu": "Stone", "kinds": ["stone"]},
     "dirt": {"label": "Dirt", "kinds": ["dirt"]},
     "grass": {"label": "Grass", "kinds": ["grass"]},
+    "cave_soil": {"label": "Cave soil", "kinds": ["cave_soil"]},
     "wood": {"label": "Wood", "menu": "Log", "woods": "Wood", "kinds": ["log_upright", "log_horizontal"]}
   },
   "woods": {

@@ -1,15 +1,19 @@
 {
-  "_note": "The first steps card (doc 23, \"First steps\"; doc 319), read by FirstSteps: a short list a new colony works through, ticked off by what the colony has, never by a button. A step is done when any of its done_when conditions holds. A condition is a fact, with a key where the fact needs one, and the least value it must reach (min, default 1). The facts are in FirstStepRules.FACTS and are answered by GuideFacts: flag (1 once the settlement is founded), tool_on (the key's tool is on: flag, furniture), tasks (work still open, by the Task.Type name), stock (a good, by its item id), tagged (goods carrying an item tag), installed and planned (furniture pieces standing and furniture plans waiting, by furniture id), crafting (queued craft orders, by recipe id) and zone_cells (the biggest storage zone's tiles). points say what the guide rings on the dock: the first whose when holds (no when always holds). dock is a dock button, entry one of its menu's entries by id; a point with no dock rings nothing, and its how names one of the step's hows. show is where Show me takes the camera: tree, stone or camp. praise false leaves a step's tick unspoken. The card shows for max_age_days after the founding, and the colony's progress is kept in user://first_steps.cfg.",
-  "settings": {"max_age_days": 4, "check_seconds": 1.0, "finished_ticks": 12},
+  "_note": "The first steps card (doc 23, \"First steps\"; doc 319), read by FirstSteps: a short list a new colony works through, ticked off by what the colony has, never by a button. A step is done when any of its done_when conditions holds. A condition is a fact, with a key where the fact needs one, and the least value it must reach (min, default 1). The facts are in FirstStepRules.FACTS and are answered by GuideFacts: flag (1 once the settlement is founded), tool_on (the key's tool is on: flag, furniture), tasks (work still open, by the Task.Type name), stock (a good, by its item id), tagged (goods carrying an item tag), installed and planned (furniture pieces standing and furniture plans waiting, by furniture id), crafting (queued craft orders, by recipe id) and zone_cells (the biggest storage zone's tiles). points say what the guide rings on the dock: the first whose when holds (no when always holds). dock is a dock button, entry one of its menu's entries by id; a point with no dock rings nothing, and its how names one of the step's hows. show is where Show me takes the camera: tree, stone or camp. praise false leaves a step's tick unspoken. The steps come in chapters (doc 320): each chapter has an id, a title, the finish the card shows and the dwarf says (done_line, an event line), and a window, max_age_days after the founding; a step names its chapter (chapter), or belongs to the first; tips lists the tips the chapter's card repeats, which are quiet while it shows (GuideTips). The card shows the first chapter not finished whose window is open, so the second comes once the first is finished or its window has closed. A step's words may name {days}, the days of food a newcomer wants. The newcomers' facts are welcome (one need of the welcome for one more dwarf: key beds, food or mood) and newcomers (dwarves beyond the founding's). The colony's progress is kept in user://first_steps.cfg.",
+  "settings": {"check_seconds": 1.0, "finished_ticks": 12},
+  "chapters": [
+    {"id": "camp", "title": "First steps", "max_age_days": 6, "finished": "That is all the first steps. Your camp is under way.", "done_line": "first_steps_done",
+      "tips": ["loose_goods", "storage_full", "idle_dwarves", "dark_camp", "no_food"]},
+    {"id": "newcomer", "title": "Room for a newcomer", "max_age_days": 40, "finished": "That is a colony now. Your door is open to newcomers.", "done_line": "first_newcomers_done",
+      "tips": ["no_food", "no_room"]}
+  ],
   "words": {
-    "title": "First steps",
     "count": "{done} of {total}",
     "show_me": "Show me",
     "show_me_tip": "Take the camera there",
     "hide_tip": "Hide the first steps",
     "fold_tip": "Fold the card up",
     "unfold_tip": "Open the card",
-    "finished": "That is all the first steps. Your camp is under way.",
     "hidden": "First steps are hidden. Settings, then Interface, brings them back."
   },
   "steps": [
@@ -115,6 +119,48 @@
       "how": "Open Orders, pick Mine blocks, then drag a box over the rock. Dwarves dig it out.",
       "done_when": [{"fact": "tasks", "key": "MINE", "min": 1}],
       "points": [{"dock": "orders", "entry": "mine"}]
+    },
+    {
+      "id": "spare_bed",
+      "chapter": "newcomer",
+      "line": "Make a bed to spare",
+      "how": "A newcomer needs a bed waiting: one more than you have dwarves. Open Craft, pick Rudimentary, and order log beds. Each takes four logs.",
+      "hows": {
+        "making": "A dwarf is making it at the workbench.",
+        "ready": "It is made. Open Place, find Log bed under Room furnishings, then click the ground.",
+        "placing": "Click the ground where it should stand.",
+        "building": "A dwarf is setting it up."
+      },
+      "done_when": [{"fact": "welcome", "key": "beds", "min": 1}],
+      "points": [
+        {"when": [{"fact": "tool_on", "key": "furniture", "min": 1}], "how": "placing"},
+        {"when": [{"fact": "planned", "key": "base:furniture:log_bed", "min": 1}], "how": "building"},
+        {"when": [{"fact": "stock", "key": "base:item:log_bed", "min": 1}], "dock": "place", "how": "ready"},
+        {"when": [{"fact": "crafting", "key": "base:recipe:log_bed", "min": 1}], "how": "making"},
+        {"dock": "craft", "entry": "rudimentary"}
+      ]
+    },
+    {
+      "id": "pantry",
+      "chapter": "newcomer",
+      "line": "Stock up on food",
+      "how": "A newcomer wants {days} days of food in the colony. Open Orders, pick Harvest plants and mark ripe bushes and apple trees. Colony counts the days.",
+      "done_when": [{"fact": "welcome", "key": "food", "min": 1}],
+      "points": [{"dock": "orders", "entry": "harvest_plants"}]
+    },
+    {
+      "id": "content_camp",
+      "chapter": "newcomer",
+      "line": "Keep the camp content",
+      "how": "Newcomers will not stay where the dwarves are unhappy. A warm bed, good food and a pleasant room make a dwarf glad. Colony shows how they feel.",
+      "done_when": [{"fact": "welcome", "key": "mood", "min": 1}]
+    },
+    {
+      "id": "first_newcomer",
+      "chapter": "newcomer",
+      "line": "Welcome a newcomer",
+      "how": "With a bed to spare, food in store and a content camp, a traveler may walk in. Visits come every week or two, and none in winter.",
+      "done_when": [{"fact": "newcomers", "min": 1}]
     }
   ]
 }

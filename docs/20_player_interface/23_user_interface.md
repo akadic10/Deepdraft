@@ -5,12 +5,19 @@ eight steps (plant the flag, chop a tree, gather stone, make a storage area, mak
 workbench, light a campfire, make a log bed, dig), each ticked by what the colony has. The
 step to do now says how and shows the pictures of the buttons to press, and a ring breathes
 round the next button on the dock. A new world starts the flag tool by itself, a dwarf says
-each step done, and a one-tile storage zone is said out loud. See "First steps".
+each step done, and a one-tile storage zone is said out loud. A second chapter, Room for a
+newcomer (2026-11-22, doc 320), follows it. See "First steps".
 
-**Tips (2026-11-22, 319):** six short words, each shown once to a player when they are stuck
+**Newcomers on Colony's page (2026-11-22, 320):** a sixth row says whether a traveler would stay: a
+tag each for a spare bed, food in store and a good mood (moss met, rust wanting, the numbers on
+hover) and one line on where the next visit stands (waiting at the edge of camp, on the road, the
+passes closed until spring, the hall full, or in about so many days). See "Colony's page".
+
+**Tips (2026-11-22, 319):** eight short words, each shown once to a player when they are stuck
 (dwarves waiting for orders, goods with nowhere to go, a camp with no fire or no food, a
-storage zone made one tile at a time), as a toast with the ring on the dock round the button it
-names. Settings → Interface → Tips switches them off. See "Tips".
+storage zone made one tile at a time, a traveler who could not stay) or when something new
+happens (a dwarf has played with the cat), as a toast with the ring on
+the dock round the button it names. Settings → Interface → Tips switches them off. See "Tips".
 
 **How to play (2026-11-22, 319):** the game menu and the title screen have a How to play… page: a
 tab for each topic (the first day, getting about, orders, storage, crafting, rooms, food, dwarves)
@@ -392,7 +399,8 @@ Floors submenu and its plank and stone floors were removed on 2026-10-26 (doc 12
 separate floor blocks").
 
 **Build (2026-10-26, docs 273 and 275):** Stone block became Build, which places blocks of
-four materials. The materials and their order are in `data/construction/materials.json`;
+five materials (Cave soil joined on 2026-11-23). The materials and their order are in
+`data/construction/materials.json`;
 each holds construction kinds from `data/construction/blocks.json` (those whose `tool` is
 `build`):
 
@@ -401,9 +409,10 @@ each holds construction kinds from `data/construction/blocks.json` (those whose 
 | Stone | Native stone | 1 rough stone | the natural rock of its layer | as that rock |
 | Dirt | — | 1 soil | `base:terrain:surface:dirt` | as dirt |
 | Grass | — | 1 soil | `base:terrain:surface:grass`, one block tall, only under open sky | as grass |
+| Cave soil | — | 1 cave soil | `base:terrain:soil:cave`, under a roof or the sky | its cave soil back |
 | Wood | Upright log, Horizontal log; oak, pine, juniper or apple | 1 log of the chosen wood | `base:construction:log:<wood>:<up, x or z>` | its log back |
 
-- **The choice:** the tool bar shows the four as pictures, the chosen one lit; Q and E step
+- **The choice:** the tool bar shows the five as pictures, the chosen one lit; Q and E step
   through them. Build opens on the last material used.
 - **Menus (the owner's format A, 2026-10-26, doc 275):** Stone's and Wood's pictures open a
   menu above the bar: the dock's menu slab, joined to the picture by a short copper line.
@@ -423,9 +432,14 @@ each holds construction kinds from `data/construction/blocks.json` (those whose 
   the chosen wood, and the tag counts it: "18 blocks · 18 pine logs · 6 in stock".
 - **Grass** refuses a cell with any block above it ("Grass needs open sky above"). The tool
   hides the height, since grass is one block tall.
-- **Cave soil** is never built: farm ground for cave crops is found by mining (doc 43).
+- **Cave soil** (2026-11-23) is found by mining and never made: a mined cave soil block
+  always gives its Cave soil good, and this material lays that good again as the same block.
+  It is how a cave farm's ground is moved and made flat: mine the deposit, then build it as
+  a floor, or switch Replace on and drag over a floor already dug (doc 43, "Cave soil").
+  Its picture is the dirt block in the cave soil's darker brown, with the mountain's stones
+  in it (`block_cave_soil`).
 - Everything below holds for every material: the stone named in the panel and the crate
-  is the material's own good (rough stone, soil or logs).
+  is the material's own good (rough stone, soil, cave soil or logs).
 - Each material plans, stages its good, builds, mines and saves as a stone block does
   (`BuildMaterialsTest`); a log plan also keeps its wood and each log's direction.
 
@@ -437,8 +451,8 @@ each holds construction kinds from `data/construction/blocks.json` (those whose 
 - **What it takes** (`ConstructionController.replace_reason`): a solid block with an open face,
   air the colony knows beside it. So a drag across a wall takes its face, never the rock behind,
   and a cave or deposit not yet found reads as the rock around it (Hard Rule 11). Blocks that
-  already match are left: natural rock for stone, dirt for dirt, grass for grass, a log of the
-  same wood for logs. Refused: bedrock's layers, air and water, a block marked for mining, a
+  already match are left: natural rock for stone, dirt for dirt, grass for grass, cave soil for
+  cave soil, a log of the same wood for logs. Refused: bedrock's layers, air and water, a block marked for mining, a
   planned block, and grass anywhere but under open sky.
 - **The block's panel** (a click on terrain, `TerrainExplorerProvider`) has **Replace…** when
   the block can be replaced: a list of Build's materials, each as its chosen type with its picture
@@ -478,12 +492,12 @@ shape (Tab, Shift + Tab back) and the material (Q and E) as rows of pictures:
   take the ground the box stands on. The box stands on the ground: a drag begun
   on a wall's face starts on the floor below it. The tag gives the box's size and how many
   blocks it would copy. On release every solid block in it becomes the material that builds
-  it: rock, ore and gems stone; dirt (cave soil too) and grass themselves; a log its wood
+  it: rock, ore and gems stone; dirt, grass and cave soil themselves (tilled soil is dirt); a log its wood
   lying its way (`log:pine:x`, doc 275); plans their own. Natural blocks count too, since built stone is the natural
   rock of its layer: a copy of plans alone would leave out every stone block built. Air,
   water and bedrock stay empty. What the colony has not seen copies as the slice shows it,
-  its strata, so a copy never gives away a cave, a buried deposit (cave soil would copy as
-  dirt) or water inside the rock (Hard Rule 11): a block counts as seen once it was dug,
+  its strata, so a copy never gives away a cave, a buried deposit of cave soil or water
+  inside the rock (Hard Rule 11): a block counts as seen once it was dug,
   built or explored, or faces open air or such a cell (2026-10-26, after a copy of a
   mountainside showed its buried soil). The copy, trimmed to its blocks, is kept as
   "Blueprint N",
@@ -853,7 +867,21 @@ Inspecting is read-only: it discovers nothing and adds nothing to the save.
   Inspector").
 
 **Wildlife (updated 2026-10-10):** rabbits, deer, wolves and ducks share the
-compact panel, Locate and Follow. Ducks remain inspectable while swimming, on shore
+compact panel, Locate and Follow. The colony's cat has the same panel with its own name as
+the title, what kind of cat it is under it (its look's name, doc 45) with who it likes best ("Ginger cat ·
+likes Hema best", or "Ginger cat · getting to know Hema" while the dwarf it knows best is only an
+Acquaintance) and what it is doing in
+words (doc 321; it makes no sound when selected yet). Its explorer rows are Activity, Appetite, Its
+person ("None yet") and Knows ("Hema · Best friend, Orgrim · Friend", the Friends before the
+Acquaintances, "Nobody yet"); the compact panel shows the line and the status, and the line's hover
+the list ("Knows: …"), so the rows are the data and the line and its hover what the player reads.
+Its actions are Follow, Locate and **Rename**, a tan button with its words: it opens a small window
+(`NameWindow`, hosted by `ObjectExplorerController.ask_name`, which a provider reaches through the
+group `object_explorer`) with a field on the cat's name, the rules under it (the settlement's:
+`SettlementName`, 3 to 24 letters, spaces, hyphens and apostrophes, red while the field is outside
+them), Cancel and Done. Enter is Done and Esc, Cancel or the window's close leave the name as it
+was; Done names the cat (`WildlifeManager.rename_pet`) and nothing else, and Events keep the
+names they were written with. The card and a dwarf's sheet follow the new name. Ducks remain inspectable while swimming, on shore
 and in flight; wakes/splashes do not enlarge their pick bounds. Hidden slice
 levels hide birds and effects together; full-world view includes high flights.
 Click a visible duck to inspect it or use Follow, including birds from later
@@ -1152,7 +1180,8 @@ overview with a compact roster on the right and the shared dwarf details on the
 left. Actual portraits, activity/cargo, rest, live workforce filters and name
 search remain; rows keep their positions during updates. Selection uses the same
 world controller and shows the dwarf on the Details card (see "Colony Dwarves" under
-the floating dock). The two columns scroll independently. Escape closes the
+the floating dock; since 2026-11-23 the window has sections, and its Pets section shows a
+selected pet on a card of its own). The two columns scroll independently. Escape closes the
 combined overview; ordinary world inspection resumes after closing. This pass
 initially added no labor controls; milestone 96 adds Work and Profession views. Developer tools remain in Development → DEV: Dwarf
 tools.
@@ -1271,8 +1300,9 @@ Rules:
     `set_all_toggle()`, `selected_key`, `show_all` and `place_requested`;
   - Inventory: `bind_controller()`, `begin_browsing()`, `refresh()`, `fit_above_dock()`,
     `selected_key` and `locate_requested`;
-  - the character sheet and Colony Dwarves' Details card: the explorer's host API,
-    `show_data()`, `clear_subject()` and `action_requested`;
+  - the character sheet and Colony Dwarves' Details cards: the explorer's host API,
+    `show_data()`, `clear_subject()` and `action_requested`, and for a card `hosts(data)`,
+    which says whether a selection is the card's to show (`set_inspector_host`);
   - storage: `show_storage()`, `clear_subject()`, `info_label` and `action_requested`;
   - the room: `show_room()`;
   - Events: `begin_viewing()`, `refresh()`, `fit_above_dock()` and `locate_requested`.
@@ -1519,7 +1549,10 @@ button, or from Colony Dwarves' Details card. `DwarfInspectorPanel.gd` reads
   - Overview gives what the dwarf is doing and where they are heading, Rest and Food
     with the pictures from over their head, Health under them (its bar in heart red, "40
     of 100 · Badly hurt"), what they carry as pictures with counts, and the latest two
-    thoughts. The concept's day's work line is left out on purpose, to
+    thoughts, and, once the dwarf has a bond with the colony's cat (doc 321), one row under them
+    with the cat's picture: "Biscuit: Friend" (the cat's name and the dwarf's tier with it;
+    `DwarfInspection.describe`'s `cat_bond`, which is {} until there is a bond). The concept's
+    day's work line is left out on purpose, to
     keep the sheet lean (owner, 2026-10-23). Rest reads "Rested by the fire" in place of
     Awake for two game hours after a fish grilled at the campfire (doc 290), and the doing
     line says "Grilling a fish by the campfire". Under Food's bar is the diet's row ("The
@@ -1561,6 +1594,21 @@ button, or from Colony Dwarves' Details card. `DwarfInspectorPanel.gd` reads
 **Colony Dwarves (after Stonehearth's Citizens)** is a table of every dwarf, with
 the Details card for the selected one at its left (`DwarfRosterPanel.gd`,
 `DwarfDetailsCard.gd`).
+- **Sections** (2026-11-23, the owner's "a section for pets and then even a section for the
+  upcoming livestock"). A tab each runs along the window's top, from `sections` in
+  `data/ui/dwarf_roster.json` (`UIRegistry.get_roster_sections()`): Dwarves, Pets and Livestock.
+  - A tab is a raised button with its picture and word, and it counts what it lists once
+    there is something to count ("Dwarves  3", "Pets  1"). The shown one is the family block.
+    Pets wears the colony's own pet's picture, the first one's.
+  - A `planned` section (Livestock today) is dimmed, with a hay Planned tag inside at its
+    right, as Trade among Colony's entries. It opens nothing, and its hover says what is
+    planned.
+  - The band names the section that shows: "Colony dwarves", "Colony pets" (`title`).
+  - The window keeps one size and place from section to section: the shown section's body
+    takes the height.
+  - It opens on Dwarves every time, as the entry that opens it says. Labor shows the
+    dwarves' Work view from either section.
+  - Everything below is the Dwarves section, but for "The Pets section".
 - **The rows** carry everything live. The Work view swaps the activity, rest and Locate
   for the work checkboxes; the mood stays.
   - The portrait, with the profession's picture on its own tile beside it, at the
@@ -1579,10 +1627,43 @@ the Details card for the selected one at its left (`DwarfRosterPanel.gd`,
 - **The sheet from the card.** Character sheet opens the sheet's window beside Colony
   Dwarves. An open sheet follows the roster's selection, and Escape closes it before
   Colony Dwarves.
+- **The Pets section** (`PetRosterPage.gd`, `PetDetailsCard.gd`) lists every pet the colony
+  has (`WildlifeManager.pets()`) as the dwarves are listed, in the order they came. It has no
+  filters, search or Work view.
+  - **A row:** the pet's own picture on the people tile, its name over what kind it is
+    ("Toast", "Ginger cat"), APPETITE as a tag in its tone (moss Fed, hay Hungry, rust
+    Famished), ACTIVITY in the animal's words ("Napping"), ITS PERSON with how well they know
+    each other under the name ("Skalorn", "Best friend"; before it has one, "None yet" over
+    "Getting to know Thorgrim"), and Locate. The hover gives the row in one place.
+  - **A pet the slice hides** stays listed, with "On another slice" under what it is doing;
+    its row and Locate are off until the slice shows it.
+  - **The Details card:** a still of the whole pet as it stood when it was picked, turned to
+    face out of the tile; its name; what kind it is, with its head picture on a tile; who it
+    likes best ("Likes Skalorn best", "Getting to know Thorgrim", "Knows nobody yet"); and the
+    dwarves it knows as tags, its person first ("Skalorn · Best friend" in moss, an
+    Acquaintance in hay). The card shows four and counts the rest on a last tag ("and 2
+    more"), whose hover names them. Its buttons are Follow, the main action, and Rename, which
+    asks for the name in the small window (`ObjectExplorerController.ask_name`).
+  - **Selection.** Opening the section selects its first pet unless one is selected. While
+    it shows, the explorer hosts a selected pet on this card; a dwarf picked in the world
+    goes to the compact panel. Changing section or closing the window lets the pet go, as it
+    does a dwarf.
+  - **Empty,** it says "No pets yet. A cat comes with the settlement flag."
+  - **The words are the pet's own:** `WildlifeManager.pet_summary(cat)`, which the pet's
+    explorer data also carries as `pet`. The tag tones are tables beside the words in
+    `data/animals/animal_words.json` (`appetite_tone`, `bond_tone`).
+- **One card, shared pieces.** `RosterDetailsCard.gd` is the Details card's layout and its
+  hosting; a section's card extends it and says what it shows (`hosts(data)`), its buttons,
+  how its portrait is drawn and how its subject's data reads. `RosterParts.gd` has what the
+  sections' lists are built from: the clipped label, the margin, the list row and its line,
+  the picture's rectangle and the status tag. A new section (Livestock) is an entry in
+  `sections` with a `title`, a page and, if it has a card, one that extends the shared one.
 - **Sizes** go by screen height:
   - large from 1300 px, up to 1688×1180;
   - short below 900 px, where the card sets the portrait beside the name;
-  - small below 650 px.
+  - small below 650 px, where the tabs are slimmer, the rows of controls lie 4 px apart
+    instead of 10 and the card leaves out its DETAILS heading, so the tab row fits above the
+    dock at 960×540.
 
   Narrow screens trim the card and the name column, and move the Work view's per-row note
   into the row's hover.
@@ -1593,7 +1674,7 @@ while it is open, and opens no menu. The owner chose this layout, the rows besid
 journal, over one column with the journal under the rows (2026-10-25).
 - **The header.**
   - The flag's picture on the people tile, and the settlement's name with Rename.
-  - "Founded Autumn, day 1, year 1 · 5 dwarves".
+  - "Founded Spring, day 1, year 1 · 3 dwarves".
   - A badge for each profession the colony has, in `professions.json`'s order: its icon
     and "3 Workers". Small screens show the count alone, with the words on hover.
   - At the right, the colony's mood: the face for the dwarves' average happiness step, the
@@ -1609,14 +1690,19 @@ journal, over one column with the journal under the rows (2026-10-25).
     slice hides is located with a toast to change the slice. A packed flag opens Place
     with the flag chosen, and a carried one says it reaches Place after delivery. It never
     founds again or grants a second flag (doc 140).
-- **At a glance.** Five rows, each with its picture, what it counts and its value in words.
-  The last four fill a meter toward their goal, with the goal beside the value, in the tag
-  tones: moss when met, hay below, rust when short.
+- **At a glance.** Six rows, each with its picture, what it counts and its value in words.
+  Dwarves and Newcomers carry tags; the other four fill a meter toward their goal, with the goal
+  beside the value, in the tag tones: moss when met, hay below, rust when short. The numbers the
+  newcomers' welcome counts (days of food, the mood step, the beds that stand) are read by
+  `ColonyVitals` (doc 13), once for the page and the welcome alike, so what the page shows is what
+  counts. On the short size (1280×720) the rows lie 3 px apart (`rows` in `SIZES`), so all six stay
+  above the dock.
   - Dwarves: how many, and a tag for each group Colony Dwarves sorts them into (working,
     resting, idle), with the names on hover.
   - Food: days of food at today's appetite, the edible goods' nutrition (Inventory's
     totals) against what the dwarves eat in a day. Goal 10 days: Short (rust) under 3, Low
-    (hay) under 10, then Plenty. With no dwarves it reads "No dwarves to feed", with no tag.
+    (hay) under 10, then Plenty. With no dwarves it reads "No dwarves to feed", with no tag. The
+    Short line (`short_days`) is also the least food a newcomer will come for.
   - Beds: dwarves who sleep in their own bedroom (a room with an owner). Goal: one each.
   - Storage: cells used of all storage, and the items stored. Room to spare under 80%,
     then Filling up, then Full. Without storage it reads "No storage yet".
@@ -1625,8 +1711,21 @@ journal, over one column with the journal under the rows (2026-10-25).
     the sleeping room with a hearth." Each dwarf counts once, for their worst bad thought, and
     the thought most dwarves have as their worst is the main one. With none it reads "No
     complaints: nothing is wearing on them."
+  - Newcomers (doc 320): a tag for each need of the welcome, in the order the player is told (A
+    spare bed, Food in store, Good mood), rust while it is wanting and moss when met, with its
+    numbers on hover ("A spare bed: 0 of 1", "Food in store: 1.6 of 3 days, with a newcomer at the
+    table", "Mood: Unhappy. A newcomer wants Content or better"). Under the row's name, one line
+    says where the next visit stands: "A traveler is waiting at the edge of camp" (a visit is
+    open and the welcome wanting, in hay), "A traveler is on the road" (open and met, in moss),
+    "The passes are closed until spring" (winter), "The hall is full" (30 dwarves), "Word of the
+    camp is only starting to get round" (no date yet), "Word of the camp is getting round: a first
+    visit in about 9 days" (before the first visit's earliest day) and "Next visit in about 6
+    days". The row is read from the arrival scheduler (`WorldEventDirector`, found through its
+    group) and hidden where a scene has none (the title, a test). Its picture is the Worker's.
   - The goals, where the tones turn and each row's picture live in
-    `data/ui/settlement_page.json` (UIRegistry).
+    `data/ui/settlement_page.json` (UIRegistry), and so do the Newcomers' words: whole sentences
+    with named fields, their plural forms by `{count}` (`needs.<need>.tag` and `.tip`,
+    `status.<state>.text` and its tone).
 - **The journal** stands beside the rows, as tall as they are, and only it scrolls:
   "Journal · What your dwarves said, newest first." It reads `ColonyJournal`.
   - The days, newest first: "Today · Autumn, day 8", "Yesterday · Autumn, day 7", then
@@ -1678,11 +1777,24 @@ the waiting flag.
   renamed later in Colony, and the dwarves proposing names after the first day, which
   needs Events entries that ask for a decision.
 - The field holds the world's first suggestion, selected, so typing replaces it. Suggest
-  another draws the next. The line under it reads "Suggested from the world's seed. You
-  can rename it later in Colony."
-- Found Brunhald plants the flag, brings the dwarves and posts "Brunhald is founded." to
-  Events ("5 dwarves have arrived with the flag."), with its toast; its Locate goes to the
-  flag. Cancel, the card's ✕ or Esc keeps the flag tool; Esc again ends it.
+  another draws the next. The line under the fields reads "Suggested from the world's seed.
+  You can rename the settlement in Colony, the cat on its card." (`FoundingCard.NOTE`; it is one line at every size.)
+- **The cat's name** (doc 321). A second field, "Name your cat", sits beside the settlement's
+  under its own label, with the picture of the cat that is coming: the tabby, the ginger or the black
+  cat, as the world's seed has it (`FlagPlacementController.pet_picture`, the icon of that look in
+  cat.json, doc 45; with no wildlife owner in the scene there is no picture), so the card is no taller
+  than before (it must stay clear of the flag on a 1280×720 screen). It starts on the world's first
+  suggestion for a cat of that look
+  (`FlagPlacementController.pet_suggestion`, from `WildlifeManager.suggest_pet_name`) and keeps
+  the settlement's rules (3 to 24 letters, spaces, hyphens, apostrophes). An empty field keeps
+  the suggestion. A name outside the rules turns the field red, says the rules in the note and
+  keeps Found off. Enter in either field founds, and Esc in either cancels. `found_requested`
+  carries both names; DockUI and `FlagPlacementController.found(name, pet_name)` pass them on.
+  Suggest another, which draws the settlement's next name, sits at the bottom left with Cancel
+  and Found at the right.
+- Found Brunhald plants the flag, brings the dwarves and the cat, and posts "Brunhald is
+  founded." to Events ("3 dwarves and Biscuit the cat have arrived with the flag."), with its
+  toast; its Locate goes to the flag. Cancel, the card's ✕ or Esc keeps the flag tool; Esc again ends it.
 - **The rules** (`SettlementName.gd`): 3 to 24 characters of letters, spaces, hyphens and
   apostrophes, beginning with a letter. Spaces at the ends go and a run of spaces becomes
   one. A name outside the rules keeps Found off, and the card says why.
@@ -2700,7 +2812,7 @@ The concepts (`sheet_*.png`) and the built view (`*_built_*.png`) are in
 | Orders | Mine blocks, Chop trees, Clear stones, Harvest plants, Clear plants, Cancel orders |
 | Zones | Storage, Fishing (doc 289) and Farming (doc 309); planned Animal pasture |
 | Rooms | Direct room inspection toggle; active highlight, second click or Escape to exit |
-| Construction | Build (stone, dirt, grass or logs: one rough stone, soil or log a block), Shapes (rectangles, circles and stairs in those materials), Copy and Blueprints (blueprint files to place and share) |
+| Construction | Build (stone, dirt, grass, cave soil or logs: one rough stone, soil, cave soil or log a block), Shapes (rectangles, circles and stairs in those materials), Copy and Blueprints (blueprint files to place and share) |
 | Place | Finished furniture catalog: thumbnails, categories, live availability, repeated placement and Undo |
 | Craft | Eight profession entries with Hearthblock icons; live Rudimentary, Ranger, Carpenter and Stonemason pages, and explicitly marked previews for the other four |
 | Colony | Its page: the settlement at a glance, with Dwarves, Labor, Settlement flag and planned Trade as entries |
@@ -3130,8 +3242,7 @@ A new player is guided at first and then left alone (doc 319; the owner's ask of
 an 11-year-old's first game: no idea what to do, and twenty one-tile storage zones). Three parts:
 `FirstSteps` (`scripts/systems/FirstSteps.gd`, a scene system beside the other controllers, not an
 autoload) reads the colony and decides; `FirstStepsCard` draws the list; `GuideRing` circles the
-button to press. Tips that arrive when needed and a How to play book are the plan's next steps and
-are not built.
+button to press. Tips ("Tips" below) and the How to play book followed it.
 
 - **The steps are data,** `data/guide/first_steps.json` (its `_note` is the reference). A step is
   done when any of its `done_when` conditions holds: a fact about the colony and the least value
@@ -3160,14 +3271,29 @@ are not built.
   Windows have no ring of their own.
 - **Show me** takes the camera to the nearest tree or loose stone to the flag
   (`SurfaceFloraSpawner.get_trees`, `SurfaceDetailManager.nearest_for_tool`), or to the flag.
-- **A dwarf says each step done:** an event line (`first_step_<id>` in `event_log.json`,
-  `first_steps_done` for the last) with the step's picture, said by a dwarf of the colony, who
+- **A dwarf says each step done:** an event line (`first_step_<id>` in `event_log.json`, and the
+  chapter's `done_line` after its last: `first_steps_done`, `first_newcomers_done`) with the step's picture, said by a dwarf of the colony, who
   Locate follows in Events. The founding has its own toast, so planting the flag has no line.
-- **When it shows:** for `max_age_days` after the founding (4, about 48 minutes at normal
-  speed), until the eight are done, and while Settings → Interface → **First steps** is Show
-  (`VideoSettings`, default on). ✕ and finishing the last step set it to Hide, for every later
-  colony; the card's finish stays twelve seconds first. A colony older than that, or done when it
-  loaded, shows nothing, and nothing is said on loading what it had done.
+- **Chapters** (doc 320). The steps come in two chapters, each with its title, its window (`max_age_days`
+  after the founding), the finish the card shows and a line a dwarf says (`done_line`); a step names its
+  chapter, or belongs to the first. **First steps** is the eight above, in a window of 6 days (about 72
+  minutes at normal speed: a colony starts with three Workers). **Room for a newcomer** has four, in a
+  window of 40 days: a bed to spare (one more than there are dwarves; rings Craft, then Rudimentary, as
+  the log bed step does), food in store (the Short line's days, `{days}` in its words; rings Orders, then
+  Harvest plants), a content camp (no ring) and Welcome a newcomer (a dwarf beyond the founding's
+  has come; no ring). The first three are the welcome's three needs for one more dwarf, the same
+  numbers the Colony page's Newcomers row and the visit use (facts `welcome`, with the need as its key,
+  and `newcomers`). The card shows the first chapter not finished whose window is open, so the second
+  comes once the first is finished (after its finish's twelve seconds) or its window has closed, and
+  goes when its four are done, its window closes, or ✕ hides the card. A chapter's first look at the
+  colony is its past, not news: what the colony had done is ticked in silence, and a chapter done at that
+  look is passed over. The card's title wraps in what the count and the keys leave, so a long title
+  keeps the card's width.
+- **When it shows:** while a chapter's window is open and its steps are not all done, and while
+  Settings → Interface → **First steps** is Show (`VideoSettings`, default on). ✕ and finishing the
+  last chapter set it to Hide, for every later colony; a finish stays twelve seconds first. A colony older
+  than both windows, or done when it loaded, shows nothing, and nothing is said on loading what it had
+  done.
 - **Progress** is kept in `user://first_steps.cfg` under the settlement's name, founding day and
   world seed, never in the save (so no save ends), and a step done stays done after its evidence
   is used up.
@@ -3183,11 +3309,18 @@ A tip is a short word at the moment a player is stuck, shown once to each player
 the plan's step 1 is "First steps" above). `GuideTips` (`scripts/systems/GuideTips.gd`, a scene
 system beside `FirstSteps`) reads `data/guide/tips.json` (its `_note` is the reference), asks
 `GuideFacts` the colony's facts once a second, and shows a tip when its moment has lasted.
-- **The six:** `drag_zone` (two zones of one tile: "A storage zone is a box. Hold the button and drag
+- **The eight:** `drag_zone` (two zones of one tile: "A storage zone is a box. Hold the button and drag
   to make it bigger. Undo takes the last one back."), `loose_goods` (goods on the ground, no store),
   `storage_full` (goods on the ground, every store full: a zone holds one good to a tile),
-  `idle_dwarves` (three idle for a minute), `dark_camp` (night, no campfire or hearth) and
-  `no_food` (a day old, no food of any kind).
+  `idle_dwarves` (two idle for a minute: two of a colony's three), `dark_camp` (night, no campfire or hearth) and
+  `no_food` (a day old, no food of any kind) and `no_room` (a visit of newcomers has stood open with the
+  welcome wanting for a minute: "A traveler came to the camp and could not stay. A spare bed, food in store
+  and happy dwarves bring newcomers.", the ring on Craft's Rudimentary; the fact `traveler_waiting`, doc
+  320; quiet, like the rest, while the First steps card shows, which says the same in its second chapter),
+  and `pet_cat` (a dwarf holds the thought of a play with the colony's cat: "Your dwarves pet the cat when
+  they have a moment. Select it to see who it likes best."; the fact `pet_played`, doc 321 step 3; no
+  button and no ring, and no chapter of the card repeats it, so it is told while the card shows; the card
+  then says who it likes best, or while that is only an Acquaintance who it is getting to know, step 4).
 - **How a tip shows:** a toast in the hay band (`DockUI.show_tip`, `ToastStack.show_tip`: wrapped to
   the toast's width, 12 s), with the picture of the first button its `points` name, and the ring
   (`GuideRing.aim`) round that button for 20 s, the tip's Show me. The ring is put away once the
@@ -3228,7 +3361,10 @@ do on them.
   with why each is worth doing, and how to hide the card and bring it back), Getting about (the
   camera, clicking to see, pause and speed, the slice, the views, Events and Inventory), Orders,
   Storage, Crafting (Craft, Rudimentary, the crude workbench, Place, Blacksmiths, the copper trades
-  and Rangers), Rooms, Food and Dwarves. Only what the game does today is written; Trade, animal
+  and Rangers), Rooms, Food and Dwarves (whose last rows are Newcomers, which says what brings a traveler and
+  where Colony shows it (doc 320), and The cat: a tabby, a ginger or a black cat comes with the flag, each new world its own, a dwarf with a
+  spare moment may pet it, which cheers the dwarf for hours, the more they play the better friends they
+  are, and the cat sleeps by its favourite's bed (doc 321)). Only what the game does today is written; Trade, animal
   pasture, hunting and the Brewer are planned, so they are not described.
 - **The words, pictures and keys are data,** `data/ui/how_to_play.json` (its `_note` is the
   reference), read through `UIRegistry.get_how_to_play()` as the key list is (`controls.json`).

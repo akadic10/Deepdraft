@@ -1,5 +1,5 @@
 {
-  "_note": "The tips (doc 23, \"Tips\"; doc 319), read by GuideTips: a short word at the moment a player needs it, shown once for each player as a toast, with a ring on the dock round the button it names. Write the cheap facts first, the goods last: a condition that fails ends the check. A tip is due when every `when` condition holds and no `unless` condition does, for hold_seconds without a break. A condition is a fact (the same facts as first_steps.json, FirstStepRules.FACTS), with a key where the fact needs one, and `min` (default 1) and `max` (then `min` defaults to 0, so {\"max\": 0} asks for none). points: the dock button and menu entry the ring circles; the first one's picture goes on the toast. Tips are quiet while the first steps card shows, unless quiet_while_steps is false; urgent skips the wait before the first tip and the gap between tips; ring false shows the toast without the ring. The system looks every check_seconds, and every slow_check_seconds once the colony is fast_days old, and stops with every tip seen. A tip seen is kept in user://tips.cfg, and the Interface setting Tips switches them off.",
+  "_note": "The tips (doc 23, \"Tips\"; doc 319), read by GuideTips: a short word at the moment a player needs it, shown once for each player as a toast, with a ring on the dock round the button it names. Write the cheap facts first, the goods last: a condition that fails ends the check. A tip is due when every `when` condition holds and no `unless` condition does, for hold_seconds without a break. A condition is a fact (the same facts as first_steps.json, FirstStepRules.FACTS), with a key where the fact needs one, and `min` (default 1) and `max` (then `min` defaults to 0, so {\"max\": 0} asks for none). points: the dock button and menu entry the ring circles; the first one's picture goes on the toast. A tip is quiet while the first steps card on show repeats it (the chapter lists its tips in first_steps.json), unless quiet_while_steps is false; urgent skips the wait before the first tip and the gap between tips; ring false shows the toast without the ring. The system looks every check_seconds, and every slow_check_seconds once the colony is fast_days old, and stops with every tip seen. A tip seen is kept in user://tips.cfg, and the Interface setting Tips switches them off.",
   "settings": {"check_seconds": 1.0, "slow_check_seconds": 5.0, "fast_days": 4, "start_after_seconds": 60, "min_gap_seconds": 120, "tip_seconds": 12.0, "ring_seconds": 20.0},
   "tips": [
     {
@@ -30,7 +30,7 @@
       "id": "idle_dwarves",
       "text": "Your dwarves are waiting for orders. Open Orders and mark some work: trees to chop, stone to gather, rock to mine.",
       "hold_seconds": 60,
-      "when": [{"fact": "idle", "min": 3}],
+      "when": [{"fact": "idle", "min": 2}],
       "points": [{"dock": "orders"}]
     },
     {
@@ -50,6 +50,20 @@
       "hold_seconds": 30,
       "when": [{"fact": "age_days", "min": 1}, {"fact": "tagged", "key": "food", "max": 0}],
       "points": [{"dock": "orders", "entry": "harvest_plants"}]
+    },
+    {
+      "id": "no_room",
+      "text": "A traveler came to the camp and could not stay. A spare bed, food in store and happy dwarves bring newcomers.",
+      "hold_seconds": 60,
+      "when": [{"fact": "traveler_waiting", "min": 1}],
+      "points": [{"dock": "craft", "entry": "rudimentary"}]
+    },
+    {
+      "id": "pet_cat",
+      "text": "Your dwarves pet the cat when they have a moment. Select it to see who it likes best.",
+      "ring": false,
+      "hold_seconds": 0,
+      "when": [{"fact": "pet_played", "min": 1}]
     }
   ]
 }

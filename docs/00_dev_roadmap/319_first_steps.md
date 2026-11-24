@@ -87,7 +87,7 @@ JSON.
 does not start over, and an order that is finished does not un-tick a step. Saves hold nothing,
 so none ends. What a colony had done before it loaded is not news.
 
-**When it shows.** For `max_age_days` (4) after the founding, until the eight are done, and
+**When it shows.** For `max_age_days` (4; six since doc 320) after the founding, until the eight are done, and
 while the Interface setting **First steps** is on. The card's ✕ and finishing the last step turn
 the setting off for later colonies; Settings → Interface → First steps → Show brings it back. A
 colony that is older, or done when it loaded, shows nothing.

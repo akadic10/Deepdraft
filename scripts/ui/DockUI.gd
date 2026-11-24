@@ -1138,8 +1138,8 @@ func _close_founding_card() -> void:
 	_window_manager.close("founding")
 
 
-func _found_settlement(settlement_name: String) -> void:
-	if _flag_controller != null: _flag_controller.found(settlement_name)
+func _found_settlement(settlement_name: String, pet_name: String) -> void:
+	if _flag_controller != null: _flag_controller.found(settlement_name, pet_name)
 
 
 func _cancel_founding() -> void:

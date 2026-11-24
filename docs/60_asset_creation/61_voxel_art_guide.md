@@ -18,7 +18,7 @@ each axis (0.0625 Godot units).
 | `tools/hearthblock/art/tier2.mjs` | Tier 2 · the Carpenter's plank pieces (doc 308): `plankTable()`, `plankBench()`, `plankGameTable()`, `plankPallet()`, `plankToolRack()`, `plankCrate()`, `plankFoodShelf()`, the frame the two tables share (`plankFrame()`) and the sawn-board helpers every plank piece uses (`board`, `sawnEndX`/`sawnEndZ`, `strokesX`/`strokesZ`, `faceStrokes`, `nail`, `hookPegs`, `binSide`, `binPost`) |
 | `tools/voxel_assets/hearthblock_goods.py` | Stockpile goods, drawn in Python: mined goods, logs, planks (`plank()`, doc 308), crates (produce, seeds, cuttings, the log torches' own, `torches()`, and the copper nails' own, `nails()`, doc 62), the copper bar, and the tool goods (`starter()`: the Ranger's kit, the stone hammer and the Blacksmith's copper pick, saw, chisel and hoe, doc 306) |
 | `tools/hearthblock/art/dwarves.mjs` | Every dwarf part: heads, eyes, body, mittens and cuffs, boots, hair, beards, brows, scars, trade hats, work tools |
-| `tools/hearthblock/art/wildlife.mjs` | Rabbit, deer, wolf and ducks |
+| `tools/hearthblock/art/wildlife.mjs` | Rabbit, deer, wolf, ducks and the colony's cat in its three looks (tabby, ginger and black: `cat/<look>_<part>`, doc 321) |
 | `tools/hearthblock/art/icons.mjs` | UI icon models; the `icons` family in `build.py` is staged only, and `tools/GenerateUiIcons.gd` renders it to PNGs (see UI icons below) |
 | `tools/hearthblock/art/sky.mjs` | The Sky Dial's pieces (doc 23, "The Sky Dial"); the `sky` family in `build.py` is staged only, and `tools/GenerateUiIcons.gd` renders it to the dial's layers (see The Sky Dial below) |
 | `tools/hearthblock/art/export.mjs`, `write_data.py` | Export the `.mjs` models to `tools/art_data/voxel_hearthblock.json` |
@@ -166,7 +166,9 @@ which is Uproot's picture.
    exists.
 6. An icon that replays a wildlife model (the arrival heads, Development's Arrival status)
    names its colours `<species>_<role>`. `write_data.py` adds them to the icon palette from
-   the wildlife palette (`ICON_SPECIES`), so each icon keeps its animal's own colours.
+   the wildlife palette (`ICON_SPECIES`), so each icon keeps its animal's own colours. The
+   cat has a head for each of its looks (`cat_tabby`, `cat_ginger`, `cat_black`; doc 45), in
+   that look's colours (`cat_<look>_<role>`).
    Icons that borrow the Sky Dial's storm cloud, rain, snow or pine name those colours as
    the Sky Dial does, added from the sky palette (`ICON_SKY`); water uses the world's water
    colours. Three dwarf tints are baked: ginger and pale (Colony), black and medium

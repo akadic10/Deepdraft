@@ -349,6 +349,12 @@ func _verify_snapshot_validation() -> String:
 		[["scene", "dwarves", "roster", 0, "mood", "recreation_retry_hours"], "many"],
 		[["scene", "dwarves", "roster", 0, "mood", "solo_recreation_memory_hours"], -1.0],
 		[["scene", "dwarves", "roster", 0, "mood", "solo_recreation_memory_hours"], "many"],
+		[["scene", "dwarves", "roster", 0, "mood", "pet_hours"], "many"],
+		[["scene", "dwarves", "roster", 0, "mood", "pet_bonus"], []],
+		[["scene", "dwarves", "roster", 0, "mood", "pet_with"], 3],
+		[["scene", "dwarves", "roster", 0, "mood", "pet_retry_hours"], "soon"],
+		[["scene", "dwarves", "roster", 0, "mood", "cat_sleep_hours"], "many"],
+		[["scene", "dwarves", "roster", 0, "mood", "cat_sleep_with"], 3],
 		[["scene", "dwarves", "roster", 0, "mood", "ate_room"], "lovely"],
 		[["scene", "dwarves", "roster", 0, "mood", "ate_room_hours"], -1.0],
 		[["scene", "dwarves", "roster", 0, "mood", "played_room"], 3],
@@ -375,6 +381,17 @@ func _verify_snapshot_validation() -> String:
 		[["scene", "wildlife", "rabbits"], [{}]],
 		[["scene", "wildlife", "ducks"], [{}]],
 		[["scene", "wildlife", "duck_initialized"], "true"],
+		[["scene", "wildlife", "cats"], [{}]],
+		[["scene", "wildlife", "cats", 0, "pet", "name"], "X1"],
+		[["scene", "wildlife", "cats", 0, "pet", "look"], ""],
+		[["scene", "wildlife", "cats", 0, "pet", "look"], 2],
+		[["scene", "wildlife", "cats", 0, "pet"], {}],
+		[["scene", "wildlife", "cats", 0, "activity"], "Napping"],
+		[["scene", "wildlife", "cats", 0, "pet", "bonds"], "many"],
+		[["scene", "wildlife", "cats", 0, "pet", "bonds", 0, "points"], "lots"],
+		[["scene", "wildlife", "cats", 0, "pet", "bonds", 0, "points"], -5],
+		[["scene", "wildlife", "cats", 0, "pet", "bonds", 0, "dwarf"], -1],
+		[["scene", "wildlife", "cats", 0, "pet", "bonds", 0], {}],
 		[["scene", "world_events", "schedules"], []],
 		[["scene", "camera", "target_position"], [1, 2]],
 		[["scene", "slice", "active"], 1],
@@ -396,6 +413,7 @@ func _verify_snapshot_validation() -> String:
 		["scene","dwarves","roster",0,"mood","hot_memory_hours"],
 		["scene","wildlife","deer_initialized"],
 		["scene","wildlife","wolf_initialized"],
+		["scene","wildlife","cats"],
 		["scene","journal","lines",0,"fields"],
 		["scene","events","entries",0,"line"],
 		["scene","events","entries",0,"fields"],
@@ -841,7 +859,7 @@ func _build_nonempty_colony_state() -> String:
 			"sleep_hours_left": 2.5,
 			"food": {"value":0.32,"last_meal":"base:item:apple","last_dining":"seat_only","hours_since_meal":3.75,"retry_hours":0.1,
 				"diet": {"eating_hours":30.0,"kinds":{"fruit":3.75,"fish":26.5}}},
-			"mood": {"personal_sleep_hours":1.25,"bedroom_memory_hours":9.5,"dining_outcome":"seat_only","dining_memory_hours":4.25,"cold_sleep_hours":0.5,"cold_memory_hours":2.0,"chilly_sleep_hours":0.0,"chilly_memory_hours":0.0,"hot_sleep_hours":0.0,"hot_memory_hours":0.0,"recreation_memory_hours":8.5,"solo_recreation_memory_hours":4.75,"recreation_retry_hours":2.5,"slept_room":"","slept_room_hours":0.0,"ate_room":"beautiful","ate_room_hours":5.5,"played_room":"","played_room_hours":0.0,"slept_room_taste":"","ate_room_taste":"base:furniture:log_bed","played_room_taste":""},
+			"mood": {"personal_sleep_hours":1.25,"bedroom_memory_hours":9.5,"dining_outcome":"seat_only","dining_memory_hours":4.25,"cold_sleep_hours":0.5,"cold_memory_hours":2.0,"chilly_sleep_hours":0.0,"chilly_memory_hours":0.0,"hot_sleep_hours":0.0,"hot_memory_hours":0.0,"recreation_memory_hours":8.5,"solo_recreation_memory_hours":4.75,"recreation_retry_hours":2.5,"pet_hours":6.5,"pet_bonus":0.05,"pet_with":"Biscuit","pet_retry_hours":1.5,"cat_sleep_hours":7.5,"cat_sleep_with":"Biscuit","slept_room":"","slept_room_hours":0.0,"ate_room":"beautiful","ate_room_hours":5.5,"played_room":"","played_room_hours":0.0,"slept_room_taste":"","ate_room_taste":"base:furniture:log_bed","played_room_taste":""},
 			"carried_items": [],
 		}],
 	})
@@ -953,7 +971,7 @@ func _build_nonempty_colony_state() -> String:
 		for i in range(2): wildlife.remove_animal(wildlife.animals_of_species(species).back(), "test")
 		var settings: Dictionary = {}
 		for candidate: Dictionary in events.config.events:
-			if candidate.species == species: settings = candidate
+			if candidate.get("species", "") == species: settings = candidate   # the newcomers have no species
 		var state: Dictionary = events.schedules[settings.id]
 		var group: Dictionary = state.next.duplicate(true)
 		group.merge({"due": _world_clock.elapsed_days(), "count": 2 if species == "deer" else 3 if species=="duck" else 1, "seed": "875323", "issued": 0, "wait": 0.0, "route": [], "edge": ""}, true)
@@ -973,6 +991,19 @@ func _build_nonempty_colony_state() -> String:
 		member.advance(.1, 0.0, [])
 		member.advance(.1, 0.0, [])
 		if int(group.issued) == int(group.count): events._finish(settings, state, "arrived")
+	# The colony's cat (doc 321): named, mid-nap, saved in its own array.
+	var cat: Node3D = wildlife.spawn_pet(_surface_cell(0, 0), "Biscuit", 1234)
+	if cat == null: return "no ground for the cat save fixture"
+	cat.hold("napping", 41.5)
+	# Hungry, a catch behind it and a spell of hunger Events has said so of (doc 321, step 2): hunger and what its behaviours keep.
+	cat.hunger = 0.65
+	cat.behaviors[0].famished_hours = 3.25
+	cat.behaviors[0].hinted = true
+	cat.behaviors[0]._ways.hunting.satisfied_hours = 9.5
+	# Its bonds (doc 321, step 4): two Friends level on 30 points, the first to get there its person, and an Acquaintance.
+	cat.bonds.add(7, 30)
+	cat.bonds.add(3, 30)
+	cat.bonds.add(9, 4)
 	# The event log (doc 23): an entry with a place and a pinned warning round-trip.
 	var event_log := root.get_node("EventLog")
 	if event_log.post("discovery", "cavern_found", {}, {"place": Vector3i(40, 20, 40)}) <= 0 \
@@ -1210,6 +1241,19 @@ func _verify_restored_state(expected_seed: int) -> String:
 		return "settlement flag did not round-trip"
 	if _owner("settlement_flag").settlement_name != _settlement_reference.name or _owner("settlement_flag").founded_day != _settlement_reference.founded_day:
 		return "the settlement's name or founding day did not round-trip"
+	var restored_cat: Node3D = _owner("wildlife").pet()
+	if (scene_state["wildlife"] as Dictionary).cats.size() != 1 or restored_cat == null or restored_cat.pet_name != "Biscuit" \
+			or restored_cat.activity != "napping" or not is_equal_approx(restored_cat.timer, 41.5):
+		return "the colony's cat did not round-trip with its name and what it was doing"
+	var saved_look := String((scene_state["wildlife"] as Dictionary).cats[0].pet.look)
+	if not _owner("wildlife").cat_definition.looks.has(saved_look) or restored_cat.look != saved_look or restored_cat.icon() != _owner("wildlife").pet_picture(saved_look):
+		return "the colony's cat did not round-trip in its look"
+	if not is_equal_approx(restored_cat.hunger, 0.65) or not is_equal_approx(restored_cat.behaviors[0].famished_hours, 3.25) or not restored_cat.behaviors[0].hinted \
+			or not is_equal_approx(restored_cat.behaviors[0]._ways.hunting.satisfied_hours, 9.5):
+		return "the colony's cat did not round-trip with its hunger, its spell of hunger and the wait after its catch"
+	if restored_cat.bonds.points(7) != 30 or restored_cat.bonds.points(3) != 30 or restored_cat.bonds.points(9) != 4 or restored_cat.bonds.person() != 7 \
+			or restored_cat.bonds.known().size() != 3 or restored_cat.serialize_state().pet.bonds != [{"dwarf": 7, "points": 30}, {"dwarf": 3, "points": 30}, {"dwarf": 9, "points": 4}]:
+		return "the colony's cat did not round-trip with its bonds, their order and so its person"
 	if (scene_state["stockpiles"] as Dictionary).get("zones", []).size() != 5:
 		return "stockpile state did not round-trip"
 	var larders: Array = (scene_state["stockpiles"] as Dictionary).zones.filter(func(zone): return int(zone.id) == 205)
@@ -1237,7 +1281,7 @@ func _verify_restored_state(expected_seed: int) -> String:
 	if roster[0].food != {"value":0.32,"last_meal":"base:item:apple","last_dining":"seat_only","hours_since_meal":3.75,"retry_hours":0.1,
 			"diet": {"eating_hours":30.0,"kinds":{"fruit":3.75,"fish":26.5}}}:
 		return "food need, last meal, dining arrangement or retry did not round-trip"
-	if roster[0].mood != {"personal_sleep_hours":1.25,"bedroom_memory_hours":9.5,"dining_outcome":"seat_only","dining_memory_hours":4.25,"cold_sleep_hours":0.5,"cold_memory_hours":2.0,"chilly_sleep_hours":0.0,"chilly_memory_hours":0.0,"hot_sleep_hours":0.0,"hot_memory_hours":0.0,"recreation_memory_hours":8.5,"solo_recreation_memory_hours":4.75,"recreation_retry_hours":2.5,"slept_room":"","slept_room_hours":0.0,"ate_room":"beautiful","ate_room_hours":5.5,"played_room":"","played_room_hours":0.0,"slept_room_taste":"","ate_room_taste":"base:furniture:log_bed","played_room_taste":""}:
+	if roster[0].mood != {"personal_sleep_hours":1.25,"bedroom_memory_hours":9.5,"dining_outcome":"seat_only","dining_memory_hours":4.25,"cold_sleep_hours":0.5,"cold_memory_hours":2.0,"chilly_sleep_hours":0.0,"chilly_memory_hours":0.0,"hot_sleep_hours":0.0,"hot_memory_hours":0.0,"recreation_memory_hours":8.5,"solo_recreation_memory_hours":4.75,"recreation_retry_hours":2.5,"pet_hours":6.5,"pet_bonus":0.05,"pet_with":"Biscuit","pet_retry_hours":1.5,"cat_sleep_hours":7.5,"cat_sleep_with":"Biscuit","slept_room":"","slept_room_hours":0.0,"ate_room":"beautiful","ate_room_hours":5.5,"played_room":"","played_room_hours":0.0,"slept_room_taste":"","ate_room_taste":"base:furniture:log_bed","played_room_taste":""}:
 		return "personal-bedroom sleep progress or dining/thermal/recreation/room happiness did not round-trip"
 	if roster[0].tastes != {"base:furniture:log_bed": "love", "base:material:oak": "like", "base:furniture:bench": "like", "base:material:pine": "dislike"} \
 			or roster[0].found_tastes != ["base:furniture:log_bed"]:

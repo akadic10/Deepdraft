@@ -4,8 +4,9 @@ extends SceneTree
 ## draws, the same for the same world and every one in the rules; and the founding card the
 ## flag tool opens: the first suggestion in its field, Suggest another, Found waiting for a
 ## name in the rules, Cancel, ✕ and Esc keeping the tool, and Found planting the flag under
-## the name with its founding entry in Events. Then the game menu takes the name as its
-## title. The furniture and the squad are stand-ins; the Load list's name is
+## the name with its founding entry in Events. The card's second field names the cat that comes
+## with the flag (doc 321): its suggestion, the name typed, and the cat set down under it. Then the
+## game menu takes the name as its title. The furniture, the squad and the wildlife owner are stand-ins; the Load list's name is
 ## SaveManagerRoundTripTest's and GameMenuTest's.
 const SettlementName = preload("res://scripts/components/SettlementName.gd")
 const CELL := Vector3i(40, 20, 40)
@@ -17,6 +18,7 @@ var dock: Node
 var flag: Node
 var card: Node
 var founder: Node
+var wildlife: Node
 
 
 class FurnitureProbe extends Node:
@@ -27,11 +29,39 @@ class FurnitureProbe extends Node:
 
 class FoundingProbe extends Node:
 	var squads := 0
+	var asked := 0
 	var anchor := Vector3i(-1, -1, -1)
 	func set_settlement_anchor(cell: Vector3i) -> void: anchor = cell
-	func spawn_squad_at(_x: int, _z: int) -> int:
+	func spawn_squad_at(_x: int, _z: int, count: int) -> int:
 		squads += 1
-		return 5
+		asked = count
+		return count
+
+
+## The cat as the flag asks for it: a name and nothing else.
+class CatProbe extends Node3D:
+	var pet_name := ""
+
+
+## The wildlife owner as the flag asks it: the look of the cat that is coming, its picture, the names it
+## suggests for it, and the cat set down.
+class WildlifeProbe extends Node:
+	const PICTURE := "res://assets/ui/icons/cat_ginger.png"
+	var cats: Array = []
+	var homes: Array = []
+	var asked_looks: Array = []   # the look each suggestion was asked for
+	func pet_look(_seed: int, _index := 0) -> String: return "ginger"
+	func pet_picture(look: String) -> String: return PICTURE if look == "ginger" else ""
+	func suggest_pet_name(_seed: int, index := 0, look := "") -> String:
+		asked_looks.append(look)
+		return ["Biscuit", "Marmalade", "Pickle"][index % 3]
+	func spawn_pet(near: Vector3i, pet_name: String, _seed: int) -> Node3D:
+		var cat := CatProbe.new()
+		cat.pet_name = pet_name
+		add_child(cat)
+		cats.append([near, pet_name])
+		return cat
+	func set_pet_home(cell: Vector3i) -> void: homes.append(cell)
 
 
 func _init() -> void:
@@ -121,6 +151,9 @@ func _build() -> void:
 	founder = FoundingProbe.new()
 	founder.name = "Founder"
 	scene.add_child(founder)
+	wildlife = WildlifeProbe.new()
+	wildlife.add_to_group("wildlife")
+	scene.add_child(wildlife)
 	flag = load("res://scripts/systems/FlagPlacementController.gd").new()
 	flag.dock_ui_path = NodePath("../Dock")
 	flag.dwarf_director_path = NodePath("../Founder")
@@ -140,11 +173,15 @@ func _test_card() -> void:
 	await _settle()
 	var window: Control = manager.get_ui_window("founding")
 	_expect(flag.is_naming() and manager.is_open("founding") and card._field.text == first, "planting the flag asks for the name, holding the first suggestion")
+	_expect(card._pet_field.text == wildlife.suggest_pet_name(1234, 0, "ginger") and card._pet_ask.text == "Name your cat", "and for the cat's, holding the wildlife owner's first suggestion: " + card._pet_field.text)
+	_expect(card._pet_icon.visible and card._pet_icon.texture != null and card._pet_icon.texture.resource_path == wildlife.PICTURE and flag.pet_look() == "ginger",
+		"with the picture of the cat that is coming, which the flag answers for: %s" % flag.pet_look())
+	_expect(not wildlife.asked_looks.is_empty() and wildlife.asked_looks.all(func(look: String) -> bool: return look == "ginger"), "and its names are asked for that look: %s" % [wildlife.asked_looks])
 	_expect(card._found.text == "Found " + first and not card._found.disabled, "Found names the settlement it will found")
 	_expect(Rect2(Vector2.ZERO, Vector2(root.size)).encloses(window.get_global_rect()) and window.get_global_rect().end.y <= dock.dock_top(),
 		"the card fits over the world: %s" % window.get_global_rect())
 	var spot: Vector2 = get_root().get_camera_3d().unproject_position(Vector3(CELL) + Vector3(0.5, 2.0, 0.5))
-	_expect(not window.get_global_rect().grow(40.0).has_point(spot), "the card keeps clear of the waiting flag")
+	_expect(not window.get_global_rect().grow(40.0).has_point(spot), "the card keeps clear of the waiting flag: card %s, flag at %s, dock at %s" % [window.get_global_rect(), spot, dock.dock_top()])
 	card._suggest.pressed.emit()
 	_expect(card._field.text == flag.suggestion(1) and card._field.text != first, "Suggest another draws the next name: " + card._field.text)
 	card._field.text = "X1"
@@ -178,6 +215,8 @@ func _test_founding() -> void:
 	card._field.text = "  Ost's   Hollow "
 	card._field.text_changed.emit(card._field.text)
 	_expect(card._found.text == "Found Ost's Hollow" and not card._found.disabled, "Found shows the name as it will be kept")
+	card._pet_field.text = "  Mittens "
+	card._pet_field.text_changed.emit(card._pet_field.text)
 	card._found.pressed.emit()
 	await _settle()
 	var clock: Node = root.get_node("WorldClock")
@@ -186,8 +225,10 @@ func _test_founding() -> void:
 	_expect(not flag.is_active() and not manager.is_open("founding") and founder.squads == 1 and founder.anchor == CELL,
 		"the card closes, the tool ends and the dwarves arrive")
 	var entry: Dictionary = events.entries()[0] if not events.entries().is_empty() else {}
-	_expect(entry.get("line", "") == "founded_with" and entry.get("fields", {}) == {"name": "Ost's Hollow", "count": 5}
-		and entry.get("text", "") == "Ost's Hollow is founded." and entry.get("detail", "") == "5 dwarves have arrived with the flag."
+	_expect(flag.founding_dwarves() > 1 and founder.asked == flag.founding_dwarves(), "the flag asks the director for founding.json's number of dwarves")
+	_expect(wildlife.cats == [[CELL, "Mittens"]], "the cat is set down at the flag under the name typed: %s" % [wildlife.cats])
+	_expect(entry.get("line", "") == "founded_with_cat" and entry.get("fields", {}) == {"name": "Ost's Hollow", "count": flag.founding_dwarves(), "pet": "Mittens"}
+		and entry.get("text", "") == "Ost's Hollow is founded." and entry.get("detail", "") == "%d dwarves and Mittens the cat have arrived with the flag." % flag.founding_dwarves()
 		and entry.get("picture", "") == flag.picture() and entry.get("place", []) == [CELL.x, CELL.y, CELL.z] and entry.get("kind", "") == "colony",
 		"Events announces the settlement by name: %s" % entry)
 	var saved: Dictionary = flag.serialize_state()

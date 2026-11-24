@@ -13,7 +13,7 @@
     "  time_scale.real_seconds_per_game_hour - wall-clock seconds per in-game hour at x1 speed",
     "  time_scale.hours_per_day / days_per_season - calendar structure; the year length is season_order",
     "  season_order      - canonical cycle; index into this drives day_of_year()",
-    "  start             - new-game calendar position (matches WorldClock.gd defaults today)",
+    "  start             - new-game calendar position: spring, day 1 (doc 320), at 10:00, two hours after the equinox sunrise",
     "  event_times       - named time-of-day events in HOURS. Shared by the clock AND every sky/fog",
     "                      curve in data/sky/sky_settings.json (curves key against these names).",
     "  day_length_curve  - seasonal day-length cosine from 11_overview.md S5. day_of_year 0-83;",
@@ -34,7 +34,7 @@
 
   "season_order": ["spring", "summer", "autumn", "winter"],
 
-  "start": { "year": 1, "season": "summer", "day": 1, "hour": 8.0 },
+  "start": { "year": 1, "season": "spring", "day": 1, "hour": 10.0 },
 
   "event_times": {
     "midnight":      0,

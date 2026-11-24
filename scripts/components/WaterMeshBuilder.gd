@@ -11,11 +11,14 @@ extends RefCounted
 ##   COLOR    rgb = the ground under a film of water; a = which of the eight columns
 ##            around are not this water (one bit each, in the order of RING, over 255).
 ##   CUSTOM0  the motion slots of the columns of this water that meet at the vertex.
-##   CUSTOM1  how far the quad's four corners are from the nearest bank,
+##   CUSTOM1  how far the quad's four corners are from the nearest bank and from the nearest
+##            shallower water of its own (its shallows): two bytes to a number, the bank's
+##            plus 256 times the shallows',
 ##   CUSTOM2  from the foot of the nearest fall, and
 ##   CUSTOM3  from the lip of the nearest fall, each as a share of its reach.
 const Flow := preload("res://scripts/components/WaterFlow.gd")
 const WorldSize := preload("res://scripts/systems/WorldSize.gd")
+const Palette := preload("res://scripts/components/WaterPalette.gd")
 ## A CUT is the water in section where the world ends, from its surface to its floor.
 enum {SURFACE, FALL, STEP, EDGE, CUT}
 ## Columns beyond a tile that its banks, falls and foam are worked out over.
@@ -29,7 +32,7 @@ const BANK_REACH := 4.0
 const FOOT_REACH := 5.0
 const LIP_REACH := 4.0
 const FORMAT := (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT) \
-	| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
+	| (Mesh.ARRAY_CUSTOM_RGBA_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM1_SHIFT) \
 	| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM2_SHIFT) \
 	| (Mesh.ARRAY_CUSTOM_RGBA8_UNORM << Mesh.ARRAY_FORMAT_CUSTOM3_SHIFT)
 const NONE := Vector3i(-1,-1,-1)
@@ -54,6 +57,10 @@ const CUT_MIN := 0.02
 ## A fall's foot dips this far under the pool it lands in, whose surface slopes.
 const FOOT_DIP := 0.05
 const FAR := [255,255,255,255]
+## The same for a bank and its shallows together: both bytes full at every corner.
+const FAR_BANKS := [65535.0,65535.0,65535.0,65535.0]
+## The deepest of the tones (WaterPalette.TONES). It alone has two bands along a shore.
+const ABYSS := 3
 
 var snapshot: Dictionary
 var result: Dictionary = {}
@@ -67,6 +74,15 @@ var _level: Dictionary = {}      # drawn water space -> the level it shows
 var _columns: Dictionary = {}    # column -> its drawn water spaces
 var _near: Dictionary = {}       # drawn water space -> the same water in the eight columns around
 var _bank: Dictionary = {}       # drawn water space -> blocks from its middle to the nearest bank
+var _tone: Dictionary = {}       # drawn water space -> the tone of its depth, 0 (shallow) to ABYSS; empty where all is one tone
+var _depth_low := INF            # the shallowest water drawn here,
+var _depth_high := 0.0           # and the deepest
+## For each tone but the shallowest: drawn water space of that tone or deeper -> blocks from its
+## middle to the nearest water of its own that is shallower than that tone.
+var _under: Array[Dictionary] = [{},{},{},{}]
+var _stepped := false            # some water here lies beside shallower water of its own
+var _deep_band := 0.0
+var _order: Array[Vector3i] = [] # the drawn water of the tile and its halo, north-west to south-east
 var _outfalls: Dictionary = {}
 var _foot_seeds: Dictionary = {}
 var _lip_seeds: Dictionary = {}
@@ -78,6 +94,8 @@ var _corner_of: Dictionary = {}  # Vector4i(water space, corner) -> index into t
 var _corner_heights := PackedFloat32Array()
 var _corner_banks := PackedFloat32Array()
 var _corner_slots := PackedFloat32Array()
+var _corner_members: Array = []  # the water spaces that meet at each corner
+var _corner_under := PackedFloat32Array()   # each corner's reading of `_under` for each tone, once asked
 var _side_found := false
 var _side_falling := false
 var _side_lower := 0.0
@@ -89,7 +107,7 @@ var _indices := PackedInt32Array()
 var _uvs := PackedVector2Array()
 var _surface_data := PackedVector2Array()
 var _corner_data := PackedFloat32Array()
-var _bank_data := PackedByteArray()
+var _bank_data := PackedFloat32Array()
 var _foot_data := PackedByteArray()
 var _lip_data := PackedByteArray()
 
@@ -112,8 +130,11 @@ func build() -> void:
 	# edge, under the neighbour's surface, so the seam never opens a crack.
 	_margin = float(palette.get("redraw_level_step",0.0))
 	_small_step = float(palette.get("small_step_height",0.125))
+	var bands: Array = palette.shore_bands
+	_deep_band = float(bands[1])-float(bands[0])
 	_gather()
 	_measure_banks()
+	_measure_shallows()
 	for key: Vector3i in _level: _find_falls(key,float(_level[key]),true)
 	for key: Vector3i in snapshot.cut: _find_falls(key,_water.level(key),false)
 	_foot = _spread(_foot_seeds,FOOT_REACH)
@@ -140,7 +161,10 @@ func _gather() -> void:
 	for source: Dictionary in [snapshot.visible,snapshot.around]:
 		for key: Vector3i in source:
 			_slots[key] = int(source[key])
-			_level[key] = minf(_water.level(key),_cut)
+			var depth: float = _water.volume(key)
+			_level[key] = minf(key.y+depth,_cut)
+			if depth < _depth_low: _depth_low = depth
+			if depth > _depth_high: _depth_high = depth
 			var col := Vector2i(key.x,key.z)
 			if _columns.has(col): (_columns[col] as Array).append(key)
 			else: _columns[col] = [key]
@@ -170,11 +194,10 @@ func _same(col: Vector2i, level: float) -> Vector3i:
 ## Blocks from the middle of each column to the nearest bank: half a block where a side
 ## has no water of its own, and on from there by two sweeps over the columns.
 func _measure_banks() -> void:
-	var order: Array[Vector3i] = []
 	for z in range(_origin.y-HALO,_origin.y+32+HALO):
 		for x in range(_origin.x-HALO,_origin.x+32+HALO):
-			for key: Vector3i in _columns.get(Vector2i(x,z),EMPTY): order.append(key)
-	for key: Vector3i in order:
+			for key: Vector3i in _columns.get(Vector2i(x,z),EMPTY): _order.append(key)
+	for key: Vector3i in _order:
 		var near: Array[Vector3i] = _near[key]
 		var value := BANK_REACH
 		for i in 8:
@@ -186,14 +209,84 @@ func _measure_banks() -> void:
 		_bank[key] = value
 	for sweep in 2:
 		var steps := SWEEP_DOWN if sweep == 0 else SWEEP_UP
-		for n in order.size():
-			var key := order[n] if sweep == 0 else order[order.size()-1-n]
+		for n in _order.size():
+			var key := _order[n] if sweep == 0 else _order[_order.size()-1-n]
 			var best: float = _bank[key]
 			if best <= 0.5: continue
 			var near: Array[Vector3i] = _near[key]
 			for i: int in steps:
 				if near[i] != NONE: best = minf(best,float(_bank[near[i]])+(1.0 if i < 4 else 1.4142))
 			_bank[key] = best
+
+## Blocks from the middle of each column to the nearest shallower water of its own, once for
+## each tone such water may lie under. Deeper water lightens toward it as toward a bank (the
+## shader's rule), so a tone never ends along the square edge of a column: a river runs into
+## its lake's shore band, and a shelf under a lake is a soft patch.
+func _measure_shallows() -> void:
+	# Water of one tone, as most tiles hold, has no shallows to measure.
+	var depths: Array = snapshot.palette.tone_depths
+	var deepest := Palette.tone_index(depths,_depth_high)
+	if Palette.tone_index(depths,_depth_low) >= deepest: return
+	for key: Vector3i in _level: _tone[key] = Palette.tone_index(depths,_water.volume(key))
+	var fronts: Array = [[],[],[],[]]
+	# Counted out from the shallower water: under a lake that is a few shelves and a river's
+	# mouth, where the deeper water is the lake itself.
+	for key: Vector3i in _order:
+		var tone: int = _tone[key]
+		if tone == deepest: continue
+		var near: Array[Vector3i] = _near[key]
+		for i in 8:
+			if near[i] == NONE: continue
+			# This water lies under every tone from the one above its own up to its neighbour's.
+			for level in range(tone+1,int(_tone[near[i]])+1): _reach(level,near[i],0.5 if i < 4 else 0.7071,fronts[level])
+	# And on from column to column, through the water of each tone or deeper.
+	for level in range(1,ABYSS+1):
+		var front: Array = fronts[level]
+		var table: Dictionary = _under[level]
+		var head := 0
+		while head < front.size():
+			var key: Vector3i = front[head]
+			head += 1
+			var from: float = table[key]
+			var near: Array[Vector3i] = _near[key]
+			for i in 8:
+				var other := near[i]
+				var away := from+(1.0 if i < 4 else 1.4142)
+				if other == NONE or away >= float(table.get(other,BANK_REACH)) or int(_tone[other]) < level: continue
+				table[other] = away
+				front.append(other)
+
+## Notes that `key` is `away` blocks from water shallower than `level`, if that is nearer than
+## it knew, and has its neighbours hear of it.
+func _reach(level: int, key: Vector3i, away: float, front: Array) -> void:
+	var table: Dictionary = _under[level]
+	if away >= float(table.get(key,BANK_REACH)): return
+	table[key] = away
+	front.append(key)
+	_stepped = true
+
+## How far a corner is from water shallower than the tone `level`: nothing where such water of
+## its own meets it there, else on from the nearest column that meets there. Every water at a
+## corner reads the same, so a band's edge runs from deep water into the deepest with no jog.
+func _under_at(corner: int, level: int) -> float:
+	var known := _corner_under[corner*4+level]
+	if known >= 0.0: return known
+	var away := BANK_REACH
+	var table: Dictionary = _under[level]
+	for member: Vector3i in _corner_members[corner]:
+		if int(_tone[member]) < level:
+			away = 0.0
+			break
+		away = minf(away,float(table.get(member,BANK_REACH))+0.5)
+	_corner_under[corner*4+level] = away
+	return away
+
+## How far a corner is from shallower water in the bands of water of the tone `tone`. The
+## deepest water has two bands: water a tone up stands where its second starts, so that band
+## runs on from it, and anything shallower at the start of its first, as a bank does.
+func _shallows_at(tone: int, corner: int) -> float:
+	if tone < ABYSS: return _under_at(corner,tone)
+	return minf(_under_at(corner,ABYSS-1),_under_at(corner,ABYSS)+_deep_band)
 
 ## Where the water of `key` goes on one side, by the solver's own rules: only a free
 ## outlet gets a falling sheet (WaterFlow.lowest_receiving_level).
@@ -298,6 +391,9 @@ func _corner(key: Vector3i, index: int) -> int:
 	# Fewer than four columns of this water: the corner stands on a bank. Columns beyond the world's
 	# edge count as water, so the edge of the world is not a shore.
 	_corner_banks.append(minf(bank+0.5,BANK_REACH) if members.size()+beyond >= 4 else 0.0)
+	if _stepped:
+		_corner_members.append(members)
+		for _level in 4: _corner_under.append(-1.0)
 	for n in 4: _corner_slots.append(float(_slots[members[n]]) if n < members.size() else 0.0)
 	for member: Vector3i in members:
 		_corner_of[Vector4i(member.x,member.y,member.z,CORNER_AT[(point.x-member.x)*2+point.y-member.z])] = slot
@@ -314,10 +410,14 @@ func _draw(key: Vector3i) -> void:
 	var colour := Color(bed.r,bed.g,bed.b,mask/255.0)
 	var corners: Array[int] = [_corner(key,0),_corner(key,1),_corner(key,2),_corner(key,3)]
 	var points: Array[Vector3] = []
-	var banks := PackedByteArray()
+	var banks := PackedFloat32Array()
+	# Water with no measure of its own is past the reach of any shallows, as most of a lake is.
+	var tone: int = _tone[key] if _stepped else 0
+	var shelved := tone > 0 and ((_under[tone] as Dictionary).has(key) or (tone == ABYSS and (_under[ABYSS-1] as Dictionary).has(key)))
 	for i in 4:
 		points.append(Vector3(key.x+CORNERS[i].x,_corner_heights[corners[i]],key.z+CORNERS[i].y))
-		banks.append(roundi(clampf(_corner_banks[corners[i]]/BANK_REACH,0.0,1.0)*255.0))
+		var shallows := roundi(clampf(_shallows_at(tone,corners[i])/BANK_REACH,0.0,1.0)*255.0) if shelved else 255
+		banks.append(roundi(clampf(_corner_banks[corners[i]]/BANK_REACH,0.0,1.0)*255.0)+shallows*256.0)
 	var feet := _shares(_foot,key,FOOT_REACH)
 	var lips := _shares(_lip,key,LIP_REACH)
 	var base := _verts.size()
@@ -430,7 +530,7 @@ func _face(first: Vector3, second: Vector3, low_first: float, low_second: float,
 		_colors.append(colour)
 		_surface_data.append(Vector2(kind,value))
 		_corner_data.append_array(PackedFloat32Array([0.0,0.0,0.0,0.0]))
-		_bank_data.append_array(PackedByteArray(FAR))
+		_bank_data.append_array(PackedFloat32Array(FAR_BANKS))
 		_foot_data.append_array(PackedByteArray(FAR))
 		_lip_data.append_array(PackedByteArray(FAR))
 	_indices.append_array(PackedInt32Array([base,base+2,base+1,base,base+3,base+2]))

@@ -76,7 +76,10 @@ func _run() -> void:
 			var start := Time.get_ticks_usec()
 			owner.advance(delta,threats)
 			timings["reference_usec" if owner==reference else "optimized_usec"] += Time.get_ticks_usec()-start
-		_expect(reference.serialize_state()==wildlife.serialize_state(),"exact duck positions, needs, routes, timers and RNG tick %d" % tick)
+		# The frozen manager predates the colony cat (doc 321): its saved state has no `cats` array.
+		var current: Dictionary = wildlife.serialize_state()
+		current.erase("cats")
+		_expect(reference.serialize_state()==current,"exact duck positions, needs, routes, timers and RNG tick %d" % tick)
 		for bird in wildlife.animals: modes[bird.mode] = int(modes.get(bird.mode,0))+1
 		_expect(not wildlife.duck_navigation.get_query_stats().active and wildlife.duck_navigation.get_query_stats().entries==0,"no cached query outlives wildlife update")
 		compared_ticks += 1

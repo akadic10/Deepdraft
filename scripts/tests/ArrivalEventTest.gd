@@ -12,6 +12,7 @@ var planner
 var event: Dictionary
 var route: Array
 var checkpoint: Dictionary
+var start_clock: Dictionary   # the world's start: where the schedules were drawn, whatever season it is
 
 func _init() -> void:
 	_run.call_deferred()
@@ -21,6 +22,7 @@ func _run() -> void:
 	clock_node = root.get_node("WorldClock")
 	clock_node.set_paused(false)
 	clock_node.set_speed(1)
+	start_clock = clock_node.serialize_state()
 	generator = root.get_node("WorldGenerator")
 	world = root.get_node("WorldData")
 	navigation = load("res://scripts/components/AnimalNavigation.gd")
@@ -164,8 +166,9 @@ func _run() -> void:
 	var old_block: int = navigation.block_at(blocker)
 	_materialize(blocker)
 	world.set_block(blocker.x, blocker.y, blocker.z, root.get_node("BlockRegistry").get_id("base:terrain:rock:rock01"))
-	# Clock must be within the stored opportunity for this route check.
-	clock_node.restore_state({"year": 1, "season": "summer", "day": 1, "hour": 8.0, "speed": 1.0, "paused": false})
+	# Clock must be within the stored opportunity for this route check: back at the world's start,
+	# where the schedules were drawn (a clock set to a fixed date would leave the other events overdue).
+	clock_node.restore_state(start_clock)
 	events.schedules.rabbit_arrival.active.due = clock_node.elapsed_days()
 	events.schedules.rabbit_arrival.next.due = clock_node.elapsed_days()+3
 	events.advance(2)
@@ -231,7 +234,8 @@ func _clear_animals() -> void:
 	for animal in wildlife.animals.duplicate(): wildlife.remove_animal(animal, "test")
 
 func _json(data: Dictionary) -> Dictionary:
-	return JSON.parse_string(JSON.stringify(data))
+	# Full precision: a replay is exact only if the text keeps every digit of a float (a rabbit's fatigue).
+	return JSON.parse_string(JSON.stringify(data, "", true, true))
 
 func _materialize(at: Vector3i) -> void:
 	var base := Vector3i(at.x >> 4, at.y >> 4, at.z >> 4)*16

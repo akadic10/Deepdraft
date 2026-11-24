@@ -1,7 +1,8 @@
 # 314 — Painted water
 
-**Status (2026-11-20):** step one of two is built, on the owner's pick, and not yet seen in
-play. All 246 tests and the lint pass. The rules now live in doc 33 ("Voxel presentation" and the note at its top). This doc
+**Status (2026-11-23):** step one of two is built, on the owner's pick. The owner has looked twice
+(2026-11-22 and 2026-11-23, both sections below) and each look's faults are fixed, unplayed. The tests
+and the lint pass. The rules now live in doc 33 ("Voxel presentation" and the note at its top). This doc
 stays until the owner has looked: "accepted" retires it, and "What is left" moves to
 `00_todo.md` then. Step two (see-through water) is not built; it waits for the owner's look
 at step one.
@@ -193,8 +194,71 @@ measure the current). Fixed the same day; the rules are in doc 33.
   the lake was climbing it. To-do: "The lowland river stands still".
 - Pictures: `tmp/water_flow_20261122/before_after.png`.
 
+## From the owner's second look (2026-11-23)
+
+The owner started a new game (seed 1822805816) and sent a picture of the river's mouth: "the water
+transition from river to lake has some sharp edges compared to the remaining water implementation,
+can you review". Reproduced in a new world of that seed at their camera (`tmp/water_mouth_20261123/`,
+`Mouth.gd`); built the same day; the rule is in doc 33 ("Shallower water is a shore"). Unplayed.
+
+- **What it was.** A tone was chosen for each column from its own depth, and only the shore bands
+  were measured as distances. So wherever water of one level changed depth, the tone ended on the
+  square edge of a column. At the owner's mouth three things showed it:
+  - a rectangle of the river's tone, two columns by two, standing out into the lake. The lake's
+    shore has a dry lip of ground two columns wide in places, and the river's cut took that lip down
+    to its own bed, so a shelf one block deep stands in water seven deep (columns 833 to 834 by 882
+    to 883);
+  - a ruled line across the mouth, where the river's mid tone met the lake's deep one;
+  - a lighter rectangle in the lake's shore band beside the mouth, another shelf one block deep.
+    Lake shores have these every few columns, so every lake showed them.
+- **What was built.** Water lightens toward shallower water of its own as it does toward a bank, by
+  the same bands. The river's tone now runs into the lake's shore band, the shelf is a rounded
+  patch with the lake's deep band round it, and the light rim along a bank rounds off past the end
+  of shallow water. `WaterMeshBuilder` measures how far each corner is from shallower water and the
+  shader applies the bands; nothing else in the look moved.
+- **Tried and dropped,** in an offline sketch of the mouth from the world's real depths
+  (`tmp/water_mouth_20261123/sim.py`, pictures in `sim/`):
+  - blending the tone between the middles of columns: the rectangle keeps its shape with its
+    corners a quarter of a block round;
+  - blending it between corners: shapes two columns wide come to a point, and one column wide vanish;
+  - a smoother blend with shallow water limiting how far a bank may seem: the lake's deep band was
+    narrower round the mouth than along the shore, with a notch where the two met.
+- **Cost.** A tile's build on a worker, the same snapshots, thirty builds each
+  (`Mouth.gd --time`, against the builder of the last commit), in milliseconds:
+
+  | Tile | Before | After |
+  |---|---|---|
+  | The mouth (960 columns) | 21.9 | 25.3 |
+  | Lake shore with shelves (994) | 23.7 | 26.1 |
+  | Open lake, one tone (1,024) | 25.9 | 26.2 |
+  | River (165) | 3.9 | 4.3 |
+  | Falls (228) | 6.5 | 7.0 |
+
+  The mesh carries 12 bytes more a vertex (about 50 KB for a full tile). The shader does a few more
+  sums for each water pixel; that was not measured. Nothing runs on the main thread that did not.
+- **Decisions of mine,** to change if the owner sees it otherwise:
+  1. Shallow water counts as a whole shore: the lake's mid band is 0.75 block wide round a river's
+     mouth and its deep band 2.5, as along a bank. So the mid tone reaches 0.75 block past the shelf.
+  2. Every lake shore changes with this: its bands now swell round each shelf where they ran
+     straight with light rectangles in them.
+  3. Beside deep water the deepest stays deep for 0.75 block more.
+  4. The light rim along a bank carries on 0.75 block past the end of shallow water, rounded.
+  5. The shelf at the mouth stays. Removing it would change generated terrain and end saves.
+  6. A tile redraws its neighbours within six columns when its water redraws in another tone.
+- **Not changed.** The dark strips beside banks are the banks' own shadows on the water; they are
+  square like every shadow in the world. Step two (see-through water) still waits.
+- **Checks.** `WaterShallowsTest` (new): a lake across a tile border with a shelf and a deeper
+  step, what each reads at its corners, a pond of one depth that reads nothing, and the redraw of
+  the next tile when the shelf changes tone. `WaterSurfaceMeshTest` and `WaterEdgeCutTest` read the
+  bank from the shared number. The water area (19 tests), the gate (55) and the lint pass.
+- **Pictures:** `tmp/water_mouth_20261123/before_after.png` (their camera, closer, from above);
+  falls, the spring and a long shore after the change in `after_places/`.
+
 ## Files
 
+- Added 2026-11-23: `scripts/tests/WaterShallowsTest.gd`; changed `scripts/components/WaterMeshBuilder.gd`
+  (shallows, `CUSTOM1` as floats), `WaterRenderer.gd` (the redraw rule), `WaterPalette.gd` (`tone_index`),
+  `scripts/shaders/water_surface.gdshaderinc`, `scripts/tests/WaterSurfaceMeshTest.gd`, `WaterEdgeCutTest.gd`.
 - New: `scripts/shaders/water_surface.gdshader`, `scripts/shaders/water_surface.gdshaderinc`,
   `scripts/components/WaterPalette.gd`, `scripts/tests/WaterLookTest.gd`.
 - Added 2026-11-22: `scripts/tests/WaterEdgeCutTest.gd`, `WaterRiverSeedTest.gd`; changed

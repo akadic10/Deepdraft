@@ -1,5 +1,178 @@
 # 45 — Wildlife
 
+**The colony cat — 2026-11-22 (doc 321, step 1).** The colony has one pet, a cat that comes with the
+flag. It is a species like the others, but it is not wild.
+- **The species.** `data/animals/cat.json`: `"pet": true`, its three `looks` (below), the squash every look
+  shares (`visual_pose`), a one-block footprint with two
+  cells of clearance, `behavior` (it fears nothing; its hunger rises 0.03 an hour and its fatigue stands still),
+  `settle.spot_radius` (where it first stands) and `wander` (its lowest behaviour's tuning). Its
+  `feedback` is empty: it makes no sounds yet. The manager's scan of `data/animals/` leaves
+  `cat_names.json` and `animal_words.json` out of the species.
+- **Its looks (the owner, 2026-11-23: "implement all three cats, a new game start picks a random one").** A
+  cat is a tabby, a ginger or a black cat: `looks` in `cat.json`, by code (`tabby`, `ginger`, `black`). Each
+  look gives the name shown under the cat's own (`display_name`: "Ginger cat"), its three model parts (a body
+  with its four legs, a head with its ears and eyes, a tail:
+  `assets/models/animals/cat/<look>_<part>.glb`), its own joints (`visual_pose`: the head at the neck, the tail
+  at its base) and its picture (`icon`, its head: `assets/ui/icons/cat_<look>.png`). Body and head keep the
+  one-block footprint; only the tail hangs past the back, half a block at most.
+  - **The seed picks.** `WildlifeManager.pet_look(world_seed, index)` gives a world the looks in an order of
+    its own, and the cat that comes with the flag has the first. A new game's seed is new, so a new game
+    brings one of the three: of 600 worlds, 208 a tabby, 213 a ginger and 179 a black cat (`CatTest`). `index`
+    is for a later cat: no look comes twice before all have.
+  - **A cat keeps its look.** `add_cat(id, cell, seed, name, look)` makes it in that look (`CatAgent.look`, set
+    before it is built, never changed, saved); with none given, or one the game has not, it takes the world's
+    first. The cat answers for itself: `kind_name()` (its look's name), `icon()` (its picture) and
+    `look_definition()`.
+  - **Its picture is its own.** Events (the hunger hint, a rise of the bond), the founding card, a chat's
+    bubble (`"picture": "pet"` in `social.json`, which a deed carries as `pet_picture`) and the row on a
+    dwarf's sheet show the colony's own cat. How to play, which a title screen can open, shows the ginger.
+  - **Names.** `cat_names.json` has `names`, which any cat may have, and `look_names`, for one look alone (a
+    ginger is not suggested Soot, nor a black cat Nutmeg; a name two looks may have is in both lists).
+    `suggest_pet_name(world_seed, index, look)` draws from both in an order the seed picks, and none repeats
+    before all have been drawn.
+  - **A new look** is its three parts in `wildlife.mjs` (`cat/<look>_<part>`, in colours of its own,
+    `cat:<look>_<role>` in `voxel_wildlife.json`), its head's icon in `icons.mjs` and its entry in `looks`.
+    No script names a look.
+- **Protected.** `GrazerAgent.is_pet()` reads the species' `pet`. The manager never names a pet prey
+  (`prey_allowed`), refuses `remove_animal` for it whatever the cause (so a hunt records no pressure), and
+  counts it in no population: those counts are by species id, and its record is in its own `cats` array of the
+  `wildlife` save section, never `rabbits`. `spawn_pet(near, pet_name, seed_value)` makes the one cat, where
+  `pet_spot(near)` finds standing room within `settle.spot_radius` of the flag, and a second call returns the
+  cat it has; `pet()` is the cat, or null before the founding; `pets()` is every pet the colony has, in the
+  order they came (one today; what Colony dwarves' Pets section lists); `WildlifeManager.find(tree)` finds the
+  owner (its group is `WILDLIFE_GROUP`).
+- **It arrives with the flag.** `FlagPlacementController._place_flag` brings it after the Workers, in the
+  look the world's seed gives (`pet_look()`; the founding card shows that cat, `pet_picture()`) and under the
+  name the founding card's second field holds (doc 23); Events: "3 dwarves and Biscuit the cat have arrived
+  with the flag." (`founded_with_cat`; the cat's name is a field). A flag that moves takes its home with it
+  (`set_pet_home`). With no standing room near the flag there is no cat, and Events names only the dwarves.
+- **What it does.** `CatAgent` runs `behaviors`, an ordered list of small components in
+  `scripts/components/Cat*.gd` (no `class_name`; `CatBehavior` is the contract): each frame each answers
+  `tick(cat, seconds, hours)` and the first to answer true has the cat, and the shared grazer's hops, support
+  and falls carry on under them. `_make_behaviors` assembles the list, so a new behaviour is one line, tuned
+  under a key of its own in `cat.json`. The order is eating (`CatFeeding`), company (`CatCompany`), lying
+  beside its person's bed (`CatSleepBeside`) and the wander (`CatWander`). A behaviour moves the cat only through `is_free`, `hold`, `hop_to`,
+  `hop_cells`, `step_toward`, `heading`, `is_rest_time`, `is_at_ease`, `appetite`, `feed` and `is_near`. `CatWander` is last: it strolls
+  about home (`stay_within`, `home_pull`), sits and turns its head, and naps for 30 to 80 seconds, mostly in
+  the rest hours (10 to 16 and 23 to 4). The cat never flees: `CatAgent.advance` passes the shared grazer no
+  threats, and its `threat_radius` is 0. Its activities are the codes `wandering`, `sitting` and `napping`, with
+  words in `animal_words.json`.
+- **What it eats (doc 321, step 2).** Hunger is the shared grazer's number, 0 full to 1 starving, rising
+  0.03 an hour (a day's food is about one fish, which takes off 0.6); it is hungry from 0.5 and famished from
+  0.8 (`CatAgent.appetite()`, the card's Appetite row), it never kills, hurts or removes the cat, and it is
+  capped at 1. `CatFeeding`, the first behaviour, tries three ways in the owner's order (`feeding.order`, each
+  a `CatMeal` in its own file, tuned under its own key of `feeding`); a way that fails waits its own
+  `retry_hours` and the next is tried. A way begins when the cat is at ease (`is_at_ease`: free, or only napping), so a hungry
+  cat does not sleep through its dinner; a sit ends in seconds, and the company's hold ends when the cat wants none.
+  - **A fish from storage, from hungry** (`CatFromStore`). A fish is a good whose `food.kind` is `food_kind`
+    ("fish": the four fresh fish and dried fish). The cat looks for one within 40 blocks with the dwarves' own
+    search and claim, not a copy: `StockpileManager.advance_material_quote` (a few microseconds a frame; its
+    `max_distance` is the cat's radius, along the axes as the quote counts distance, and an older stack counts
+    `route_margin_blocks` nearer, so it finishes a fish before it rots), `StorageComponent.reserve_portion`
+    under a claim id no dwarf has (`CatFromStore.CLAIM`, -321: nothing resolves it to a dwarf or lists it as a
+    hauler), a withdrawal stand beside the stack, and `take_portion`, which leaves the store for good.
+    **Dwarves come first:** it does not touch the stores while the colony holds fewer days of food than the
+    Colony page calls Short (`ColonyVitals.is_short`: `short_days()`, three, typed once in `settlement_page.json`), and
+    checks again at the store before it takes the fish. It walks there on its own hops by `CatRoute`, an
+    incremental A* over AnimalNavigation (the cat's two cells of clearance, never the dwarves' NavGrid), within
+    twice the radius (`route.detour`) round walls and through doorways, leaning toward its goal (`route.greed`),
+    a trip of 60 hops in `CatFeedingTest`. A stack
+    with no stand it can reach is passed over, six at most. It eats four seconds, head down.
+  - **Fishing, from famished, with no fish it may take** (`CatFishing`). The nearest bank within 24 blocks that
+    it can stand on beside a generated water with fish left (`FishingSystem.water_of_spot`, never in a cave
+    the colony has not found: Hard Rule 11); it sits about a minute (50 to 70 seconds), then
+    `FishingSystem.draw_fish(water)` takes one fish's worth from that water's stock, saved as a catch is; a
+    Fished-out water refuses and the way fails (doc 42 "Fishing"). A catch is eaten on the spot.
+  - **Hunting, from famished** (`CatHunting`). A rabbit within 24 blocks or a duck on the bank, chased at a
+    quick stride for at most 10 seconds and caught inside 1.2 blocks. The prey rules are the wolf's and the
+    manager's own: `nearest_prey`, `prey_allowed` and `capture_prey` (which `_update_wolf_target` and
+    `_try_capture` call too), over the cat's own prey table in `cat.json` (a rabbit with 40 left alive, a duck
+    with 8; a meal takes off 0.6 and satisfies the cat 24 hours, in which it hunts no more, as a wolf is). A
+    duck answers for itself with `can_be_caught_afoot()`: only `mode` "land". A catch is removed as
+    "predation", which is never hunting pressure. The catch is eaten on the spot.
+  - **Nothing works:** a hungry cat waits and sits. Famished for `hint_after_hours` (2) with no way working,
+    Events says once for the spell: "Biscuit is hungry. A fish in storage would be welcome." (`cat_hungry`,
+    the cat's icon, its place). While the colony is Short of food (`ColonyVitals.is_short`, the check the store
+    way makes) it says instead: "Biscuit is hungry. Food is short, so Biscuit is leaving what there is to the
+    dwarves." (`cat_hungry_short`), so the line never asks for a fish the cat would not take; `CatFeeding`
+    picks the code, the words are in `event_log.json`. It does not play while it is hungry or a way holds it
+    (`CatAgent.wants_company()`; `is_busy` on each behaviour); nothing hurts it.
+  - **After a meal far from home** (beyond the species' `home_radius`) the cat walks back by a route, round
+    walls and through doorways, until it is within `wander.stay_within`: its wander only drifts home, and a
+    wall stops it (a cat that ate in a hall behind a wall would live there). It is held meanwhile (`is_busy`).
+  - Its activities are the codes `seeking_fish`, `going_fishing`, `fishing`, `eating` and `stalking_rabbit` or
+    `stalking_duck` (the code is the prey's own in `cat.json`), each with a pose in `CatAgent._meal_pose`. Its
+    card shows the appetite under the activity: Fed, Hungry or Famished.
+  - The searches are bounded: the store quote takes `store.search_usec` (300) a frame, and a route or a bank
+    search looks at `route.per_tick` cells or `route.usec` microseconds a frame, whichever comes first, over
+    at most `route.nodes` cells. A cell costs about forty microseconds.
+- **Rooms.** A door piece has no collision (`collision_regions` is empty) and animal navigation knows nothing
+  of rooms or privacy, so a cat walks through any doorway its two cells of clearance fit.
+  `step_toward(goal, code, reach, budget)` routes round walls and through a doorway with the bounded search the
+  wolf uses; `CatTest` walks the cat through a real door into a closed room.
+- **Company (doc 321, step 3).** `CatCompany` (cat.json's `company`) sits above the wander in the list and
+  is what dwarves play through (`CatAgent.company`; the dwarf's side is `DwarfPetPlay`, doc 41 "Company").
+  A dwarf that sets out to play tells the cat (`welcome`); the cat sits where it is and faces the dwarf
+  (`turn_toward`, at most `turn_rate` radians a second) for at most `wait_seconds`, then, as the dwarf comes
+  (`begin_play`), holds still under the activity `being_petted` ("Being petted"), faces the dwarf and purrs in
+  motion through `_pose`: a body bob, its head lifted to the dwarf above it and its tail up and curling (the
+  numbers are `company.purr`; there are no sounds until step 5). It lets go when the play ends
+  (`finish_play`, the one place a play completes, which adds the play's bond points and gives back the dwarf's
+  tier after them; `release` for a play that did not complete), when the dwarf is freed, when a dwarf has kept it waiting too long, or when its own
+  `wants_company()` turns false, and then `hold("sitting", 0)` leaves the wander to choose. The cat is the
+  dwarf's partner and is never claimed: it keeps a guest for each dwarf that comes, nothing is reserved, and
+  nothing is saved (a loaded cat has none).
+- **The bond (doc 321, step 4).** `CatAgent.bonds` (`CatBonds`, `cat.json`'s `bond`): each dwarf has 0 to 100
+  points with the cat, by the dwarf's id, and they never fall. `add_bond(dwarf_id, reason)` is the one way to
+  earn them: `play` is 5 (`CatCompany.finish_play`, a play that lasted) and `night` is 2
+  (`DwarfCatSleep.wake`, a night with the cat beside the bed), and it gives back the dwarf's tier after them. The
+  tiers are Acquaintance, Friend from 20 and Best friend from 60 (codes `acquaintance`, `friend`, `best_friend`,
+  whose words are `bond` in `animal_words.json`). A rise to Friend or Best friend is an Events entry, once for
+  each rise (`cat_friend`, `cat_best_friend`: "Biscuit and Hema are friends now."), in the colony kind with the
+  cat's icon and Locate to the dwarf. The cat's **person** is the Friend or better with the most points; on a tie
+  the one who reached those points first (`CatBonds` keeps the dwarves in the order each last gained points),
+  and none while every bond is an Acquaintance's. A dwarf the colony no longer has stays in the bond and is left
+  out of the card and Events.
+- **Sleeping beside its person (doc 321, step 4).** `CatSleepBeside` (`cat.json`'s `sleep`) sits between the
+  company and the wander. While the person is settling down to sleep, asleep or waking (the dwarf's
+  `DwarfRestBehavior.lying_place()`, in a bed or on the ground) the cat sets off as soon as it is free or only
+  napping (a hop or a sit finishes first) to a cell within `within` (2) blocks of the cells they lie over and
+  within `near` (2) of the cell they wake on (so that it is near them when they wake; with no such cell, any
+  within `within`), never a doorway or the dwarf's own cell: the nearest by the way it walks (`CatRoute`, within
+  `radius` 40 blocks of where it begins), so it goes round walls and through a bedroom's doorway. It curls up there (`napping`, held a second at a time) and stays until they wake, when the wander has
+  it again (there is no route home as after a meal: the wander's pull toward home takes it out of a bedroom
+  by itself, slowly: in `CatBondTest` it was out of the room within two minutes). The trip is the activity `going_to_bed` ("Going to bed"). Eating and company come first in the list:
+  a cat at its meal, or one a dwarf is playing with, is not drawn away, and goes when it is free. A hungry cat
+  with no way to eat goes all the same, having nothing else to do. A bed it cannot reach (a shut room, another
+  level) is looked for again after `retry_hours` (1). It is the dwarf that wakes with it near that gets the
+  morning (doc 41, "Company"); only the person draws it, so another Friend's bed and an Acquaintance's do not.
+  Nothing of it is saved: a loaded cat finds its person's bed afresh.
+- **The card (doc 23).** The cat's card gives the title (its name), what kind of cat it is (its look's name) and
+  who it likes best on the line under it ("Ginger cat", then "Ginger cat · likes Hema best", or "Ginger cat ·
+  getting to know Hema" while the dwarf it knows best is only an Acquaintance), what it is doing, Follow, Locate and **Rename**. Its rows are Activity, Appetite, Its person
+  ("None yet" until it has one) and Knows ("Hema · Best friend, Orgrim · Friend", the Friends before the
+  Acquaintances, "Nobody yet"); the compact panel shows the line and the status, and the line's hover the list
+  (`Knows: …`). Rename (`perform_explorer_action`, then `ObjectExplorerController.ask_name`) asks for a name in a
+  small window with the settlement's rules (doc 23) and `rename_pet` applies it: the cat's `pet_name`, nothing else.
+- **In Colony dwarves (doc 23, "The Pets section").** The window's Pets tab lists every pet, a row each, with a
+  Details card for the selected one. What it shows is the pet's own: `pet_summary(cat)` gives its name, its
+  kind, its picture, what it is doing, its appetite with the tag tone it is shown in, its person ("None yet"
+  before it has one) with a note under the name (how well they know each other, or who it is getting to know),
+  a line for who it likes best ("Likes Hema best", "Getting to know Hema", "Knows nobody yet") and each dwarf it
+  knows as a name, a tier, a tone and a line ("Hema · Best friend"). The cat's explorer data carries the same
+  summary as `pet`, which is how the section's card knows a pet is its to show. The tones (`appetite_tone`,
+  `bond_tone`: fine, waiting or blocked) are tables in `animal_words.json` beside the words. `can_inspect(cat)`
+  says whether the slice shows it, so the list can keep a hidden pet's row and switch its Locate off.
+- **Saved** in `cats` as the shared animal state plus `pet` (its `name`, its `look`, its `bonds` and the optional
+  keys behaviours add; SaveSnapshotValidator's `CAT`). A cat's name keeps the settlement's rules (3 to 24 letters).
+  Its look is a code, and a cat saved in a look the game no longer has comes back in the world's own. The
+  bonds are a list of `{dwarf, points}` in the order each dwarf last gained points, which is how a tie is settled
+  the same way after a load (a save from before keeps none). Eating adds `satisfied_hours`, `famished_hours` and
+  `hinted` (its hunger is the shared state's `hunger`); a trip, a claim, a route and a wait after a failure are
+  never saved, so a cat restored mid-trip is an ordinary cat with its hunger, and a cat a load replaces gives its
+  claim back (`let_go`). Lying beside a bed is its position and `napping`, which are saved.
+- **Not yet:** sounds (doc 321, step 5).
+
 **2026-10-15 — Duck body clearance (doc 197):** duck bodies reuse inclusive
 raw-solid/placed-obstacle bounds across updates through AnimalNavigation's existing
 bounded main-thread cache (`solid_bounds_clear`). Terrain edits, placed
@@ -64,13 +237,13 @@ needs and population rules are unchanged.
 
 **Current scope — 2026-10-10:** rabbits, deer, wolves and ducks are live, including
 scheduled terrestrial/aerial arrivals. Current saves require all four species'
-arrays and initialization flags. Older development saves are not migrated; the
+arrays and initialization flags, and the colony cat's `cats` array (above). Older development saves are not migrated; the
 historical milestone notes describe earlier formats, not compatibility promises.
 
 **Art — Hearthblock (2026-10-21):** all four species are chibi Hearthblock animals
 (doc 256), authored in
 `tools/hearthblock/art/wildlife.mjs` and built by `tools/voxel_assets/wildlife.py`:
-23 parts (rabbit 3, deer 6, wolf 5 and duck 9). The duck has two folded-wing meshes
+23 parts (rabbit 3, deer 6, wolf 5 and duck 9), and the colony cat's three looks of three parts each make 32. The duck has two folded-wing meshes
 that show whenever it isn't flying. Each animal's joints are in its definition's
 `visual_pose`, and its visual root squashes and stretches (`GrazerAgent._squash_stretch`,
 amount in `visual_pose.squash`). Needs, predation, navigation, arrivals and saves keep
@@ -107,7 +280,7 @@ arrivals shipped subsequently in milestone 94; the reserve floors remain intact.
 ## Ownership and navigation
 
 `WildlifeManager` is a scene owner alongside DwarfDirector and CraftingManager.
-It alone loads the species files in `data/animals/` (rabbit, deer, wolf, duck), loads their
+It alone loads the species files in `data/animals/` (rabbit, deer, wolf, duck and the cat), loads their
 shared model parts, and owns generation, inspection and the `wildlife` save
 section. `GrazerAgent` owns common needs, decisions, terrain support and saved
 state; `RabbitAgent` supplies the original rabbit model/poses, while `DeerAgent`

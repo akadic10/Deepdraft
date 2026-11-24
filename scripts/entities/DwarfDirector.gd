@@ -23,10 +23,20 @@ const SLICE_OFF_Y: int = SliceController.MAX_SLICE_Y
 const Inspection = preload("res://scripts/components/DwarfInspection.gd")
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
 const Social = preload("res://scripts/components/DwarfSocial.gd")
+const Newcomers = preload("res://scripts/components/NewcomerArrivals.gd")
+## How often, in seconds, a newcomer on the road is looked at to see whether it has reached the camp.
+const ARRIVAL_CHECK_SECONDS := 0.5
 var _picking := Picking.new()
 ## The colony's company (doc 41, "Company"): hellos in passing and chats. Every dwarf spawned or
 ## restored here is handed it, and it is ticked from _process.
 var _social := Social.new()
+## What this does as the arrival scheduler's provider for dwarves (doc 320, "The newcomers").
+var _newcomers := Newcomers.new()
+## Newcomers still walking in, by dwarf id: {"near": how near the flag counts as arrived, "retried": the
+## walk was ordered again once}. They are on the roster and registered with the task manager from the
+## first step, but out of the scheduler's idle pool until the walk is done.
+var _arriving: Dictionary = {}
+var _arrival_check := 0.0
 
 var _camera_rig: Node3D = null
 var _factory := DwarfFactory.new()
@@ -54,6 +64,7 @@ func _ready() -> void:
 	add_to_group(SaveManager.OWNER_GROUP)
 	add_to_group("object_explorer_provider")
 	add_to_group("dwarf_director")
+	add_to_group("arrival_provider")   # newcomers walk in through the arrival scheduler (doc 320)
 	_camera_rig = get_node_or_null(camera_path) as Node3D
 	_window_manager = get_node_or_null(window_manager_path) as UIWindowManager
 	_dock_ui = get_node_or_null(dock_ui_path) if not dock_ui_path.is_empty() else null
@@ -66,6 +77,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_social.tick(delta)
+	if not _arriving.is_empty(): _check_arrivals(delta)
 
 
 func get_social() -> RefCounted:
@@ -248,9 +260,10 @@ func spawn_squad_at_camera() -> int:
 		floori(_camera_rig.global_position.z))
 
 
-## Spawns a squad on standable ground in an expanding ring around (wx, wz).
-## Used by the DEV button (camera point) and the Settlement Flag flow (2b).
-func spawn_squad_at(wx: int, wz: int) -> int:
+## Spawns a squad on standable ground in an expanding ring around (wx, wz): `count` dwarves,
+## or `squad_size` (the DEV button's) when no count is given (0). The Settlement Flag flow
+## (2b) passes founding.json's number (doc 320).
+func spawn_squad_at(wx: int, wz: int, count: int = 0) -> int:
 	if not bool(WorldGenerator.get_streaming_stats().get("maps_ready", false)):
 		push_warning("DwarfDirector: maps not ready — cannot spawn yet.")
 		return 0
@@ -258,11 +271,12 @@ func spawn_squad_at(wx: int, wz: int) -> int:
 	var cx := clampi(wx, 0, WorldData.WORLD_SIZE_X - 1)
 	var cz := clampi(wz, 0, WorldData.WORLD_SIZE_Z - 1)
 
+	var wanted := count if count > 0 else squad_size
 	var spawned := 0
 	var ring := 0
-	while spawned < squad_size and ring <= 12:
+	while spawned < wanted and ring <= 12:
 		for cell in _ring_cells(cx, cz, ring):
-			if spawned >= squad_size:
+			if spawned >= wanted:
 				break
 			if _spawn_one(cell.x, cell.y):
 				spawned += 1
@@ -278,12 +292,18 @@ func _spawn_one(wx: int, wz: int) -> bool:
 	var ground_y := _standable_ground_y(wx, wz)
 	if ground_y < 0:
 		return false
+	_make_dwarf(Vector3i(wx, ground_y, wz))
+	return true
 
+
+## The next dwarf off the roster's stream (name, looks, traits: seeded by the world and the birth
+## index), standing on the floor cell `floor_cell` and registered with the task manager.
+func _make_dwarf(floor_cell: Vector3i) -> DwarfAgent:
 	var data := _factory.generate(_birth_index, _used_names)
 	var agent := _factory.spawn(data, _birth_index)
 	_birth_index += 1
 	# Stand on the TOP face of the surface block, centred on the cell.
-	agent.position = Vector3(float(wx) + 0.5, float(ground_y + 1), float(wz) + 0.5)
+	agent.position = Vector3(float(floor_cell.x) + 0.5, float(floor_cell.y + 1), float(floor_cell.z) + 0.5)
 	agent.social = _social
 	add_child(agent)
 	preload("res://scripts/components/UndergroundLighting.gd").bind_world_tree(agent)
@@ -291,7 +311,84 @@ func _spawn_one(wx: int, wz: int) -> bool:
 	agent.set_name_label_visible(_name_tags)
 	_agents.append(agent)
 	TaskManager.register_dwarf(agent)
-	return true
+	return agent
+
+
+# ── Newcomers (doc 320) ───────────────────────────────────────────────────────
+# The arrival scheduler's provider for dwarves. What it does is NewcomerArrivals': these only answer.
+
+func arrival_provider_key() -> String:
+	return Newcomers.KEY
+
+
+func arrival_ready() -> bool:
+	return _newcomers.is_ready(self)
+
+
+func arrival_pace(event: Dictionary) -> Dictionary:
+	return _newcomers.pace(event, self)
+
+
+func prepare_arrival(event: Dictionary, plan: Dictionary, _events: Node, deadline_usec: int = 0) -> Dictionary:
+	return _newcomers.prepare(event, plan, self, deadline_usec)
+
+
+func spawn_arrival_member(event: Dictionary, batch: Dictionary, _events: Node) -> String:
+	return _newcomers.spawn_member(event, batch, self)
+
+
+func cancel_arrival_preparation(_event_id: String) -> void:
+	_newcomers.cancel()
+
+
+## A cell to stand on beside the flag, where a newcomer's walk ends; (-1, -1, -1) before the founding.
+func camp_goal() -> Vector3i:
+	if settlement_anchor.y < 0: return Vector3i(-1, -1, -1)
+	for offset: Vector2i in [Vector2i(2, 0), Vector2i(-2, 0), Vector2i(0, 2), Vector2i(0, -2), Vector2i(3, 3), Vector2i(-3, 3),
+			Vector2i(3, -3), Vector2i(-3, -3), Vector2i.ZERO]:
+		var floor_cell: Vector3i = NavGrid.walkable_floor_at(settlement_anchor.x + offset.x, settlement_anchor.z + offset.y, settlement_anchor.y, 3)
+		if floor_cell.y >= 0: return floor_cell
+	return Vector3i(-1, -1, -1)
+
+
+## A newcomer at the route's first cell, set walking along it to the camp. They are held out of the
+## scheduler's idle pool until they are within `arrived_near` blocks of the flag, so nobody hands them
+## work they would walk the whole map to reach. Null when no dwarf can stand there.
+func spawn_newcomer(path: Array[Vector3i], arrived_near: float) -> DwarfAgent:
+	if path.is_empty(): return null
+	var agent := _make_dwarf(path[0])
+	TaskManager.notify_dwarf_unavailable(agent.dwarf_id)
+	_arriving[agent.dwarf_id] = {"near": arrived_near, "retried": false}
+	agent.start_route(path)
+	refresh_window()
+	return agent
+
+
+## Newcomers on the road: once one is within reach of the flag, or its route has ended, it is a dwarf of
+## the camp. A walk that ended short of the camp is ordered once more (the camp may have changed), and
+## when that fails the dwarf works from where it stands.
+func _check_arrivals(delta: float) -> void:
+	_arrival_check -= delta
+	if _arrival_check > 0.0: return
+	_arrival_check = ARRIVAL_CHECK_SECONDS
+	var camp := Vector2(settlement_anchor.x + 0.5, settlement_anchor.z + 0.5)
+	for dwarf_id: int in _arriving.keys():
+		var agent := TaskManager.get_agent(dwarf_id)
+		if agent == null:
+			_arriving.erase(dwarf_id)
+			continue
+		var held: Dictionary = _arriving[dwarf_id]
+		if Vector2(agent.global_position.x, agent.global_position.z).distance_to(camp) <= float(held.near):
+			_welcome_home(dwarf_id)
+		elif not agent.is_walking() and not agent.is_sleeping():
+			var goal := camp_goal()
+			if bool(held.retried) or goal.y < 0 or not agent.walk_to(goal): _welcome_home(dwarf_id)
+			else: held.retried = true
+
+
+func _welcome_home(dwarf_id: int) -> void:
+	_arriving.erase(dwarf_id)
+	TaskManager.notify_dwarf_idle(dwarf_id)
 
 
 ## A column is standable if it has a valid dry surface and no other dwarf
@@ -369,10 +466,14 @@ func serialize_state() -> Dictionary:
 	for agent in _agents:
 		if is_instance_valid(agent):
 			roster.append(agent.serialize_state())
+	var arriving: Array = []
+	for dwarf_id: int in _arriving:
+		arriving.append({"id": dwarf_id, "near": float(_arriving[dwarf_id].near), "retried": bool(_arriving[dwarf_id].retried)})
 	return {
 		"birth_index": _birth_index,
 		"settlement_anchor": SaveManager.pack_v3i(settlement_anchor),
 		"roster": roster,
+		"arriving": arriving,
 	}
 
 
@@ -428,6 +529,15 @@ func restore_state(state: Dictionary) -> void:
 				clampf(float(saved_cargo.get("spoil", 0.0)), 0.0, 1.0))
 			carried_index += 1
 		_birth_index = maxi(_birth_index, dwarf_id + 1)
+	# Newcomers still on the road walk on to the camp, out of the scheduler's reach until they arrive (doc 320).
+	_arriving.clear()
+	for held: Dictionary in state.get("arriving", []):
+		var walker := TaskManager.get_agent(int(held.id))
+		if walker == null: continue
+		_arriving[walker.dwarf_id] = {"near": float(held.near), "retried": bool(held.retried)}
+		TaskManager.notify_dwarf_unavailable(walker.dwarf_id)
+		var goal := camp_goal()
+		if goal.y < 0 or not walker.walk_to(goal): _welcome_home(walker.dwarf_id)
 	refresh_window()
 
 

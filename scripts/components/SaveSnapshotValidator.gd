@@ -18,7 +18,8 @@ const CONTAINER := {"stacks": [{"slot": TYPE_INT, "item": "item", "count": "posi
 const CARGO := {"item_key": "item", "count": "positive_int", "disallowed": TYPE_BOOL, "?instance_id": TYPE_STRING, "?material_id": "make", "?spoil": TYPE_FLOAT}
 ## What an event's words take (EventLog): numbers, proper names, and ids the game still has.
 const EVENT_FIELDS := {"?count": TYPE_INT, "?name": TYPE_STRING, "?item": "item", "?crop": "crop", "?profession": "profession",
-	"?season": "key", "?event": "key", "?edge": TYPE_STRING, "?where": "key", "?days": TYPE_FLOAT, "?field": TYPE_INT}
+	"?season": "key", "?event": "key", "?edge": TYPE_STRING, "?where": "key", "?days": TYPE_FLOAT, "?field": TYPE_INT,
+	"?pet": TYPE_STRING}
 const ANIMAL := {
 	"id": "key", "cell": "cell", "home": "cell", "target": "cell", "position": "vector",
 	"yaw": TYPE_FLOAT, "hunger": TYPE_FLOAT, "fatigue": TYPE_FLOAT, "activity": "state_code",
@@ -31,6 +32,12 @@ const ANIMAL := {
 const DUCK := {"flock_id":TYPE_STRING,"sex":"key","mode":"key","step_from":"vector",
 	"flight":["vector"],"flight_index":"positive_int","launch_left":TYPE_FLOAT,"flight_left":TYPE_FLOAT,
 	"quack_left":TYPE_FLOAT,"shore_left":TYPE_FLOAT}
+## The colony's cat (doc 321): the animal state above, and `pet`: its name, its look (a code of cat.json's
+## looks, which the wildlife owner holds: it makes a cat whose look the game no longer has in the look the
+## world's seed gives), and whatever its behaviours keep (each an optional "?key" here, as the steps that
+## add them list them).
+const CAT := {"pet": {"name": TYPE_STRING, "look": "key", "?satisfied_hours": TYPE_FLOAT, "?famished_hours": TYPE_FLOAT, "?hinted": TYPE_BOOL,
+	"?bonds": [{"dwarf": TYPE_INT, "points": TYPE_INT}]}}
 const EVENT_PLAN := {"id": "key", "due": TYPE_FLOAT, "count": "positive_int", "roll": TYPE_FLOAT, "seed": "rng"}
 const ACTIVE_EVENT := {
 	"id": "key", "due": TYPE_FLOAT, "count": "positive_int", "roll": TYPE_FLOAT, "seed": "rng",
@@ -95,7 +102,7 @@ const SCENE := {
 		"height": TYPE_INT, "built": TYPE_INT, "?materials": ["material"], "?required_material_id": "material", "mode": TYPE_STRING, "progress": TYPE_FLOAT}], "next_id": TYPE_INT},
 	"items": {"loose": [{"item_key": "item", "position": "vector", "rotation_y": TYPE_FLOAT,
 		"count": "positive_int", "disallowed": TYPE_BOOL, "?instance_id": TYPE_STRING, "?material_id": "make", "?spoil": TYPE_FLOAT}]},
-	"dwarves": {"birth_index": TYPE_INT, "settlement_anchor": "cell", "roster": [{
+	"dwarves": {"birth_index": TYPE_INT, "settlement_anchor": "cell", "?arriving": [{"id": TYPE_INT, "near": TYPE_FLOAT, "retried": TYPE_BOOL}], "roster": [{
 		"id": TYPE_INT, "name": TYPE_STRING, "gender": TYPE_STRING, "appearance": {"*": TYPE_STRING},
 		"traits": ["trait"], "tastes": {"*": "key"}, "found_tastes": ["key"], "stats": {"*": TYPE_INT}, "?health": TYPE_FLOAT, "profession": "profession", "profession_experience": {"*": TYPE_INT},
 		"?catch_log": {"?caught": {"*": TYPE_INT}, "?big": TYPE_INT, "?dried": TYPE_INT, "?day": TYPE_INT, "?today": TYPE_INT, "?best": TYPE_INT, "?best_day": TYPE_INT},
@@ -109,6 +116,8 @@ const SCENE := {
 			"?solo_recreation_memory_hours":TYPE_FLOAT,
 			"?grill_memory_hours":TYPE_FLOAT,"?grill_together_memory_hours":TYPE_FLOAT,
 			"?hello_hours":TYPE_FLOAT,"?chat_hours":TYPE_FLOAT,"?chat_bonus":TYPE_FLOAT,"?chat_with":TYPE_STRING,
+			"?pet_hours":TYPE_FLOAT,"?pet_bonus":TYPE_FLOAT,"?pet_with":TYPE_STRING,"?pet_retry_hours":TYPE_FLOAT,
+			"?cat_sleep_hours":TYPE_FLOAT,"?cat_sleep_with":TYPE_STRING,
 			"cold_sleep_hours":TYPE_FLOAT,"cold_memory_hours":TYPE_FLOAT,
 			"chilly_sleep_hours":TYPE_FLOAT,"chilly_memory_hours":TYPE_FLOAT,
 			"hot_sleep_hours":TYPE_FLOAT,"hot_memory_hours":TYPE_FLOAT,
@@ -118,9 +127,9 @@ const SCENE := {
 		"carried_items": [CARGO], "equipment": {"*": TYPE_STRING},
 	}]},
 	"wildlife": {"initialized": TYPE_BOOL, "rabbits": [ANIMAL], "deer_initialized": TYPE_BOOL,
-		"deer": [ANIMAL], "wolf_initialized": TYPE_BOOL, "wolves": [ANIMAL], "duck_initialized":TYPE_BOOL,"ducks":["duck"]},
-	"world_events": {"initialized": TYPE_BOOL, "serial": TYPE_INT, "rng": "rng",
-		"schedules": {"*": {"next": EVENT_PLAN, "active": "active_event"}},
+		"deer": [ANIMAL], "wolf_initialized": TYPE_BOOL, "wolves": [ANIMAL], "duck_initialized":TYPE_BOOL,"ducks":["duck"],"cats":["cat"]},
+	"world_events": {"initialized": TYPE_BOOL, "serial": TYPE_INT,
+		"schedules": {"*": {"next": EVENT_PLAN, "active": "active_event", "draws": TYPE_INT}},
 		"pressure": {"*": {"x": TYPE_FLOAT, "z": TYPE_FLOAT, "level": TYPE_FLOAT, "day": TYPE_FLOAT}},
 		"history": [{"id": "key", "result": TYPE_STRING, "count": TYPE_INT, "day": TYPE_FLOAT}]},
 	"worker_crafting": {"orders": [{"id":"positive_int","recipe": "recipe", "quantity": "positive_int", "maintain": TYPE_BOOL,
@@ -505,6 +514,17 @@ static func _validate(value: Variant, rule: Variant, path: String, catalogs: Dic
 			return ""
 		return "%s must be %s." % [path, type_string(rule)]
 	match rule:
+		"cat":
+			for schema: Dictionary in [ANIMAL, CAT]:
+				var error := _validate(value, schema, path, catalogs)
+				if not error.is_empty(): return error
+			# A cat is named in the rules a settlement's name keeps (doc 321).
+			if not SettlementName.is_valid(value.pet.name): return path + " has an invalid name."
+			# A bond is a dwarf's id and the points it has (CatBonds holds them between none and the most a bond has).
+			for bond: Dictionary in value.pet.get("bonds", []):
+				if bond.dwarf < 0 or bond.points < 0: return path + " has an invalid bond."
+			if value.hop_seconds <= 0 or value.hop_progress < 0 or value.hop_progress > 1: return path + " has invalid movement progress."
+			return ""
 		"duck":
 			for schema: Dictionary in [ANIMAL,DUCK]:
 				var error := _validate(value,schema,path,catalogs)

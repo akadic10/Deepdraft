@@ -20,7 +20,9 @@ func _run() -> void:
 	scene.add_child(wildlife); wildlife.set_process(false)
 	if "--staged" in OS.get_cmdline_user_args(): preload("res://tools/voxel_assets/WildlifeGallery.gd").stage_models(wildlife)
 	var count := 0
-	for table in [wildlife._models,wildlife._deer_models,wildlife._wolf_models,wildlife._duck_models]:
+	var tables: Array=[wildlife._models,wildlife._deer_models,wildlife._wolf_models,wildlife._duck_models]
+	for look: String in wildlife._cat_models: tables.append(wildlife._cat_models[look])   # the cat's models are kept by look (doc 321)
+	for table: Dictionary in tables:
 		for part: PackedScene in table.values():
 			count+=1
 			expect(part.resource_path.begins_with("res://assets/models/animals/"),"production model path")
@@ -40,20 +42,30 @@ func _run() -> void:
 					if color.a<.999: opaque=false
 				expect(opaque,"opaque vertex colors")
 			asset.free()
-	expect(count==23,"all 23 parts")
-	for species in ["rabbit","deer","wolf","duck"]:
-		var actor: Node3D=wildlife.call("add_"+species,species+":geometry",Vector3i(40,21,40),155)
+	expect(count==32,"all 32 parts")
+	# Every species, and the cat once in each of its looks (doc 321): `species` names the kind in the messages.
+	var kinds: Array=[["rabbit",""],["deer",""],["wolf",""],["duck",""]]
+	for look: String in wildlife.cat_definition.looks: kinds.append(["cat",look])
+	for kind: Array in kinds:
+		var species: String=kind[0]
+		var actor: Node3D=wildlife.add_cat("cat:geometry:"+kind[1],Vector3i(40,21,40),155,"",kind[1]) if species=="cat" else wildlife.call("add_"+species,species+":geometry",Vector3i(40,21,40),155)
+		if species=="cat":
+			expect(actor.look==kind[1],"a cat made "+kind[1]+" is "+kind[1])
+			species=kind[1]+" cat"
 		if species in ["deer","wolf"]:
 			for leg: Node3D in actor.legs:
 				expect(leg.get_node("Knee").get_child_count()==1,species+" movable lower leg")
 		var before: Dictionary=actor.serialize_state()
-		for activity in ["idle","exploring","grazing" if species!="wolf" else "eating","sleeping"]:
+		var activities := ["idle","exploring","grazing" if species!="wolf" else "eating","sleeping"]
+		# The cat's own activities (doc 321): all that pose it, so no look's lowered head or tail meets the ground.
+		if kind[0]=="cat": activities=["idle","wandering","sitting","napping","being_petted","eating","fishing","stalking_rabbit","stalking_duck"]
+		for activity in activities:
 			var low := INF
 			var high := -INF
 			for i in 64:
-				actor.activity=activity; actor.hop_progress=float(i)/64 if activity=="exploring" else 1.0
+				actor.activity=activity; actor.hop_progress=float(i)/64 if activity in ["exploring","wandering"] else 1.0
 				actor.pose_time=float(i)*TAU/64
-				if species=="duck": actor.mode="land"
+				if kind[0]=="duck": actor.mode="land"
 				actor._pose()
 				var meshes: Array[Node]=[]
 				for mesh in VoxelShadows.visual_meshes(actor.visual):
@@ -63,7 +75,7 @@ func _run() -> void:
 				# Squash and stretch (doc 256) scales only the root, keeping its volume.
 				var root_scale: Vector3=actor.visual.scale
 				expect(absf(root_scale.x*root_scale.y*root_scale.z-1.0)<.002 and is_equal_approx(root_scale.x,root_scale.z) and absf(root_scale.y-1.0)<=.2,species+" volume-kept squash")
-				if activity!="exploring": expect(root_scale.is_equal_approx(Vector3.ONE),species+" unit visual root at rest")
+				if not activity in ["exploring","wandering"]: expect(root_scale.is_equal_approx(Vector3.ONE),species+" unit visual root at rest")
 				var bounds := _local_bounds(actor,meshes)
 				low=minf(low,bounds.position.y); high=maxf(high,bounds.end.y)
 			expect(low>=-.025,species+" ground clearance "+activity+" %.4f"%low)

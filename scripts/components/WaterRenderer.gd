@@ -170,30 +170,36 @@ func _invalidate_view() -> void:
 ## steady river 73% of tile changes per tick are under 1/1024 block (2026-10-22
 ## probe); redrawing each one kept the mesh queue seconds behind. A level that moved
 ## also counts for the tile it borders. Water that comes or goes moves banks, falls
-## and their foam, so it counts for every tile whose halo holds it.
+## and their foam, so it counts for every tile whose halo holds it; so does water that
+## redraws in another tone, which moves the bands of the deeper water round it.
 func _on_surface_changed(cells: Array) -> void:
 	var flow = WaterManager.flow
 	var standing := roundi(WaterManager.standing_depth*Flow.UNITS)
-	var step := roundi(float(WorldGenerator.water_profile.rendering.redraw_level_step)*Flow.UNITS)
+	var look: Dictionary = WorldGenerator.water_profile.rendering
+	var step := roundi(float(look.redraw_level_step)*Flow.UNITS)
+	var depths: Array = look.tone_depths
 	for cell: Vector3i in cells:
 		var units := int(flow.mass.get(cell,0))
 		var home := Vector2i(cell.x>>5,cell.z>>5)
 		var stands := units >= standing
-		var flipped := stands
+		# Whether the change reaches every tile whose halo holds the cell.
+		var wide := stands
 		if _last_inputs.has(home):
 			var built: Dictionary = _last_inputs[home]
 			# A tile drawn empty keeps no mass, only which of its water stood unseen.
 			var before := int(built.mass.get(cell,0))
-			flipped = (before >= standing or built.hidden.has(cell)) != stands
-			if not _pending.has(home) and (flipped or (_draws(built) and absi(units-before) >= step)): _queue_tile(home)
+			wide = (before >= standing or built.hidden.has(cell)) != stands
+			var moved := _draws(built) and absi(units-before) >= step
+			if not _pending.has(home) and (wide or moved): _queue_tile(home)
+			if moved and Palette.tone_index(depths,float(units)/Flow.UNITS) != Palette.tone_index(depths,float(before)/Flow.UNITS): wide = true
 		elif not _pending.has(home): _queue_tile(home)
-		var reach := MeshBuilder.HALO+1 if flipped else 1
+		var reach := MeshBuilder.HALO+1 if wide else 1
 		var local := Vector2i(cell.x&31,cell.z&31)
 		if local.x >= reach and local.x < 32-reach and local.y >= reach and local.y < 32-reach: continue
 		for offset: Vector2i in AROUND:
 			var tile := Vector2i((cell.x+offset.x*reach)>>5,(cell.z+offset.y*reach)>>5)
 			if tile == home or _pending.has(tile): continue
-			if flipped or not _last_inputs.has(tile): _queue_tile(tile)
+			if wide or not _last_inputs.has(tile): _queue_tile(tile)
 			else:
 				var built: Dictionary = _last_inputs[tile]
 				if _draws(built) and absi(units-int(built.mass.get(cell,0))) >= step: _queue_tile(tile)

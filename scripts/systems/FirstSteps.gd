@@ -9,9 +9,13 @@ extends Node
 ##   a step done early ticks itself and nothing can lock. A tick is kept for the colony in
 ##   `user://first_steps.cfg`, under its name, founding day and world seed, so a colony loaded
 ##   again does not start over and another colony never inherits it. Saves hold nothing.
-## - It shows only in a new colony: for `max_age_days` after the founding, until the steps are done,
-##   and while the Interface setting "First steps" is on. Finishing the last step, or hiding the
-##   card, turns the setting off for later colonies; Settings turns it on again.
+## - The steps come in chapters (doc 320): First steps, then Room for a newcomer. Each has its title, its
+##   finish and a window, `max_age_days` after the founding; a step names its chapter. The card shows the
+##   first chapter not finished whose window is open, so the second comes once the first is finished or
+##   its window has closed.
+## - It shows only in a new colony: while a chapter's window is open and its steps are not all done, and
+##   while the Interface setting "First steps" is on. Finishing the last chapter, or hiding the card,
+##   turns the setting off for later colonies; Settings turns it on again.
 ## - A new world starts the flag tool by itself, so the first click is the flag.
 ## - A step done is a line in the colony's events, said by one of the dwarves.
 ## - The card (FirstStepsCard) and the ring (GuideRing) live on a layer of their own (21).
@@ -27,6 +31,7 @@ const NOWHERE := Vector3i(-1, -1, -1)
 const Rules = preload("res://scripts/components/FirstStepRules.gd")
 const Facts = preload("res://scripts/components/GuideFacts.gd")
 const Point = preload("res://scripts/components/GuidePoint.gd")
+const Vitals = preload("res://scripts/components/ColonyVitals.gd")
 const Wording = preload("res://scripts/components/Wording.gd")
 const JsonData = preload("res://scripts/registries/JsonData.gd")
 const Card = preload("res://scripts/ui/FirstStepsCard.gd")
@@ -38,14 +43,17 @@ const Ring = preload("res://scripts/ui/GuideRing.gd")
 @export var details_path: NodePath
 
 var _steps: Array = []
+var _chapters: Array = []
 var _words := {}
 var _settings := {}
 var _done := {}               # step id -> true: what this colony has done
 var _colony := ""             # whose progress it is: the settlement's name and founding day
-var _primed := false          # the first reading of a colony is its past, not news
+var _primed_chapter := -1     # the chapter whose first reading was taken: a chapter's first reading is its past, not news
+var _chapter := -1            # the chapter on show; -1 when none is
 var _active := false
 var _folded := false
-var _closing := -1            # ticks left before a finished card goes away; -1 until the last step
+var _closing := -1            # ticks left before a finished chapter's finish goes away; -1 until one is finished
+var _closing_chapter := -1    # the chapter whose finish is on show
 var _quiet := 0
 var _flag_offered := false
 var _point := {}
@@ -61,9 +69,10 @@ func _ready() -> void:
 	add_to_group(STEPS_GROUP)
 	var data := JsonData.read_dict(DATA_PATH)
 	_steps = data.get("steps", [])
+	_chapters = data.get("chapters", [])
 	_words = data.get("words", {})
 	_settings = data.get("settings", {})
-	for problem in Rules.problems(_steps): push_error("FirstSteps: " + problem)
+	for problem in Rules.problems(_steps, _chapters): push_error("FirstSteps: " + problem)
 	_facts = Facts.new(get_tree())
 	_dock = get_node_or_null(dock_ui_path) as DockUI
 	var layer := CanvasLayer.new()
@@ -103,6 +112,12 @@ func is_active() -> bool:
 	return _active
 
 
+## Whether the card on show says what the tip `tip_id` says: a chapter lists the tips its steps repeat
+## (`tips` in first_steps.json), and a tip is quiet while it is told on the card (GuideTips).
+func says_tip(tip_id: String) -> bool:
+	return _active and _chapter >= 0 and (_chapters[_chapter].get("tips", []) as Array).has(tip_id)
+
+
 ## The view the card was last given: its words, its steps and what the first not done asks.
 func view() -> Dictionary:
 	return _view
@@ -121,9 +136,10 @@ func hide_steps() -> void:
 
 ## Show me: the camera goes to what the step asks for (a tree, a boulder, the camp).
 func show_me() -> void:
-	var current := Rules.current_index(_steps, _done)
+	var chapter_steps := _chapter_steps(_chapter)
+	var current := Rules.current_index(chapter_steps, _done)
 	if current < 0: return
-	var cell := _where(String(_steps[current].get("show", "")))
+	var cell := _where(String(chapter_steps[current].get("show", "")))
 	var rig := get_node_or_null(camera_path) as Camera
 	if cell != NOWHERE and rig != null: rig.locate_position(Vector3(cell) + Vector3(0.5, 0.0, 0.5))
 
@@ -139,42 +155,60 @@ func _tick() -> void:
 	if flag == null or SaveManager.is_loading(): return
 	var founded := flag.is_founded()
 	var age := WorldClock.elapsed_days() - float(flag.founded_day) if founded else 0.0
-	_active = VideoSettings.value("first_steps") == "on" and age < float(_settings.max_age_days)
 	if founded and _colony.is_empty():
 		_colony = "%s@%d@%d" % [flag.settlement_name, flag.founded_day, WorldGenerator.world_seed]
 		_load_progress()
 	if founded and _flag_offered and flag.is_active(): flag.deactivate()
+	_chapter = _look(age) if VideoSettings.value("first_steps") == "on" else -1
+	_active = _chapter >= 0
 	if not _active:
 		_publish({})
 		return
 	if not founded: _offer_flag(flag)
+	var chapter_steps := _chapter_steps(_chapter)
+	var current := Rules.current_index(chapter_steps, _done)
+	_point = Rules.point(chapter_steps[current], _facts.value) if current >= 0 else {}
+	_publish(_build_view(_chapter))
+
+
+## One look at the colony: the chapter to show (FirstStepRules.chapter), its steps now done, a dwarf's word for
+## each, and the chapter's finish when its last step is done in front of the player. A chapter's first look is
+## its past, not news: what the colony had done is ticked in silence, and a chapter all done at that look is
+## passed over for the next. A finish stays on show `finished_ticks` ticks; then the next chapter comes, or,
+## after the last, the setting goes off for later colonies. The chapter to show, or -1 for none.
+func _look(age: float) -> int:
 	_facts.begin_tick()
-	var news: Array[String] = []
-	for step: Dictionary in _steps:
-		var id := String(step.id)
-		if not _done.has(id) and Rules.is_done(step, _facts.value):
-			_done[id] = true
-			news.append(id)
-	if not news.is_empty(): _save_progress()
-	if _primed:
-		for id in news: _praise(id)
-	var current := Rules.current_index(_steps, _done)
-	if current < 0 and _closing < 0:
-		if not (_primed and not news.is_empty()):
-			_active = false   # already done when first seen: nothing to show
-			_publish({})
-			return
-		_closing = int(_settings.finished_ticks)
-		_speak("first_steps_done", "")
-	elif _closing == 0:
+	for attempt in _chapters.size() + 1:
+		var chapter := _closing_chapter if _closing >= 0 else Rules.chapter(_chapters, _steps, _done, age)
+		if chapter < 0: return -1
+		var chapter_steps := _chapter_steps(chapter)
+		var news: Array[String] = []
+		for step: Dictionary in chapter_steps:
+			var id := String(step.id)
+			if not _done.has(id) and Rules.is_done(step, _facts.value):
+				_done[id] = true
+				news.append(id)
+		if not news.is_empty(): _save_progress()
+		var primed := _primed_chapter == chapter
+		_primed_chapter = chapter
+		if primed:
+			for id in news: _praise(id)
+		if not Rules.all_done(chapter_steps, _done): return chapter
+		if _closing < 0:
+			if not (primed and not news.is_empty()): continue   # done when first seen: nothing of it to show
+			_closing = int(_settings.finished_ticks)
+			_closing_chapter = chapter
+			_speak(String(_chapters[chapter].done_line), "")
+			return chapter
+		if _closing > 0:
+			_closing -= 1
+			return chapter
 		_closing = -1
-		VideoSettings.set_value("first_steps", "off")   # the tick this calls publishes the empty card
-		return
-	elif _closing > 0:
-		_closing -= 1
-	_primed = true
-	_point = Rules.point(_steps[current], _facts.value) if current >= 0 else {}
-	_publish(_build_view(current))
+		_closing_chapter = -1
+		if chapter == _chapters.size() - 1:
+			VideoSettings.set_value("first_steps", "off")   # the tick this calls publishes the empty card
+			return -1
+	return -1
 
 
 func _publish(view: Dictionary) -> void:
@@ -189,21 +223,32 @@ func _aim_ring() -> void:
 	_ring.aim(_dock, _point if _active else {})
 
 
-func _build_view(current: int) -> Dictionary:
+## The steps of a chapter, in order ([] for none).
+func _chapter_steps(chapter: int) -> Array:
+	if chapter < 0 or chapter >= _chapters.size(): return []
+	return Rules.steps_of(_steps, _chapters, String(_chapters[chapter].id))
+
+
+## The card's view of a chapter: its title, its steps and what the first not done asks. The words of a step may
+## name the days of food a newcomer wants ({days}), which ColonyVitals says.
+func _build_view(chapter: int) -> Dictionary:
+	var chapter_steps := _chapter_steps(chapter)
+	var current := Rules.current_index(chapter_steps, _done)
+	var fields := {"days": roundi(Vitals.short_days())}
 	var rows: Array = []
 	var done := 0
-	for index in _steps.size():
-		var step: Dictionary = _steps[index]
+	for index in chapter_steps.size():
+		var step: Dictionary = chapter_steps[index]
 		var finished := _done.has(String(step.id))
 		if finished: done += 1
 		var row := {"id": String(step.id), "line": String(step.line), "done": finished, "current": index == current}
 		if index == current:
-			row.how = String(step.hows[_point.how]) if _point.has("how") else String(step.how)
+			row.how = Wording.fill(String(step.hows[_point.how]) if _point.has("how") else String(step.how), fields)
 			row.pictures = Point.pictures(_point)
 			row.can_show = not String(step.get("show", "")).is_empty()
 		rows.append(row)
-	return {"visible": true, "title": _words.title, "count": Wording.fill(_words.count, {"done": done, "total": _steps.size()}),
-		"folded": _folded, "finished": _closing >= 0, "finished_line": _words.finished, "steps": rows,
+	return {"visible": true, "title": _chapters[chapter].title, "count": Wording.fill(_words.count, {"done": done, "total": chapter_steps.size()}),
+		"folded": _folded, "finished": _closing >= 0, "finished_line": _chapters[chapter].finished, "steps": rows,
 		"show_me": _words.show_me, "show_me_tip": _words.show_me_tip, "hide_tip": _words.hide_tip,
 		"fold_tip": _words.unfold_tip if _folded else _words.fold_tip}
 

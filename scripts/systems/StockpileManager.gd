@@ -329,9 +329,12 @@ func _withdraw_from(sources: Array, keys: Array[String], near: Vector3i, dwarf_i
 ## Read-only, resumable material search. Compare storage with loose goods;
 ## withdrawal happens only after the scheduler has chosen a reachable worker.
 ## quality_margin and key_margins are ItemDropManager.advance_material_quote's: a better tool
-## before a nearer one, and a kind of food gone without before a nearer one.
+## before a nearer one, and a kind of food gone without before a nearer one. A `max_distance`
+## (not -1) passes over a stack farther than that, counted as the quote's `distance` is, along
+## the axes: the colony's cat looks no farther than its radius (doc 321).
 func advance_material_quote(keys: Array[String], near: Vector3i, query: Dictionary, deadline: int, excluded: Dictionary,
-		claim_owner := -1, material_id := "", instance_id := "", spoil_margin := 0.0, quality_margin := 0.0, key_margins := {}) -> bool:
+		claim_owner := -1, material_id := "", instance_id := "", spoil_margin := 0.0, quality_margin := 0.0, key_margins := {},
+		max_distance := -1) -> bool:
 	if query.is_empty():
 		query.merge({"sources":get_stores(), "index":0,
 			"slots":[], "slot_index":0, "best":{}, "score":INF, "distance":0x7FFFFFFF})
@@ -354,6 +357,7 @@ func advance_material_quote(keys: Array[String], near: Vector3i, query: Dictiona
 				if cell.x < 0 or excluded.has(cell): continue
 				var delta := cell-near
 				var distance := absi(delta.x)+absi(delta.y)+absi(delta.z)
+				if max_distance >= 0 and distance > max_distance: continue
 				# Meals take older food first (ItemDropManager.advance_material_quote).
 				var score := distance-spoil_margin*float(stack.get("spoil",0.0))-float(key_margins.get(String(stack.item),0.0))
 				if quality_margin != 0.0: score -= quality_margin*ItemQuality.step(ItemQuality.tier_of(String(stack.get("material_id",""))))

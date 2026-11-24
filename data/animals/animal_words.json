@@ -1,5 +1,5 @@
 {
-  "__comment": "The words shown for what an animal is doing and for where its arrival stands (doc 45), read by WildlifeManager.words_of. Animals, saves and tests name these by the code on the left; only the inspector shows the words. Not a species file: WildlifeManager leaves it out of the species it reads from this folder.",
+  "__comment": "The words shown for what an animal is doing, for where its arrival stands, for how hungry the colony's cat is and for how well each dwarf knows it (doc 45), read by WildlifeManager.words_of. A tone table (appetite_tone, bond_tone) gives the tag tone its code is shown in where Colony dwarves lists the pets: fine is moss, waiting hay and blocked rust. Animals, saves and tests name these by the code on the left; only the inspector shows the words. Not a species file: WildlifeManager leaves it out of the species it reads from this folder.",
   "activity": {
     "idle": "Idle",
     "alert": "Alert",
@@ -19,6 +19,16 @@
     "resting": "Resting",
     "preening": "Preening",
     "walking": "Walking",
+    "wandering": "Wandering",
+    "sitting": "Sitting",
+    "napping": "Napping",
+    "going_to_bed": "Going to bed",
+    "seeking_fish": "Looking for a fish",
+    "going_fishing": "Going fishing",
+    "fishing": "Fishing",
+    "stalking_rabbit": "Stalking a rabbit",
+    "stalking_duck": "Stalking a duck",
+    "being_petted": "Being petted",
     "swimming": "Swimming",
     "seeking_safe_water": "Seeking safe water",
     "taking_off": "Taking off",
@@ -31,5 +41,35 @@
     "flying_inland": "Flying inland",
     "settled": "Settled",
     "journey_interrupted": "Journey interrupted"
+  },
+  "appetite": {
+    "fed": "Fed",
+    "hungry": "Hungry",
+    "famished": "Famished"
+  },
+  "appetite_tone": {
+    "fed": "fine",
+    "hungry": "waiting",
+    "famished": "blocked"
+  },
+  "bond": {
+    "acquaintance": "Acquaintance",
+    "friend": "Friend",
+    "best_friend": "Best friend",
+    "person_none": "None yet",
+    "knows": "{name} · {tier}",
+    "knows_none": "Nobody yet",
+    "knows_line": "Knows: {list}",
+    "likes": "{species} · likes {name} best",
+    "learning": "{species} · getting to know {name}",
+    "stands": "{pet}: {tier}",
+    "likes_line": "Likes {name} best",
+    "learning_line": "Getting to know {name}",
+    "alone_line": "Knows nobody yet"
+  },
+  "bond_tone": {
+    "acquaintance": "waiting",
+    "friend": "fine",
+    "best_friend": "fine"
   }
 }

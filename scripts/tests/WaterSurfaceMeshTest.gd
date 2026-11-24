@@ -31,10 +31,14 @@ func quads(tile: Vector2i) -> Array:
 	var found: Array = []
 	for i in range(0,vertices.size(),4):
 		var down: Array = []
-		for n in 4: down.append(arrays[Mesh.ARRAY_TEX_UV][i+n].x)
+		var bank := PackedByteArray()
+		for n in 4:
+			down.append(arrays[Mesh.ARRAY_TEX_UV][i+n].x)
+			# A corner's number is its bank's byte plus 256 times its shallows' (WaterShallowsTest).
+			bank.append(roundi(arrays[Mesh.ARRAY_CUSTOM1][i*4+n])&255)
 		found.append({"kind":roundi(arrays[Mesh.ARRAY_TEX_UV2][i].x),"value":arrays[Mesh.ARRAY_TEX_UV2][i].y,
 			"points":[vertices[i],vertices[i+1],vertices[i+2],vertices[i+3]],"normal":arrays[Mesh.ARRAY_NORMAL][i],"down":down,
-			"alpha":arrays[Mesh.ARRAY_COLOR][i].a,"bank":arrays[Mesh.ARRAY_CUSTOM1].slice(i*4,i*4+4),
+			"alpha":arrays[Mesh.ARRAY_COLOR][i].a,"bank":bank,
 			"foot":arrays[Mesh.ARRAY_CUSTOM2].slice(i*4,i*4+4),"lip":arrays[Mesh.ARRAY_CUSTOM3].slice(i*4,i*4+4)})
 	return found
 

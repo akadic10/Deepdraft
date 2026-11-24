@@ -48,6 +48,17 @@ func configure(data: Dictionary, id: String, origin: Vector3i, seed_value: int, 
 	_materials(visual)
 	Lighting.bind_world_tree(visual)
 
+## Whether this is the colony's pet (doc 321), which its species file says with `"pet": true`.
+## A pet is not wild: WildlifeManager counts it in no population or spacing, never names it prey
+## for a wolf, never removes it and keeps it out of hunting pressure.
+func is_pet() -> bool:
+	return bool(definition.get("pet", false))
+
+## Whether a hunter on foot (a wolf, the colony's cat) can catch this animal as it is now. A
+## duck on the water or in the air cannot; WildlifeManager.prey_allowed asks.
+func can_be_caught_afoot() -> bool:
+	return true
+
 func _build_visual(_models: Dictionary) -> void:
 	pass # Species supplies articulated model parts.
 

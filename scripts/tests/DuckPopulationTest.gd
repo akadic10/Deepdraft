@@ -47,7 +47,7 @@ func _run() -> void:
 				var sample: Dictionary = wildlife.duck_navigation.surface(Vector2i(cell.x,cell.z))
 				check(not sample.is_empty() and sample.water,"safe open water spawn")
 		print("DUCK_GROUPS ",seed_value," flocks=",groups.size()," river=",river_groups," planning_ms=",Time.get_ticks_msec()-started)
-		var settings: Dictionary = events.config.events[-1]
+		var settings: Dictionary = events.event_definition("duck_arrival")
 		var batch := {"id":"duck:test-arrival","count":3,"seed":"875323","attempt":0,"issued":0,"due":0.0,"wait":0.0}
 		var plan: Dictionary = {}
 		for attempt in 16:

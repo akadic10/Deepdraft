@@ -316,6 +316,294 @@
       "parts": [
         {
           "name": "main",
+          "cells": 1156,
+          "visual_triangles": 680,
+          "occlusion": true,
+          "shadow": {
+            "stride": 2,
+            "retained_volume": 0.8788927335640139,
+            "triangles": 142
+          },
+          "min": [
+            -0.4375,
+            0.0,
+            -0.375
+          ],
+          "max": [
+            0.4375,
+            0.6875,
+            0.5
+          ]
+        }
+      ],
+      "bytes": 88620,
+      "sha256": "71696a8443562db5db1e43522d2fa3e38cf8f89b84df500ffa6fff5ce85f6a30",
+      "path": "assets/models/animals/cat/tabby_body.glb",
+      "authoring": {
+        "part": "cat/tabby_body",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 522,
+          "visual_triangles": 520,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 208
+          },
+          "min": [
+            -0.375,
+            0.1875,
+            -0.5
+          ],
+          "max": [
+            0.375,
+            0.9375,
+            -0.0625
+          ]
+        }
+      ],
+      "bytes": 77420,
+      "sha256": "216c2de7b73e0d9d7b985689af531c9d4ce2f98dd6ad5e31db6973631dc67dc1",
+      "path": "assets/models/animals/cat/tabby_head.glb",
+      "authoring": {
+        "part": "cat/tabby_head",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 88,
+          "visual_triangles": 236,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 90
+          },
+          "min": [
+            -0.125,
+            0.3125,
+            0.4375
+          ],
+          "max": [
+            0.125,
+            0.875,
+            0.75
+          ]
+        }
+      ],
+      "bytes": 35880,
+      "sha256": "71a736c1ec4b2226faf6f2bc44373e10bd5a9214d8644048a45ad89898c1daeb",
+      "path": "assets/models/animals/cat/tabby_tail.glb",
+      "authoring": {
+        "part": "cat/tabby_tail",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 718,
+          "visual_triangles": 604,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 214
+          },
+          "min": [
+            -0.375,
+            0.0,
+            -0.25
+          ],
+          "max": [
+            0.375,
+            0.5625,
+            0.5
+          ]
+        }
+      ],
+      "bytes": 87032,
+      "sha256": "7b7aeb05d2a62dd9e36b381953ab44ea76642787a4137e50e4a7bbab52493bfa",
+      "path": "assets/models/animals/cat/ginger_body.glb",
+      "authoring": {
+        "part": "cat/ginger_body",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 552,
+          "visual_triangles": 412,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 160
+          },
+          "min": [
+            -0.375,
+            0.25,
+            -0.5
+          ],
+          "max": [
+            0.375,
+            0.9375,
+            -0.0625
+          ]
+        }
+      ],
+      "bytes": 61328,
+      "sha256": "d5f70a82ef5972e6cf857afa0fd90453d591d2e529dc80a88c20eaf7dab7785a",
+      "path": "assets/models/animals/cat/ginger_head.glb",
+      "authoring": {
+        "part": "cat/ginger_head",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 104,
+          "visual_triangles": 140,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 66
+          },
+          "min": [
+            -0.125,
+            0.375,
+            0.4375
+          ],
+          "max": [
+            0.125,
+            1.1875,
+            0.8125
+          ]
+        }
+      ],
+      "bytes": 23304,
+      "sha256": "e62cc8a08cc0a2bdfd8ed93a46a5a2c77f4fb35a5176ed6012e5bd415a491c4c",
+      "path": "assets/models/animals/cat/ginger_tail.glb",
+      "authoring": {
+        "part": "cat/ginger_tail",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 508,
+          "visual_triangles": 520,
+          "occlusion": true,
+          "shadow": {
+            "stride": 2,
+            "retained_volume": 0.6141732283464567,
+            "triangles": 96
+          },
+          "min": [
+            -0.3125,
+            0.0,
+            -0.1875
+          ],
+          "max": [
+            0.3125,
+            0.5625,
+            0.5
+          ]
+        }
+      ],
+      "bytes": 67108,
+      "sha256": "9a54e5ca228615e533fd683fd910034bd637fe3c8e64b20d28fd2f5609ace3d3",
+      "path": "assets/models/animals/cat/black_body.glb",
+      "authoring": {
+        "part": "cat/black_body",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 554,
+          "visual_triangles": 430,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 162
+          },
+          "min": [
+            -0.375,
+            0.25,
+            -0.5
+          ],
+          "max": [
+            0.375,
+            1.0,
+            -0.0625
+          ]
+        }
+      ],
+      "bytes": 63452,
+      "sha256": "d756bb591c554ef01dd4baea5cfbf9d8e2a30f694cd1c7483fa53efa523efafd",
+      "path": "assets/models/animals/cat/black_head.glb",
+      "authoring": {
+        "part": "cat/black_head",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
+          "cells": 60,
+          "visual_triangles": 126,
+          "occlusion": true,
+          "shadow": {
+            "stride": 1,
+            "retained_volume": 1.0,
+            "triangles": 80
+          },
+          "min": [
+            -0.0625,
+            0.375,
+            0.4375
+          ],
+          "max": [
+            0.0625,
+            0.9375,
+            0.875
+          ]
+        }
+      ],
+      "bytes": 23084,
+      "sha256": "837da99023d2987220eee19fbd0e0ad8c64f2e6faef0d67eb12130721866bb79",
+      "path": "assets/models/animals/cat/black_tail.glb",
+      "authoring": {
+        "part": "cat/black_tail",
+        "baked_proportions": true
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "main",
           "cells": 5434,
           "visual_triangles": 484,
           "occlusion": true,

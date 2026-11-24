@@ -23,11 +23,25 @@
     "promoted": {"text": "{name} is now a {profession}."},
     "work_better": {"text": "{name}'s work is now {quality}.", "detail": "What this crafter makes from now on is of this quality. Goods already made stay as they are."},
     "arrived": {"text": {"one": "A {animal} has arrived from the {edge}.", "other": "{count} {animals} have arrived from the {edge}."}},
+    "newcomer_walks_in": {"text": "{name} is walking in from the {edge}.", "detail": "Word got round that the camp has a bed and food to spare."},
+    "newcomers_wait_beds": {"text": "A traveler has come to the edge of camp, but there is no spare bed.", "detail": "Make a bed and they will stay. They wait a few days."},
+    "newcomers_wait_food": {"text": "A traveler has come to the edge of camp, but food is short.", "detail": "They want at least {need} days of food in store. They wait a few days."},
+    "newcomers_wait_mood": {"text": "A traveler has come to the edge of camp, but the dwarves look unhappy.", "detail": "A happier camp draws newcomers. They wait a few days."},
+    "newcomers_left": {"text": "The traveler walked on.", "detail": "A spare bed, food in store and happy dwarves bring newcomers."},
+    "newcomers_no_way": {"text": "A traveler looked for a way to the camp and found none."},
     "founded": {"text": "{name} is founded."},
     "founded_with": {
       "text": "{name} is founded.",
       "detail": {"one": "{count} dwarf has arrived with the flag.", "other": "{count} dwarves have arrived with the flag."}
     },
+    "founded_with_cat": {
+      "text": "{name} is founded.",
+      "detail": {"one": "{count} dwarf and {pet} the cat have arrived with the flag.", "other": "{count} dwarves and {pet} the cat have arrived with the flag."}
+    },
+    "cat_hungry": {"text": "{name} is hungry.", "detail": "A fish in storage would be welcome."},
+    "cat_hungry_short": {"text": "{name} is hungry.", "detail": "Food is short, so {name} is leaving what there is to the dwarves."},
+    "cat_friend": {"text": "{pet} and {name} are friends now."},
+    "cat_best_friend": {"text": "{pet} and {name} are best friends now."},
     "food_rotted": {"text": {"one": "{count} {item} rotted {where}.", "other": "{count} {items} rotted {where}."}},
     "food_going_bad": {"text": "{Items} {where} are going bad: {days} left."},
     "morels_season": {"text": "Morels are up in the woods.", "detail": "They stand a few days near old oaks and pines."},
@@ -46,7 +60,12 @@
     "first_step_make_fire": {"text": "{name}: “Now it feels like a camp.”"},
     "first_step_make_bed": {"text": "{name}: “Straw on logs beats stone on stone.”"},
     "first_step_dig": {"text": "{name}: “Down we go. The mountain keeps its secrets deep.”"},
-    "first_steps_done": {"text": "{name}: “That is a camp. The rest is up to you.”"}
+    "first_steps_done": {"text": "{name}: “That is a camp. The rest is up to you.”"},
+    "first_step_spare_bed": {"text": "{name}: “A bed nobody is using. That is a welcome, of a kind.”"},
+    "first_step_pantry": {"text": "{name}: “A full larder. Nobody walks to a hungry hall.”"},
+    "first_step_content_camp": {"text": "{name}: “Warm, fed and easy. Word travels.”"},
+    "first_step_first_newcomer": {"text": "{name}: “A new face at the fire. This is more than a camp now.”"},
+    "first_newcomers_done": {"text": "{name}: “That is a colony. Keep the door open.”"}
   },
   "places": {"ground": "on the ground", "storage": "in storage", "stockpile": "in Stockpile {zone}", "piece": "on the {piece}"}
 }

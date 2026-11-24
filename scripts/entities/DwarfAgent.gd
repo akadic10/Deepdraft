@@ -20,6 +20,7 @@ const BodyRig = preload("res://scripts/components/DwarfBodyRig.gd")
 const Movement = preload("res://scripts/components/DwarfMovement.gd")
 const WorkExecution = preload("res://scripts/components/DwarfWorkExecution.gd")
 const Greeting = preload("res://scripts/components/DwarfGreeting.gd")
+const CatSleep = preload("res://scripts/components/DwarfCatSleep.gd")
 const COLLISION_LAYER_DWARF := 4   # layer bit 3. NOT layer 1 (camera spring arm
 								   # collides mask 1, terrain only) and NOT
 								   # layer 2 (trees) — see doc 42 Collision Rule.
@@ -368,6 +369,11 @@ func talk_overlay(pose: Dictionary) -> void:
 	_rig.talk_overlay(pose)
 
 
+## Lays a pet-stroking pose over this frame's clip (DwarfBodyRig.pet_overlay): the crouch of DwarfPetPlay.
+func pet_overlay(pose: Dictionary) -> void:
+	_rig.pet_overlay(pose)
+
+
 ## Stands breathing and blinking with none of the idle gestures: under a chat's talking pose.
 func stand_still_pose() -> void:
 	_rig.idle_bob(_bob_phase, true)
@@ -558,6 +564,8 @@ func _process_sleeping(delta: float) -> void:
 			# A night in the bed finds the dwarf's taste for it before the room's thought.
 			meet_pieces([_rest_behavior.bed_rest.bed])
 			_mood.finish_sleep(RoomManager.appeal_at(sleep_cell))
+			# The colony's cat curled up beside the bed leaves the morning's thought and the night's bond (doc 321, step 4).
+			CatSleep.wake(self)
 			_rest_behavior.begin_waking()
 
 
