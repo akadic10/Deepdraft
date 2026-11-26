@@ -98,7 +98,7 @@ func _build_places() -> void:
 				if x in [60, 69] or z in [60, 69] or y == 25: world.set_block(x, y, z, stone)
 	_put("door_2", Vector3i(63, 20, 60))
 	var hearth: Array[Vector3i] = [Vector3i(66, 20, 66)]
-	rooms.on_furniture_changed("base:furniture:hearth", hearth, {"heat_source": {"heat_units": 1600}}, true)
+	rooms.on_furniture_changed("base:furniture:fire_stone", hearth, {"heat_source": {"heat_units": 1600}}, true)
 	# A tunnel into the hill's west face, and a room behind a door in its north face.
 	_dig(Vector3i(80, 21, 75), Vector3i(97, 23, 75))
 	_dig(Vector3i(90, 21, 40), Vector3i(91, 24, 45))

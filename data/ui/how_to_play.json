@@ -22,8 +22,8 @@
           "text": "Dwarves sleep better in a bed than on the ground. A bed takes four logs."},
         {"picture": {"entry": ["orders", "mine"]}, "title": "Dig into the rock",
           "text": "Pick Mine blocks under Orders and drag a box over rock. Under the ground there are caves and ore to find."},
-        {"picture": {"dock": "system"}, "title": "Hide the card, bring it back",
-          "text": "The card's ✕ hides it. Menu, then Settings, then Interface, then First steps shows it again."}
+        {"picture": {"dock": "system"}, "title": "Hide the card",
+          "text": "The card's ✕ hides it for this colony, and a new colony starts with it again. To never see it, open Menu, then Settings, then Interface, and set First steps to Hide."}
       ]
     },
     {
@@ -32,7 +32,7 @@
       "intro": "Look around, slow time down, and cut the world open to see inside it.",
       "rows": [
         {"picture": {"icon": "res://assets/ui/icons/locate.png", "family": "system"}, "title": "Look around",
-          "text": "The camera goes where you point it.",
+          "text": "The camera goes where you point it. If a right drag turns the wrong way or too fast for you, Menu, then Settings, then Controls has Invert right drag and Right drag speed.",
           "keys": [
             {"label": "Turn and tilt", "keys": ["Right drag"]},
             {"label": "Pan", "keys": ["Middle drag"]},
@@ -145,8 +145,8 @@
           "text": "A bed, a light and a door make a bedroom. A bed with an owner makes a personal bedroom, which dwarves like best."},
         {"picture": {"furniture": "base:furniture:torch"}, "title": "Light",
           "text": "Torches and campfires give light. A torch hangs on a wall, and a campfire stands on the floor."},
-        {"picture": {"furniture": "base:furniture:hearth"}, "title": "Warmth",
-          "text": "Dwarves sleep badly in a cold room. A lit hearth warms the room around it."},
+        {"picture": {"furniture": "base:furniture:fire_stone"}, "title": "Warmth",
+          "text": "Dwarves sleep badly in a cold room. A fire stone, lit at dusk, warms a small room through the night. A hearth, kept in fuel, warms a hall day and night."},
         {"picture": {"furniture": "base:furniture:food_shelf"}, "title": "Other rooms",
           "text": "A table, a seat, a fire, a light and a door make a dining room. A food shelf and a door in a cool room make a pantry, and below freezing a freezer."},
         {"picture": {"time": "appeal"}, "title": "Appeal",

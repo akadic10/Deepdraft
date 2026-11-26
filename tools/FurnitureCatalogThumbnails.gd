@@ -3,6 +3,7 @@ extends SceneTree
 ## Offline transparent thumbnails from the actual placed-form models. The
 ## registry owns JSON reading; generated PNGs are the only assets written.
 const Pictures = preload("res://scripts/components/Pictures.gd")
+const FedFire = preload("res://scripts/components/FedFire.gd")
 
 func _init() -> void:
 	_run.call_deferred()
@@ -43,13 +44,18 @@ func _run() -> void:
 		light.light_energy = 1.2
 		scene.add_child(light)
 		var model: Node3D = load(String(definition.model)).instantiate()
-		# A nightly fire holds no wood (doc 279): its picture burns a pine log, as at night.
-		if definition.has("nightly_fire"):
-			var fire: Dictionary = definition.nightly_fire
+		# A fed fire holds no wood of its own (docs 279, 34): its picture burns a pine log, as when
+		# lit, and a kept fire's also shows the logs that wait beside it.
+		var fire: Dictionary = FedFire.of(definition)
+		if not fire.is_empty():
 			var at: Array = fire.log_position
-			var wood: Node3D = load(String(root.get_node("ContentRegistry").items["base:item:pine_log"].model)).instantiate()
-			wood.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(fire.log_yaw_degrees))).scaled(Vector3.ONE * float(fire.log_scale)), Vector3(at[0], at[1], at[2]))
-			model.add_child(wood)
+			var logs: Array = [[at[0], at[1], at[2], fire.log_yaw_degrees, fire.log_scale]]
+			for spot: Array in fire.get("waiting", []): logs.append([spot[0], spot[1], spot[2], spot[3], fire.get("waiting_scale", 1.0)])
+			var log_scene: PackedScene = load(String(root.get_node("ContentRegistry").items["base:item:pine_log"].model))
+			for spot: Array in logs:
+				var wood: Node3D = log_scene.instantiate()
+				wood.transform = Transform3D(Basis(Vector3.UP, deg_to_rad(float(spot[3]))).scaled(Vector3.ONE * float(spot[4])), Vector3(spot[0], spot[1], spot[2]))
+				model.add_child(wood)
 		preload("res://scripts/components/VoxelShadowSetup.gd").set_casting(model, false)
 		scene.add_child(model)
 		var bounds := AABB()

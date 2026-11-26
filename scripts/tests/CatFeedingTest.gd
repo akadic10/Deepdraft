@@ -4,12 +4,13 @@ extends "res://scripts/tests/ObjectExplorerTest.gd"
 ## wildlife owner, drop manager, fishing system and Events; only the colony's dwarves are missing. Hunger
 ## rises 0.03 an hour and is capped; a hungry cat takes the OLDEST stored fish (the dwarves' own search and
 ## claim) and the stack loses one; a store 30 blocks off, round a hall's wall and through its doorway, is
-## reached; a colony short of food is left alone and is checked again at the store; claims are given back
-## when a trip is interrupted, the store is removed or the stack goes; a famished cat with no fish fishes
-## for itself (the water's stock falls by one; a Fished-out water fails it), then hunts a rabbit above its
-## reserve or a duck on the bank, and none that are swimming; ten game days with no food leave it alive and
-## quiet with one Events hint for the spell; hunger and the wait after a catch save, and a cat mid-trip
-## restores as an ordinary cat; a hungry or eating cat does not want company.
+## reached; a colony Short of food feeds it all the same, down to its last fish (the owner, 2026-11-26);
+## claims are given back when a trip is interrupted, the store is removed or the stack goes; a famished cat
+## takes a stored fish before it fishes; with no fish in the store a hungry cat waits, and a famished one
+## fishes for itself (the water's stock falls by one; a Fished-out water fails it), then hunts a rabbit
+## above its reserve or a duck on the bank, and none that are swimming; ten game days with no food leave it
+## alive and quiet with one Events hint for the spell, which asks for a fish; hunger and the wait after a
+## catch save, and a cat mid-trip restores as an ordinary cat; a hungry or eating cat does not want company.
 const PERCH := "base:item:perch"
 const APPLE := "base:item:apple"
 const HOME := Vector3i(30, 21, 40)
@@ -160,7 +161,7 @@ func _clear_stores() -> void:
 	stockpiles.rebuild_totals()
 
 
-## The colony's days of food, as the cat and the Colony page count them.
+## The colony's days of food, as the Colony page counts them.
 func _days() -> float:
 	var state: Dictionary = vitals.read(self)
 	return vitals.food_days(float(state.nutrition), int(state.dwarves))
@@ -216,9 +217,9 @@ func _has_claim(zone) -> bool:
 	return not zone._outgoing.is_empty()
 
 
-## The hunger hints in Events, newest first: either line.
+## The hunger hints in Events, newest first.
 func _hints() -> Array:
-	return events_log.entries().filter(func(entry: Dictionary) -> bool: return entry.line in ["cat_hungry", "cat_hungry_short"])
+	return events_log.entries().filter(func(entry: Dictionary) -> bool: return entry.line == "cat_hungry")
 
 
 func _rabbit(id: String, at: Vector3i) -> Node3D:
@@ -246,9 +247,9 @@ func _test_data() -> void:
 	for pair: Array in [["fed", "Fed"], ["hungry", "Hungry"], ["famished", "Famished"]]:
 		_expect(wildlife.words_of("appetite", pair[0]) == pair[1], "the appetite '%s' has its words" % pair[0])
 	var lines: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/events/event_log.json")).lines
-	_expect(lines.cat_hungry.text == "{name} is hungry." and lines.cat_hungry.detail == "A fish in storage would be welcome."
-		and lines.cat_hungry_short.text == "{name} is hungry." and lines.cat_hungry_short.detail == "Food is short, so {name} is leaving what there is to the dwarves.",
-		"Events has its two gentle lines: a fish is wanted, or food is short")
+	var hunger_lines: Array = lines.keys().filter(func(code: String) -> bool: return code.begins_with("cat_hungry"))
+	_expect(hunger_lines == ["cat_hungry"] and lines.cat_hungry.text == "{name} is hungry." and lines.cat_hungry.detail == "A fish in storage would be welcome.",
+		"Events has one gentle line for a hungry cat, that a fish is wanted: %s" % [hunger_lines])
 	_expect(ResourceLoader.exists(cat.icon()) and cat.icon() == wildlife.pet_picture(cat.look), "the cat's own picture is installed: %s" % cat.icon())
 	_expect(vitals.short_days() == 3.0 and _days() == 0.0, "the Colony page's Short line is three days, and there is no food yet")
 
@@ -397,38 +398,25 @@ func _shut_door() -> void:
 		for y in range(21, 24): world.set_block(HALL.end.x - 1, y, z, stone)
 
 
-## A colony short of food is left alone; with food it is not, and the cat is checked again at the store.
+## The cat may always take a stored fish (the owner, 2026-11-26): a colony Short of food feeds it all the
+## same, down to its last fish.
 func _test_short_colony() -> void:
+	var stack := Vector3i(38, 20, 40)
+	var zone = _zone(6, [stack] as Array[Vector3i])
+	_stock(zone, stack, PERCH, 4)
+	_expect(_days() < 3.0 and _days() > 1.0, "four fish are Short of food: %.2f days" % _days())
 	_put_cat(HOME, 0.6)
-	var zone = _zone(6, [Vector3i(38, 20, 40), Vector3i(40, 20, 41)] as Array[Vector3i])
-	_stock(zone, Vector3i(38, 20, 40), PERCH, 4)
-	_expect(_days() < 3.0 and _days() > 1.0, "four fish are short of food: %.2f days" % _days())
-	var claimed := [false]
-	var watch := func() -> bool:
-		claimed[0] = claimed[0] or not zone._outgoing.is_empty()
-		return false
-	_until(watch, 60.0)
-	_expect(not claimed[0] and not seen.has("seeking_fish") and _count(zone, Vector3i(38, 20, 40)) == 4 and cat.hunger >= 0.6,
-		"the cat leaves the stores alone while the colony is short of food: %s" % [seen.keys()])
-	_stock(zone, Vector3i(40, 20, 41), PERCH, 8)
-	_expect(_days() >= 3.0, "twelve fish are not short: %.2f days" % _days())
-	_expect(_until(_is_eating, 60.0) and _count(zone, Vector3i(38, 20, 40)) + _count(zone, Vector3i(40, 20, 41)) == 11,
-		"with the food it eats: %s" % [seen.keys()])
-	# The colony runs short on the way: it is checked again at the store, and the fish stays.
+	_expect(_until(_is_eating, 60.0) and seen.has("seeking_fish") and _count(zone, stack) == 3 and cat.hunger < 0.1,
+		"a hungry cat takes a stored fish though the colony is Short of food: %s, %d left, hunger %.2f" % [seen.keys(), _count(zone, stack), cat.hunger])
+	_expect(stockpiles.get_total(PERCH) == 3 and zone._outgoing.is_empty(), "the fish is gone from the store, and the claim with it")
+	# The colony's last fish is the cat's too.
 	_clear_stores()
+	var last = _zone(7, [stack] as Array[Vector3i])
+	_stock(last, stack, PERCH, 1)
+	_expect(_days() < 1.0 and stockpiles.get_total(PERCH) == 1, "one fish is all the food the colony has: %.2f days" % _days())
 	_put_cat(HOME, 0.6)
-	var near = _zone(7, [Vector3i(48, 20, 40)] as Array[Vector3i])
-	var far = _zone(8, [Vector3i(70, 20, 80)] as Array[Vector3i])
-	_stock(near, Vector3i(48, 20, 40), PERCH, 3)
-	_stock(far, Vector3i(70, 20, 80), PERCH, 12)
-	_expect(_days() >= 3.0, "fifteen fish are not short")
-	_expect(_until(_has_claim.bind(near), 30.0), "it claims the near stack and sets out")
-	far.cell_stacks.erase(Vector3i(70, 20, 80))
-	stockpiles.rebuild_totals()
-	_expect(_days() < 3.0, "the colony is short once the far stack is gone: %.2f days" % _days())
-	_run_for(40.0)
-	_expect(_count(near, Vector3i(48, 20, 40)) == 3 and near._outgoing.is_empty() and cat.hunger >= 0.6 and _feeding()._way == null,
-		"at the store the cat finds the colony short, leaves its fish and gives the claim back: %d, hunger %.2f" % [_count(near, Vector3i(48, 20, 40)), cat.hunger])
+	_expect(_until(_is_eating, 60.0) and _count(last, stack) == 0 and stockpiles.get_total(PERCH) == 0 and _days() == 0.0 and cat.hunger < 0.1,
+		"it takes the colony's last fish: %d left, %.2f days, hunger %.2f" % [_count(last, stack), _days(), cat.hunger])
 	_clear_stores()
 
 
@@ -471,12 +459,25 @@ func _test_fishing() -> void:
 	var route: Dictionary = wildlife.cat_definition.feeding.route
 	route.per_tick = 100000   # a search ends within a frame, as it does in play, however long this test's steps are
 	route.usec = 100000000
-	# A store holds four fish: the colony is short, so the cat leaves them and fends for itself.
-	var larder = _zone(13, [Vector3i(40, 20, 33)] as Array[Vector3i])
-	_stock(larder, Vector3i(40, 20, 33), PERCH, 4)
-	_expect(_days() < 3.0, "four fish are short of food")
-	_put_cat(Vector3i(45, 21, 30), 0.9)
+	# A store by the water holds one fish and four apples, and the colony is Short: a famished cat takes the stored fish first.
+	var fish_cell := Vector3i(40, 20, 33)
+	var apple_cell := Vector3i(40, 20, 35)
+	var larder = _zone(13, [fish_cell, apple_cell] as Array[Vector3i])
+	_stock(larder, fish_cell, PERCH, 1)
+	_stock(larder, apple_cell, APPLE, 4)
+	_expect(_days() < 3.0, "a fish and four apples are Short of food: %.2f days" % _days())
 	_expect(not fishing.fished_out("lake") and fishing.stock("lake") == 192.0 and fishing.water_of_spot(Vector3i(59, 20, 30)) == "lake", "a full lake holds 192 fish")
+	_put_cat(Vector3i(45, 21, 30), 0.9)
+	_expect(_until(_is_eating, 60.0) and seen.has("seeking_fish") and not seen.has("going_fishing") and _count(larder, fish_cell) == 0 and fishing.stock("lake") == 192.0,
+		"a famished cat by the water takes the stored fish first, though the colony is Short, and the lake keeps its fish: %s" % [seen.keys()])
+	# Now the store holds apples and no fish, and apples are not the cat's food. Hungry, it waits.
+	_expect(stockpiles.get_total(PERCH) == 0 and _count(larder, apple_cell) == 4, "the store holds four apples and no fish")
+	_put_cat(Vector3i(45, 21, 30), 0.6)
+	_run_for(30.0)
+	_expect(not seen.has("going_fishing") and not seen.has("fishing") and not seen.has("eating") and cat.hunger >= 0.6 and _feeding()._retry.has("store"),
+		"with no fish in the store a hungry cat, not yet famished, waits and does not fish for itself: %s" % [seen.keys()])
+	# Famished, it fends for itself.
+	_put_cat(Vector3i(45, 21, 30), 0.9)
 	var sitting := [0]
 	var catch_hunger := [-1.0]
 	var first := [true]
@@ -493,7 +494,7 @@ func _test_fishing() -> void:
 	_expect(sitting[0] >= 495 and sitting[0] <= 705, "for about a minute: %.1f seconds" % (float(sitting[0]) * 0.1))
 	_expect(absf(fishing.stock("lake") - 191.0) < 0.01 and absf(float(fishing.serialize_state().stocks.lake.fish) - 191.0) < 0.01, "it took one fish's worth from the lake's stock, and the stock saves: %.2f" % fishing.stock("lake"))
 	_expect(catch_hunger[0] < 0.4 and catch_hunger[0] > 0.2, "and the catch took 0.6 off its hunger: %.2f" % catch_hunger[0])
-	_expect(_count(larder, Vector3i(40, 20, 33)) == 4 and larder._outgoing.is_empty(), "the short colony's fish were left alone")
+	_expect(_count(larder, apple_cell) == 4 and larder._outgoing.is_empty(), "and the apples in the store were left alone")
 	# A Fished-out lake gives nothing: the cat does not go, and the stock is left alone.
 	fishing._stocks["lake"] = {"fish": 5.0, "day": clock_node.elapsed_days()}
 	_expect(fishing.fished_out("lake") and not fishing.draw_fish("lake") and not fishing.draw_fish("") and is_equal_approx(fishing.stock("lake"), 5.0), "a Fished-out water, and a water that is not one, refuse the draw")
@@ -508,10 +509,6 @@ func _test_fishing() -> void:
 	_run_for(80.0)
 	_expect(cat.hunger >= 0.9 and is_equal_approx(fishing.stock("lake"), 5.0) and not seen.has("eating") and _feeding()._retry.has("fishing"), "it fails on a water fished out meanwhile and takes nothing: %.2f" % cat.hunger)
 	fishing._stocks["lake"] = {"fish": 192.0, "day": clock_node.elapsed_days()}
-	# Not famished, only hungry: it does not fish while the stores might feed it.
-	_put_cat(Vector3i(45, 21, 30), 0.6)
-	_run_for(30.0)
-	_expect(not seen.has("going_fishing") and not seen.has("fishing"), "a hungry cat, not yet famished, does not fish for itself: %s" % [seen.keys()])
 	_clear_stores()
 
 
@@ -530,6 +527,9 @@ func _test_hunting() -> void:
 	_expect(lone in wildlife.animals and not seen.has("stalking_rabbit") and cat.hunger >= 0.9, "a cat does not hunt at the reserve: %s" % [seen.keys()])
 	var other: Node3D = _rabbit("rabbit:other", Vector3i(38, 21, 72))
 	_expect(wildlife.prey_allowed(lone, table) and wildlife.nearest_prey(cat.position, table, 24.0) == lone, "with a second rabbit above the reserve the nearest is prey")
+	_put_cat(spot, 0.6)
+	_run_for(20.0)
+	_expect(not seen.has("stalking_rabbit") and lone in wildlife.animals and other in wildlife.animals and cat.hunger >= 0.6, "a hungry cat, not yet famished, waits and does not hunt: %s" % [seen.keys()])
 	_put_cat(spot, 0.9)
 	var hunted := _until(_is_eating, 40.0)
 	_expect(hunted and seen.has("stalking_rabbit") and wildlife.animals_of_species("rabbit").size() == 1 and lone not in wildlife.animals,
@@ -672,8 +672,8 @@ func _test_saves() -> void:
 
 # ── What the hint says ───────────────────────────────────────────────────────────────────────
 
-## The hint says what is wrong. With food in store but no fish the colony is not Short, and the cat wants a
-## fish; with the colony Short the cat is leaving what there is to the dwarves. Each is said once for the spell.
+## The hint asks for a fish, once for the spell: with food in store but no fish, and the same with the
+## colony Short and nothing in store at all, for a stored fish would feed the cat either way.
 func _test_hint_lines() -> void:
 	var route: Dictionary = wildlife.cat_definition.feeding.route
 	route.per_tick = 100000   # a search ends within a frame, as it does in play
@@ -690,16 +690,16 @@ func _test_hint_lines() -> void:
 		"with food in store but no fish the cat asks for a fish: %s" % [wanted.map(func(entry: Dictionary) -> String: return "%s | %s" % [entry.line, entry.detail])])
 	_run_for(200.0)
 	_expect(_hints().size() == 1, "and says it once for the spell: %d line(s)" % _hints().size())
-	# The colony is Short: nothing in store at all.
+	# The colony is Short, with nothing in store at all: the cat asks for a fish all the same.
 	_clear_stores()
 	events_log.clear_runtime_state()
 	_put_cat(Vector3i(30, 21, 80), 0.9)
 	_expect(_days() < 3.0, "with nothing in store the colony is Short: %.1f days" % _days())
 	_run_for(100.0)
 	var short := _hints()
-	_expect(short.size() == 1 and short[0].line == "cat_hungry_short" and short[0].kind == "colony" and short[0].fields == {"name": "Biscuit"}
-		and short[0].text == "Biscuit is hungry." and short[0].detail == "Food is short, so Biscuit is leaving what there is to the dwarves.",
-		"with the colony Short the cat says food is short: %s" % [short.map(func(entry: Dictionary) -> String: return "%s | %s" % [entry.line, entry.detail])])
+	_expect(short.size() == 1 and short[0].kind == "colony" and short[0].fields == {"name": "Biscuit"}
+		and short[0].text == "Biscuit is hungry." and short[0].detail == "A fish in storage would be welcome.",
+		"with the colony Short the cat asks for a fish all the same: %s" % [events_log.entries().map(func(entry: Dictionary) -> String: return "%s | %s" % [entry.line, entry.detail])])
 	_run_for(200.0)
 	_expect(_hints().size() == 1, "and says it once for the spell: %d line(s)" % _hints().size())
 	events_log.clear_runtime_state()
@@ -724,9 +724,9 @@ func _test_starving() -> void:
 	_expect(farthest <= 12.0, "it stayed about its home, quiet: %.1f blocks away" % farthest)
 	if not hints.is_empty():
 		var hint: Dictionary = hints[0]
-		_expect(hint.line == "cat_hungry_short" and hint.kind == "colony" and hint.fields == {"name": "Biscuit"} and hint.text == "Biscuit is hungry."
-			and hint.detail == "Food is short, so Biscuit is leaving what there is to the dwarves." and hint.picture == cat.icon() and hint.place.size() == 3,
-			"with no food anywhere the colony is Short, and the line is gentle, kind colony, with the cat's icon and place: %s | %s | %s" % [hint.text, hint.detail, hint.picture])
+		_expect(hint.kind == "colony" and hint.fields == {"name": "Biscuit"} and hint.text == "Biscuit is hungry."
+			and hint.detail == "A fish in storage would be welcome." and hint.picture == cat.icon() and hint.place.size() == 3,
+			"the line is gentle, kind colony, with the cat's icon and place: %s | %s | %s" % [hint.text, hint.detail, hint.picture])
 	# Fed once, it is a fresh spell: hungry again, Events says once more.
 	var stack := Vector3i(34, 20, 82)
 	var zone = _zone(12, [stack] as Array[Vector3i])

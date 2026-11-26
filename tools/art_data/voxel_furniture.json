@@ -313,6 +313,14 @@
         }
       ]
     },
+    "fire_stone": {
+      "fire_stone_body": [
+        {
+          "op": "hearthblock_vox",
+          "model": "fire_stone"
+        }
+      ]
+    },
     "hearth": {
       "hearth_body": [
         {

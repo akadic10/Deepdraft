@@ -4,7 +4,7 @@ extends "res://scripts/tests/WorkerCraftingTest.gd"
 ## fire burns it until dawn and the log is gone. Heat, light, the log in the fire,
 ## the inspector, saves and a dawn interruption all follow that state.
 const CAMPFIRE := "base:furniture:campfire"
-const HEARTH := "base:furniture:hearth"
+const HEARTH := "base:furniture:fire_stone"
 const FIRE_ORIGIN := Vector3i(44,20,44)
 
 func _run() -> void:

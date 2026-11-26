@@ -63,12 +63,6 @@ static func food_days(nutrition_in_store: float, dwarves: int) -> float:
 	return nutrition_in_store / (daily_appetite() * maxi(1, dwarves))
 
 
-## Whether the colony holds fewer days of food than the Colony page calls Short, counted as the page counts it.
-## The colony's cat leaves the stores to the dwarves while this holds, and says so (doc 321).
-static func is_short(tree: SceneTree) -> bool:
-	return food_days(nutrition(tree), TaskManager.get_agents().size()) < short_days()
-
-
 ## The mood step for `points` (0 Miserable to 4 Joyful): its place on the scale, as DwarfMood.step() reads a dwarf's.
 static func mood_step(points: int) -> int:
 	var steps: Array = TaskManager.get_config_section("mood").steps

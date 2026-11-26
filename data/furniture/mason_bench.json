@@ -1,7 +1,7 @@
 {
   "__comment": [
     "The Stonemason's own workbench (doc 293): a split stone slab, never dressed, laid across two log stumps with their root flares, three blocks long (owner, 2026-11-01). Built as worked stone since 2026-11-10 (doc 301, A): a slab eight cells thick on short stout stumps, a dark weathered skin and a fresh cleft top. Tier 1 Hearthblock model from tools/hearthblock/art/tier1.mjs.",
-    "Stonemasons make it at the crude workbench from a log and three rough stones. Like the hearth it keeps no wood identity. The slab's top stands 0.9375 blocks high inside the 3 x 1 collision envelope.",
+    "Stonemasons make it at the crude workbench from a log and three rough stones. Like the fire stone it keeps no wood identity. The slab's top stands 0.9375 blocks high inside the 3 x 1 collision envelope.",
     "Its window's Craft items opens the Stonemason's page at the first recipe made here (recipes.json names this bench as their workshop). Stone stools are made here: the rough stone lies on the slab where it is nearest the Stonemason, crafting_surface_inset inside its edges."
   ],
   "furniture_key": "base:furniture:mason_bench",

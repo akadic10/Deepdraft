@@ -145,6 +145,11 @@ func _run() -> void:
 			_expect(button.size == dock._button_by_target.orders.size and button.text.is_empty() and dock_rect.encloses(button.get_global_rect()),
 				"view toggles are dock icons of the same size, without captions " + str(resolution))
 		_expect(absf(dock_rect.get_center().x - resolution.x * 0.5) < 1.0, "the dock stays centred " + str(resolution))
+		# With no First steps card the row is pictures alone and the dock is its tiles' height (doc 23, "Names under the pictures").
+		var slab: StyleBox = UITheme.dock_panel_style()
+		_expect(is_equal_approx(dock_rect.size.y, hud.slice_button.size.y + slab.content_margin_top + slab.content_margin_bottom)
+			and not hud.slice_button.name_rect().has_area() and not dock._button_by_target.orders.name_rect().has_area(),
+			"with no First steps card the dock's buttons are not named and the dock is its tiles' height: %s at %s" % [dock_rect.size, resolution])
 		_expect(hud.tower.get_global_rect().end.y <= dock_rect.position.y and absf(hud.tower.get_global_rect().get_center().x - hud.slice_button.get_global_rect().get_center().x) < 1.0,
 			"the arrows rise from the Slice button " + str(resolution))
 		for rect: Rect2 in [hud.tower.get_global_rect(), hud.xray_panel.get_global_rect()]:

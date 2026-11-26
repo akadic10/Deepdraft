@@ -51,6 +51,7 @@ const out = {
     gate_leaf: fromModel(T.gateLeaf()),
     ladder_kit: fromModel(T.ladderKit()),
     packed_crate: fromModel(T.packedCrate()),
+    fire_stone: fromModel(T.fireStone()),
     hearth: fromModel(T.hearth()),
     settlement_flag: fromModel(T.settlementFlag()),
     drying_rack: fromModel(T.dryingRack()),

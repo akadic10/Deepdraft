@@ -1,5 +1,12 @@
 # 52 — Combat & Military
 
+**Status (2026-11-26): planned, not built.** This doc is design. The one thing in it that is in
+the game is hit points: a door's and a gate's (doc 62; "Invader Behaviour" below), in the one
+health model dwarves and animals share (doc 41, "Health"; doc 45), and nothing in play damages
+any of them yet. There are no military professions, no Armory, no patrols, no invaders, no combat and
+no death. Where a line below says something "already exists" or is "already scaffolded"
+(`VisitorManager`, `AudioManager`, `wealth_score`, the `DEAD` and `TANTRUM` states), it does not.
+
 ## Overview
 
 The colony is not just a brewery — it is a warm light in a dangerous dark. As the colony grows wealthy, it attracts unwanted attention. The Military system gives players the tools to defend their dwarves against invader waves that scale with the colony's `wealth_score` (tracked by `VisitorManager`). Without active defense, a sufficiently prosperous colony will eventually be overwhelmed.

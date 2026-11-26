@@ -1,9 +1,10 @@
 {
-  "__comment": "The colony's event log (doc 23), read by EventLog: how many days of entries it keeps, how many toasts show at once, how often it checks for dwarves who cannot find food, and how many in-game hours a flood warning stays after the water stops spilling. Each kind names how long its toast stays and its picture when the entry brings none (an arrival brings its species' picture from arrivals.json, a promotion its profession's icon). messages are the player's own toasts (saves, loads, the flag), which never land in the log. lines holds every entry's words by its code (doc 13, 'Codes and words'): text, a second line (detail) and, for a warning, its words once resolved (past). Each is a whole sentence with {named} fields, or its forms by {count} (one, other). An entry is saved as its code and fields, and EventLog words it when it is read: {item}, {items} and {Items} from an item id; {crops} from a crop id; {profession}; {season} and {Season}; {animal} and {animals} from an arrival's id; {edge}; {days} (\"about 3 days\"); and {where}, a place by its code in places (ground, storage, stockpile:<number> as {zone}, piece:<furniture id> as {piece}).",
+  "__comment": "The colony's event log (doc 23), read by EventLog: how many days of entries it keeps, how many toasts show at once, how often it checks for dwarves who cannot find food, how many in-game hours a flood warning stays after the water stops spilling, and how many seconds jobs found out of reach are gathered for before they are said (no_way_gather_seconds), so that jobs of one kind share a line. Each kind names how long its toast stays and its picture when the entry brings none (an arrival brings its species' picture from arrivals.json, a promotion its profession's icon). messages are the player's own toasts (saves, loads, the flag), which never land in the log. lines holds every entry's words by its code (doc 13, 'Codes and words'): text, a second line (detail) and, for a warning, its words once resolved (past). Each is a whole sentence with {named} fields, or its forms by {count} (one, other). An entry is saved as its code and fields, and EventLog words it when it is read: {item}, {items} and {Items} from an item id; {crops} from a crop id; {profession}; {season} and {Season}; {animal} and {animals} from an arrival's id; {edge}; {days} (\"about 3 days\"); {where}, a place by its code in places (ground, storage, stockpile:<number> as {zone}, piece:<furniture id> as {piece}); and {job}, a kind of job by its code in jobs (a task type's name, as Task.type_name gives it), in the form its {count} takes.",
   "keep_days": 10,
   "toast_limit": 3,
   "food_check_seconds": 1.0,
   "flood_hold_hours": 3.0,
+  "no_way_gather_seconds": 8.0,
   "kinds": {
     "arrival": {"toast_seconds": 4.0},
     "discovery": {"toast_seconds": 4.0, "picture": "res://assets/ui/icons/cavern.png"},
@@ -29,6 +30,7 @@
     "newcomers_wait_mood": {"text": "A traveler has come to the edge of camp, but the dwarves look unhappy.", "detail": "A happier camp draws newcomers. They wait a few days."},
     "newcomers_left": {"text": "The traveler walked on.", "detail": "A spare bed, food in store and happy dwarves bring newcomers."},
     "newcomers_no_way": {"text": "A traveler looked for a way to the camp and found none."},
+    "no_way": {"text": "No way found to {job}.", "detail": "No dwarf who may do this work can walk there. Build a way, or cancel it."},
     "founded": {"text": "{name} is founded."},
     "founded_with": {
       "text": "{name} is founded.",
@@ -39,7 +41,6 @@
       "detail": {"one": "{count} dwarf and {pet} the cat have arrived with the flag.", "other": "{count} dwarves and {pet} the cat have arrived with the flag."}
     },
     "cat_hungry": {"text": "{name} is hungry.", "detail": "A fish in storage would be welcome."},
-    "cat_hungry_short": {"text": "{name} is hungry.", "detail": "Food is short, so {name} is leaving what there is to the dwarves."},
     "cat_friend": {"text": "{pet} and {name} are friends now."},
     "cat_best_friend": {"text": "{pet} and {name} are best friends now."},
     "food_rotted": {"text": {"one": "{count} {item} rotted {where}.", "other": "{count} {items} rotted {where}."}},
@@ -67,5 +68,23 @@
     "first_step_first_newcomer": {"text": "{name}: “A new face at the fire. This is more than a camp now.”"},
     "first_newcomers_done": {"text": "{name}: “That is a colony. Keep the door open.”"}
   },
-  "places": {"ground": "on the ground", "storage": "in storage", "stockpile": "in Stockpile {zone}", "piece": "on the {piece}"}
+  "places": {"ground": "on the ground", "storage": "in storage", "stockpile": "in Stockpile {zone}", "piece": "on the {piece}"},
+  "jobs": {
+    "MINE": "blocks marked for mining",
+    "HAUL": "goods waiting to be carried",
+    "FETCH_BUILD": {"one": "a piece waiting for its goods", "other": "{count} pieces waiting for their goods"},
+    "UNINSTALL": {"one": "a piece marked for removal", "other": "{count} pieces marked for removal"},
+    "FELL_TREE": {"one": "a tree marked for felling", "other": "{count} trees marked for felling"},
+    "CRAFT": {"one": "a crafting order", "other": "{count} crafting orders"},
+    "CLEAR_BOULDER": {"one": "a boulder marked for clearing", "other": "{count} boulders marked for clearing"},
+    "GATHER_SCREE": "loose stones marked for gathering",
+    "HARVEST_SHRUB": {"one": "a plant marked for harvest", "other": "{count} plants marked for harvest"},
+    "CLEAR_SHRUB": {"one": "a plant marked for clearing", "other": "{count} plants marked for clearing"},
+    "CLEAR_PLANT": {"one": "a plant marked for clearing", "other": "{count} plants marked for clearing"},
+    "UPROOT_SHRUB": {"one": "a shrub marked for uprooting", "other": "{count} shrubs marked for uprooting"},
+    "HARVEST_TREE": {"one": "a tree marked for harvest", "other": "{count} trees marked for harvest"},
+    "FISH": {"one": "a fishing spot", "other": "{count} fishing spots"},
+    "COLLECT": {"one": "a finished batch waiting to be collected", "other": "{count} finished batches waiting to be collected"},
+    "FARM": {"one": "a field with work waiting", "other": "{count} fields with work waiting"}
+  }
 }

@@ -376,7 +376,7 @@ func _show_filter() -> void:
 func _show_contents() -> void:
 	# Derive a presentation view only; physical slots still own the inventory. Each good
 	# keeps its make apart: a pine and an oak stool are two pictures, and so are a Standard and
-	# a Fine pick, the Fine one on its quality's tile (doc 318, "The mark"). A good's tiers sit
+	# a Fine pick, the Fine one on its quality's tile (doc 23, "A tier's tile"). A good's tiers sit
 	# together, lowest first.
 	var grouped := {}
 	_content_entries.clear()

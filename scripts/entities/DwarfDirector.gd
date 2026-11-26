@@ -30,7 +30,7 @@ var _picking := Picking.new()
 ## The colony's company (doc 41, "Company"): hellos in passing and chats. Every dwarf spawned or
 ## restored here is handed it, and it is ticked from _process.
 var _social := Social.new()
-## What this does as the arrival scheduler's provider for dwarves (doc 320, "The newcomers").
+## What this does as the arrival scheduler's provider for dwarves (doc 51, "Newcomers").
 var _newcomers := Newcomers.new()
 ## Newcomers still walking in, by dwarf id: {"near": how near the flag counts as arrived, "retried": the
 ## walk was ordered again once}. They are on the roster and registered with the task manager from the

@@ -5,9 +5,12 @@ seasonal weather, finite water, wildlife, underground rooms, rudimentary
 furniture/recreation, staged stone construction with hammer work, dwarf need
 indicators, fullscreen panoramic loading, and discovered-interior Full/Flat
 X-ray with cached slice views. Save schema 2 records final terrain overrides
-and exploration separately (doc 220). Current behavior lives in the design doc for each
+and exploration separately (doc 220; the schema is at version 4 today, doc 13). Current
+behavior lives in the design doc for each
 area, and later work in the [changelog](../00_dev_roadmap/00_changelog.md).
-Farming, physical brewing-water hauling and the production/trade loop below
+Farming is built since 2026-11-14: a Farmer's fields and seven vegetables
+([42](../40_economy_colony/42_farming_brewing.md), "Fields"). Brewing, physical
+brewing-water hauling and the trade loop below
 remain design goals. Gems remain finished drops without a Jeweller/polishing stage.
 
 1. Core Vision
@@ -30,10 +33,12 @@ Design progression and performance around that population, including a mature
 settlement's rooms, loose goods, production and wildlife. Routine benchmarks
 use 5, 20 and 30 dwarves; 50/100 are optional stress cases. Smooth camera and
 slice interaction, reliable job progress and long-session stability at the
-intended scale take priority. Population enforcement remains an implementation
-task for recruitment. **A new settlement starts with three dwarves**
+intended scale take priority. The newcomers' provider enforces the maximum since
+2026-11-22: no visit comes at 30 dwarves (`population_cap`;
+[51](../50_world_events/51_visitors.md), "Newcomers"). The DEV spawn button is not
+held to it. **A new settlement starts with three dwarves**
 (`data/colony/founding.json`, 2026-11-22, doc 320), so the first year is slower
-and the rest of the colony is meant to arrive later.
+and the rest of the colony arrives later, as newcomers who walk in.
 
 2. Setting & Theme
 
@@ -64,6 +69,8 @@ The game operates on a continuous, interconnected economic loop that fuels both 
 - **Brew**: Cultivate cave wheat and glowing fungi in moist underground soil. Mix crops with fresh water inside constructed brewing vats to ferment various tiers of dwarven alcohol.
 - **Trade**: Maintain the mountain's fixed, un-minable trade road threshold. Sell your premium beverages, brilliant mined gems and crafted goods to seasonal caravans in exchange for surface resources, seeds, and new hopeful dwarf recruits.
 
+**The first years' loop (2026-11-22).** Work (chop, gather, dig, forage) makes shelter and a store: a bed for each, a pantry, a fire. A camp with a spare bed, days of food and a good mood is the welcome a traveler stays for, and a newcomer is new hands and a tool for them to earn. This much is built ([51](../50_world_events/51_visitors.md), "Newcomers"). Dig, Brew and Trade ride on it: Dig makes bedrooms and a cool cellar; Brew, when it is built, adds drinks to the mood the welcome reads; Trade, when it is built, adds wealth, which draws raiders, and a caravan's hopefuls under the same welcome (doc 51, "Caravan Special Events"). Growth is comfort; danger is wealth.
+
 ---
 
 4. Invariant Design Constraints (Non-Negotiable)
@@ -80,7 +87,7 @@ To ensure structural focus and guarantee optimal performance targets, the engine
 
 5. World Calendar & Seasonal Clock
 
-The game world runs on a unified calendar managed by the `WorldClock` Autoload. All time-sensitive systems — flora growth, caravan scheduling, crop yields, and mood events — read from this single source.
+The game world runs on a unified calendar managed by the `WorldClock` Autoload. All time-sensitive systems — flora growth, a field's crops, wildlife and newcomer arrivals, needs and moods, and the planned caravans — read from this single source.
 
 ### Time Scale
 
@@ -129,9 +136,14 @@ summer start, and the first autumn's harvest (apples, juniper berries) is the fo
 |---|---|---|---|---|
 | **Flora growth rate** | ×1.2 (thaw boost) | ×1.0 (baseline) | ×0.8 (slowing) | ×0.0 (dormant — no new growth) |
 | **Flora model** | Spring variant if defined, else summer | Summer (primary) | Autumn variant if defined, else summer | Winter variant if defined, else summer |
-| **Crop yield** | +10% bonus | Baseline | −10% penalty | No growth; existing crops freeze in place |
-| **Caravans** | Small Merchant (always) | Travelling Fair (70%) | Trade Expedition (always) | Emergency Supplies (conditional) |
-| **Mood thought** | `base:thought:warm_spring` (+0.04, 30 d) | none | `base:thought:harvest_plenty` (+0.03, 30 d) if food > 100 | `base:thought:winter_dark` (−0.04, 30 d) |
+| **Crop yield** (planned, not built) | +10% bonus | Baseline | −10% penalty | No growth; existing crops freeze in place |
+| **Caravans** (planned, not built) | Small Merchant (always) | Travelling Fair (70%) | Trade Expedition (always) | Emergency Supplies (conditional) |
+| **Mood thought** (planned, not built) | `base:thought:warm_spring` (+0.04, 30 d) | none | `base:thought:harvest_plenty` (+0.03, 30 d) if food > 100 | `base:thought:winter_dark` (−0.04, 30 d) |
+
+The first two rows are live. What the seasons do beyond them today:
+- **Fields.** A crop is sown in its own seasons and gives the same yield in each; nothing grows in winter but kale's pickings ([42](../40_economy_colony/42_farming_brewing.md), "Fields").
+- **Arrivals.** Wildlife and newcomers come by a chance for each season, and no newcomer comes in winter ([51](../50_world_events/51_visitors.md)).
+- **No thought follows a season.** The live thoughts are in [41](../40_economy_colony/41_dwarf_agents.md), "Mood Events".
 
 ### Day/Night Cycle with Seasonal Day Length — Implemented
 
@@ -167,7 +179,7 @@ Within each in-game day, `SkyController` interpolates sun/moon and sky-gradient 
 
 - Flora growth ticks are driven by `WorldClock.day_changed`. Each tick, every live flora entity reads `WorldClock.season` and applies the growth rate modifier.
 - Dormant winter plants do not advance their growth-stage timer. The timer is paused, not reset.
-- Caravan spawning is triggered on `WorldClock.season_changed`. The caravan system in `12_trade_events.md` rolls its probability check immediately on receiving this signal.
+- Planned, not built: caravan spawning is triggered on `WorldClock.season_changed`, and the caravan system ([51](../50_world_events/51_visitors.md), "Merchants") rolls its probability check on receiving this signal. The arrivals that exist, wildlife and newcomers, are scheduled by `WorldEventDirector` from the calendar's elapsed days (doc 51).
 - `WorldClock` is authoritative. No other system should track its own day/season counter.
 
 ---

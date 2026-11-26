@@ -138,6 +138,8 @@ func _run() -> void:
 			log_tiles[tile] = int(log_tiles.get(tile, 0)) + 1
 	_expect(log_tiles.size() == mini(oak_logs, 9) and log_tiles.has(Vector3i(41,20,41)), "felled logs spread one to a tile from the stump's centre")
 	_expect(log_tiles.keys().all(func(t: Vector3i) -> bool: return t.y == 20 and t.x >= 40 and t.x < 43 and t.z >= 40 and t.z < 43), "felled logs stay on the cleared footprint")
+	# A felled tree gives seed to plant again (owner, 2026-11-26): a mature tree one, every time.
+	_expect(_loose_by_tile("base:item:oak_acorn") == {Vector3i(41,20,41): 1}, "a felled mature oak leaves one acorn at the stump's centre: %s" % [_loose_by_tile("base:item:oak_acorn")])
 	_expect(not drops._missing_models.has("res://assets/models/items/wood/oak_log.glb"), "oak drops use the real timber model")
 	_expect(_item_count("base:item:oak_stave") == 0, "felling never creates crafted staves")
 	var drop_count: int = drops.get_stats().loose
@@ -158,6 +160,9 @@ func _run() -> void:
 	flora.restore_state(saved)
 	_expect(flora.work.sources[pine_id].reserved_by == -1 and is_equal_approx(flora._tree_changes[pine_id].work_seconds, pine_work), "load rebuilds lease without stale dwarf reservation")
 	_expect(await _until_felled(pine_id), "restored pending work completes")
+	var cones := _loose_by_tile("base:item:pine_cone")
+	_expect(_loose_by_tile("base:item:pine_log").size() == 4 and cones.values() == [1] and cones.keys()[0].x in [64, 65] and cones.keys()[0].z in [40, 41],
+		"a felled mature pine leaves a log on each tile of its 2 × 2 stump and one cone on one of them: %s" % [cones])
 	# Saplings can be cleared without gaining a timber yield.
 	var sapling_id := Vector2i(68,44)
 	_spawn_tree("pine", "sapling", sapling_id)
@@ -203,6 +208,24 @@ func _run() -> void:
 	tasks._run_scheduler()
 	var blocked_task = tasks.get_task(flora.work.sources[blocked_id].lease_id)
 	_expect(blocked_task.retry_at > Time.get_ticks_msec() and flora._tree_changes[blocked_id].designated, "unreachable tree backs off without losing designation")
+	# The player is told (doc 31, "No way found"): on the job at once, and once in Events when it
+	# has been turned away as often as task_unreachable asks.
+	_expect(blocked_task.wait_reason == Task.NO_WAY, "a tree nobody can walk to says so on its job: %s" % blocked_task.wait_reason)
+	var events: Node = root.get_node("EventLog")
+	var said: int = events.entries().size()
+	for turn in range(4):
+		if blocked_task.blocked_count >= 3: break
+		blocked_task.retry_at = 0
+		tasks._run_scheduler()
+	events._process(float(events.config.no_way_gather_seconds) + 1.0)
+	var told: Dictionary = events.entries()[0] if events.entries().size() > said else {}
+	_expect(events.entries().size() == said + 1 and told.get("line", "") == "no_way" and told.get("fields", {}) == {"job": "FELL_TREE", "count": 1}
+		and told.get("text", "") == "No way found to a tree marked for felling.",
+		"a tree turned away three times is said once in Events: %s after %d turns" % [told, blocked_task.blocked_count])
+	blocked_task.retry_at = 0
+	tasks._run_scheduler()
+	events._process(float(events.config.no_way_gather_seconds) + 1.0)
+	_expect(events.entries().size() == said + 1, "and not again while it goes on waiting")
 	flora.cancel_felling(blocked_id)
 	# A built block on a stump tile is passed over; extra logs wrap round the open tiles.
 	world.set_block(90, 21, 90, stone)
@@ -214,6 +237,15 @@ func _run() -> void:
 			var tile: Vector3i = drops.item_floor_cell(item)
 			spread[tile] = int(spread.get(tile, 0)) + 1
 	_expect(spread == {Vector3i(91,20,90): 3}, "a blocked stump tile is passed over and the logs wrap round the open one")
+	# The smallest stump has room for it all: a mature juniper's two logs and its seed share its one tile.
+	var small_id := Vector2i(60,46)
+	_spawn_tree("juniper", "mature", small_id)
+	flora.designate_felling(small_id)
+	_expect(await _until_felled(small_id), "a mature juniper is felled")
+	var small_logs := _loose_by_tile("base:item:juniper_log")
+	small_logs.erase(Vector3i(91,20,90))
+	_expect(small_logs == {Vector3i(60,20,46): 2} and _loose_by_tile("base:item:juniper_seed") == {Vector3i(60,20,46): 1},
+		"a 1 × 1 stump holds the juniper's two logs and its seed: %s, %s" % [small_logs, _loose_by_tile("base:item:juniper_seed")])
 	# Old saves with no forestry changes remain valid.
 	flora.restore_state({})
 	_expect(flora.serialize_state().trees.is_empty(), "empty legacy forestry state accepted")
@@ -507,3 +539,13 @@ func _item_count(key: String) -> int:
 		if item_key == key:
 			count += 1
 	return count
+
+
+## Loose goods of one kind by the tile they lie on: tile -> how many.
+func _loose_by_tile(key: String) -> Dictionary:
+	var tiles := {}
+	for item: Node3D in drops.loose_items():
+		if drops.item_key_of(item) != key: continue
+		var tile: Vector3i = drops.item_floor_cell(item)
+		tiles[tile] = int(tiles.get(tile, 0)) + drops.quantity_of(item)
+	return tiles

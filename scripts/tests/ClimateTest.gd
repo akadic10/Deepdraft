@@ -244,7 +244,7 @@ func _test_door_chain() -> void:
 	_expect(probes.all(func(cell: Vector3i) -> bool: return int(rooms.get_room_at(cell).get("volume", 0)) == 64), "three sealed 4 x 4 x 4 rooms in a row")
 	var before: Array = probes.map(func(cell: Vector3i) -> float: return rooms.temperature_at(cell))
 	var hearth: Array[Vector3i] = [Vector3i(101, 19, 61)]
-	rooms.on_furniture_changed("base:furniture:hearth", hearth, {"heat_source": {"heat_units": 800, "radius": 4}}, true)
+	rooms.on_furniture_changed("base:furniture:fire_stone", hearth, {"heat_source": {"heat_units": 800, "radius": 4}}, true)
 	rooms._rebuild_all_rooms()
 	var gains: Array = []
 	for i in 3: gains.append(rooms.temperature_at(probes[i]) - float(before[i]))
@@ -298,7 +298,7 @@ func _door(floor_cell: Vector3i, installed := true) -> void:
 
 func _heat(floor_cell: Vector3i, installed: bool) -> void:
 	var cells: Array[Vector3i] = [floor_cell]
-	rooms.on_furniture_changed("base:furniture:hearth", cells, {"heat_source": {"heat_units": 9600}}, installed)
+	rooms.on_furniture_changed("base:furniture:fire_stone", cells, {"heat_source": {"heat_units": 9600}}, installed)
 	rooms._rebuild_all_rooms()
 
 

@@ -2,7 +2,7 @@ extends RefCounted
 
 ## A personal appointment, not a colony job another dwarf can claim. The tool
 ## stays a real item: loose/reserved -> carried at contact -> equipped child.
-## A promotion collects the tool of a new role. A swap (doc 318, "Tools find better hands") is
+## A promotion collects the tool of a new role. A swap (doc 41, "Swapping up") is
 ## the same appointment for the role the dwarf already has: between jobs it fetches a better
 ## tool of its own kind when one lies free, and sets the old one down as a spare. Either way the
 ## best free tool is taken before the nearest.
@@ -150,8 +150,8 @@ func _find_tool() -> void:
 	var deadline := Time.get_ticks_usec() + 2000
 	var keys: Array[String] = [DwarfAssets.profession_tool(pending_role)]
 	if _quote.is_empty():
-		# The best free tool of its kind, and the nearest of that tier (doc 318, "Tools find better
-		# hands"): a tier counts for more than any distance. One out of reach is left out, and the
+		# The best free tool of its kind, and the nearest of that tier (doc 41, "Swapping up"):
+		# a tier counts for more than any distance. One out of reach is left out, and the
 		# next best is looked for.
 		if not _items.advance_material_quote(keys, agent.current_cell(), _loose, deadline, _excluded, -1, "", "", true, 0.0, ItemQuality.BEST_FIRST): return
 		if not StockpileManager.advance_material_quote(keys, agent.current_cell(), _stored, deadline, _excluded, -1, "", "", 0.0, ItemQuality.BEST_FIRST): return

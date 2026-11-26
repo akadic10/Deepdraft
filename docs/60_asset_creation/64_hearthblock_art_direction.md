@@ -108,7 +108,8 @@ Who applies it:
 
 ## Furniture tiers
 
-- **Tier 1 · Axe-Hewn Era** is the furniture in the game now. Pieces are split slabs,
+- **Tier 1 · Axe-Hewn Era** is the furniture in the game now, apart from the Carpenter's
+  seven plank pieces (Tier 2, below, since 2026-11-13). Pieces are split slabs,
   bark, chopped stepped ends, notches, rope lashings and loose hay, with no iron and no
   wool.
 - **Peeled logs (owner, 2026-10-28, doc 278).** Log builders strip the bark before a log
@@ -125,15 +126,19 @@ Who applies it:
   Since 2026-11-11 (the owner's pick of three) a fence post's top is chopped in two steps and
   its rails are lashed on with rope: from the play camera a flat top and plain rails read as
   a row of dots and two thin lines.
-- **Fires hold no drawn wood (owner, 2026-10-28, doc 279).** The campfire and the hearth
+- **Fires hold no drawn wood (owner, 2026-10-28, doc 279).** The campfire and the fire stone
   are stone and ash; the night's log is the real stockpile log a worker sets in them, shown
   in its own wood (`nightly_fire` places and scales it). Soot darkens the stone that faces
   the flame, which also keeps the fire's own light from washing that stone out. Their menu
-  pictures show them burning a pine log. The hearth is a fire-back (owner's pick of four
+  pictures show them burning a pine log. The fire stone (the hearth until 2026-11-24) is a fire-back (owner's pick of four
   rudimentary concepts, 2026-10-29): an open fire against a stone back that throws its heat
   into the room. Since 2026-11-11 (the owner's picks) the back is one split boulder and the
   campfire's ring is five great stones, both in worked stone (below).
   `tmp/hearth_concepts_20261029/` holds the four concepts and their renders.
+  The hearth (2026-11-24, doc 34 "The hearth") is great stones in the same worked stone: two
+  jambs and a lintel round a fire set against a wall or into it, the plainest of three looks
+  (`tmp/wall_hearth_20261124/hearth_looks.png`). Its fuel is real goods too: the piece that
+  burns and the three that wait beside it (`kept_fire` places them), which its picture shows.
 - **Tier 2 · Carpenter Era** is the look of what a Carpenter makes (owner, 2026-11-13,
   doc 308: "the carpenter starts with a saw, therefore I think the initial set of items the
   carpenter can make don't need to be rudimentary anymore").
@@ -151,11 +156,15 @@ Who applies it:
     square. What is pegged and not nailed keeps its knot-dark wood: the tool rack's three
     hooks and the pegs that hold the bench's stretcher. Copper is no wood's colour, so a head
     stays copper in every wood. Until that day a knot-dark peg two cells square stood at each.
-  - **Piece by piece.** A Carpenter's piece keeps its Tier 1 look until its plank look is
-    drawn and picked; doc 308 has the list and the order. The first (the owner's picks,
-    2026-11-13) are the Plank Dining Table, the Plank bench, the Tool Rack, the Finished Goods
-    Pallet, the Board-game Table, the Raw Materials Crate and the Food Shelf, in `tier2.mjs`
-    with the helpers every plank piece shares. That is every piece on the list.
+  - **Piece by piece.** A Carpenter's piece kept its Tier 1 look until its plank look was
+    drawn and picked. The list was seven of the Carpenter's ten pieces, here in the order they
+    changed over (the owner's picks, 2026-11-13): the Plank Dining Table and the Plank bench,
+    then the Tool Rack, the Finished Goods Pallet and the Board-game Table, then the Raw
+    Materials Crate and the Food Shelf, in `tier2.mjs` with the helpers every plank piece
+    shares. All seven have changed over, and their Tier 1 forms are kept in `tier1.mjs`,
+    uninstalled (doc 62). The other three stay as they are: the carpenter's bench hewn, since
+    it is made from logs before any plank exists and planks are sawn on it, and the fence and
+    the gate (next).
   - **Field work stays hewn.** The fence and the gate are split rails on peeled posts, not
     planks: the owner found both plank fences "too busy" (2026-11-13), and a rail fence is
     split, not sawn. A Carpenter's furniture is sawn; what it puts up in a field is not.
@@ -173,6 +182,12 @@ Who applies it:
   - Its first designs, a plank dining table and a blanket bed, are in
     `tools/art_data/studies/hearthblock_furniture_tiers.json`, next to the Tier 1 studies, and
     as `diningTable()` and `bed()` in `tools/hearthblock/art/proposal.mjs`.
+  - The kept plank dining table (`diningTable()`) does not fit the dining table's rules as
+    drawn: its centre post and cross foot stand outside the piece's collision and the diners'
+    leg room, which are made for four corner legs and two bearers (measured 2026-11-13: 4,287
+    cells outside, 3,216 for a plainer form without the butterfly key). Installing it needs
+    new collision and seat boxes. The table in the game is the owner's pick B, `plankTable()`,
+    which keeps every cell inside the log table's boxes.
   **Never delete either tier's designs.**
 - **Stone tools make rough work (owner, 2026-11-01).** "Dwarves have very basic tools and
   they can't quite make the things you're presenting with a chisel." A Worker's wood is hewn
@@ -207,11 +222,14 @@ Who applies it:
   - Stone is thick. The mason's slab is 8 cells on short stumps; at 4 cells it read as a board.
   - A boulder is tiers out of line with each other, with a lump against one flank. Tiers that
     match on every side read as a stove.
+  - A casting stone has one mould. Two slots side by side in a slab's top read as a toaster
+    (the first boulder smelter).
   - Colour alone cannot stop stone looking pale, because noon light lifts every light grey.
     The dark skin and the shape do. The skin is a neutral, slightly cool grey: a warm one
     turns wood-brown by torch.
-  - The mason's bench, the stone stool, the basic smelter, since 2026-11-11 the hearth and
-    the campfire, and since 2026-11-14 the anvil stone (doc 310) are built this way.
+  - The mason's bench, the stone stool, the basic smelter, since 2026-11-11 the fire stone and
+    the campfire, since 2026-11-14 the anvil stone (doc 310) and since 2026-11-24 the hearth are
+    built this way.
   - A fire's bed is burnt black out to its stones: grey ash merged with the stones' skin, which
     noon lifts to a middle grey.
 
@@ -220,27 +238,32 @@ Who applies it:
   looks down, so a top is most of what shows, and one flat colour reads as a blank. A riven
   face shows bark on both edges, pale sapwood inside it, a darker band of heartwood down the
   middle with the pith as a broken line, a knot or two, an axe's bites and a drying split
-  (`rivenX`, `heartX` in `tier1.mjs`). The dining table, the board-game table and the
-  carpenter's bench are drawn this way. Legs show: the dining table stands on a stump at each
-  corner, and a bench says whose it is when nobody is at it (the Carpenter's chopping block).
-  A deck is laid the same way: the finished goods pallet is four broad halves and the food
-  shelf's decks are broad halves (the owner's picks, 2026-11-11), because narrow poles read
-  as stripes however their faces are drawn.
+  (`rivenX`, `heartX` in `tier1.mjs`). Of the pieces in the game the carpenter's bench is
+  drawn this way; the log dining table and the board-game table were too, until they became
+  plank pieces on 2026-11-13. Legs show: the log dining table stood on
+  a stump at each corner, and a bench says whose it is when nobody is at it (the Carpenter's
+  chopping block). A deck was laid the same way: the Tier 1 finished goods pallet was four
+  broad halves and the Tier 1 food shelf's decks were broad halves (the owner's picks,
+  2026-11-11), because narrow poles read as stripes however their faces are drawn. Those four
+  forms are kept in `tier1.mjs`, uninstalled (doc 62); the rule stands for any hewn piece.
   The approved sheets, with the concepts passed over, are in `tmp/bulk_concepts_20261110/`.
 - **Bark is drawn in ridges, not plates (doc 301).** A raised plate of lighter bark reads as a
   panel stuck on, and on a broad stump as a drawer. Bark splits into upright ridges, painted
   flush and uneven in length (`stump`, `logStool`, `workbench` in `tier1.mjs`). A great stump is
   not a squared slab either: the crude workbench is the stump of a felled tree, with roots that
   give it an outline of its own and the felling cut along one side. A lying log's bark runs in
-  ridges along it: the tool rack hangs bark side out, and the log bench was one whole log with
-  a seat hewn along its top (the owner's picks, 2026-11-11; the bench is a plank piece since
-  2026-11-13, doc 308, and the sitting log's design is kept).
+  ridges along it: the Tier 1 tool rack hung bark side out, and the log bench was one whole log
+  with a seat hewn along its top (the owner's picks, 2026-11-11; both are plank pieces since
+  2026-11-13, doc 308, and both designs are kept).
 - **Noon lifts every light colour (doc 301).** Pine's split face, stored `#CBA45B`, reaches the
   screen at noon as about `#DAC588`; made as dark as oak it would still render `#D3B775`. No
   recolour holds a light colour at noon, so shape and marks carry a pale piece. Pine was
   deepened one step on 2026-11-10 (the owner's pick of three): it stays the palest wood and the
-  yellowest, and must not meet oak. Those values were measured at 12:00, under a sun that still
-  climbed straight overhead. The sky's midday is its own event, not 12:00 (14:00 by the clock in
+  yellowest, and must not meet oak. On 2026-11-11 (the owner's pick, 2 of three) pine's log
+  colours followed: the cut ends, slab faces, grain, rungs and sticks of pine beds, doors,
+  ladders and torches are honey too (six of pine's `colors` in `craft_materials.json`), so a
+  pine door no longer stands cream beside a honey table. Those values were measured at 12:00,
+  under a sun that still climbed straight overhead. The sky's midday is its own event, not 12:00 (14:00 by the clock in
   the 2026-11-10 save). Since 2026-11-11 the sun's path leans (see Lighting), and at the sky's
   midday pine's face reaches the screen as about `#D6C083`. No change of light makes a pale top
   dark: a weaker sun, the lean and a plainer tone curve were measured on
@@ -331,7 +354,8 @@ owner instead of working around it. The current contracts:
 | Family | Authored in |
 | --- | --- |
 | Dwarves, hair, beards, brows, trade hats, work tools | `tools/hearthblock/art/dwarves.mjs` |
-| Tier 1 furniture, hearth, campfire, kits, flag | `tools/hearthblock/art/tier1.mjs` |
+| Tier 1 furniture, fire stone, hearth, campfire, kits, flag | `tools/hearthblock/art/tier1.mjs` |
+| Tier 2 furniture: the Carpenter's seven plank pieces | `tools/hearthblock/art/tier2.mjs` |
 | Animals | `tools/hearthblock/art/wildlife.mjs`, rigs in each animal's `visual_pose` |
 | Trees | `tools/voxel_assets/trees.py` (square crowns, `square_pine`) |
 | Bushes, wildflowers, reeds | `tools/voxel_assets/plants.py` (notched square clumps) |

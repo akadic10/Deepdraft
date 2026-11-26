@@ -7,13 +7,15 @@ extends RefCounted
 ## A visit is due on the scheduler's clock. Then:
 ##   1. the welcome is looked for (ColonyVitals), with the newcomers counted; while it is wanting the visit
 ##      waits, `pending`, until the event's expiry, and says what is missing once for each need;
-##   2. a way in is searched: entry cells on a ring round the flag, each tried with NavGrid's incremental
-##      search a few nodes a frame, until one reaches the camp;
-##   3. the dwarves enter one at a time, in the morning, each walking the route to the flag.
+##   2. a way in is searched: entry cells on a ring round the flag, each tried with the search a job's way is
+##      found by (WorkRouteProbe), a slice a frame under the scheduler's deadline, until one reaches the camp;
+##   3. the way is handed to the scheduler at the next look, so the first dwarf enters in a frame that searched
+##      nothing; the dwarves enter one at a time, in the morning, each walking the route to the flag.
 ## Nothing here reads a sentence the player reads: needs and reasons are codes, and their words are
 ## event_log.json's lines.
 
 const Vitals = preload("res://scripts/components/ColonyVitals.gd")
+const Route = preload("res://scripts/components/WorkRouteProbe.gd")
 const WorldEvents = preload("res://scripts/systems/WorldEventDirector.gd")
 const KEY := "dwarves"
 const EVENT := "newcomers"
@@ -28,7 +30,8 @@ const WAITING := {"beds": "newcomers_wait_beds", "food": "newcomers_wait_food", 
 
 var _plan_id := ""
 var _group := 0                 # how many the welcome allowed, once it holds
-var _candidate: Dictionary = {} # the entry being tried: {entry, edge, query}
+var _candidate: Dictionary = {} # the entry being tried: {entry, edge, query, cells}
+var _way: Dictionary = {}       # the way found, the answer for the scheduler's next look
 var _said := ""                 # the need last told to the player for this visit
 var _next_check_msec := 0
 var _events: Node               # the scheduler, for its signal and its definitions
@@ -52,7 +55,8 @@ func pace(event: Dictionary, director: Node) -> Dictionary:
 
 ## One look at the open visit (the scheduler's `prepare_arrival`): {"status": "pending"} while it waits for the
 ## welcome or searches, {} when an entry failed (the scheduler counts the attempt), {"status": "blocked",
-## "reason": code} when nobody can come, {"status": "ready", "route", "edge", "count"} when they can.
+## "reason": code} when nobody can come, {"status": "ready", "route", "edge", "count"} when they can, at the
+## look after the one that found the way.
 func prepare(event: Dictionary, plan: Dictionary, director: Node, deadline_usec: int) -> Dictionary:
 	_begin(plan, director)
 	if _group <= 0:
@@ -96,33 +100,45 @@ func cancel() -> void:
 	_plan_id = ""
 	_group = 0
 	_candidate = {}
+	_way = {}
 	_next_check_msec = 0
 
 
 # ── The way in ─────────────────────────────────────────────────────────────────
 
 func _find_way(event: Dictionary, plan: Dictionary, director: Node, deadline_usec: int) -> Dictionary:
+	# A way found at the last look is the answer now. The scheduler lets the first dwarf in at once, and the
+	# entering (the welcome's look, the dwarf) is a frame's share of its own: it is kept off the search's last slice.
+	if not _way.is_empty():
+		var found := _way
+		_way = {}
+		return found
 	var goal: Vector3i = director.camp_goal()
 	if goal.y < 0: return {"status": "blocked", "reason": "no camp"}
 	if _candidate.is_empty():
 		_candidate = _pick_entry(event, plan, director.settlement_anchor, director)
 		if _candidate.is_empty(): return {}
+	# The search widens past one walk's allowance as a job's does, up to the event's `search_nodes` for the try.
+	# Every cell opened counts, also by a search the changing ground made begin again, so the try ends.
 	var query: Dictionary = _candidate.query
-	var status: int = NavGrid.advance_reachability(query, _candidate.entry, goal, SEARCH_NODES_PER_CALL, deadline_usec)
-	if status == NavGrid.ProbeResult.SEARCHING and int(query.expanded) < int(event.search_nodes): return {"status": "pending"}
+	var before := int(query.get("expanded", 0))
+	var status: int = Route.advance(query, _candidate.entry, goal, SEARCH_NODES_PER_CALL, deadline_usec)
+	var opened := int(query.get("expanded", 0))
+	_candidate.cells = int(_candidate.cells) + (opened - before if opened >= before else opened)
+	if status == NavGrid.ProbeResult.SEARCHING and int(_candidate.cells) < int(event.search_nodes): return {"status": "pending"}
 	if status != NavGrid.ProbeResult.REACHABLE:
 		_candidate = {}
 		return {}
 	var route: Array = []
 	for cell: Vector3i in query.path: route.append(SaveManager.pack_v3i(cell))
-	var result := {"status": "ready", "route": route, "edge": String(_candidate.edge), "count": _group}
+	_way = {"status": "ready", "route": route, "edge": String(_candidate.edge), "count": _group}
 	_candidate = {}
-	return result
+	return {"status": "pending"}
 
 
 ## An entry cell on the ring round the flag for this attempt, seeded by the visit's own seed, or {} when no
 ## spot tried is a place to walk in from (a floor, not a lake, clear of the dwarves). A few spots are looked at
-## before an attempt is given up, since a lake or a cliff costs nothing to see and a search costs a second.
+## before an attempt is given up, since a lake or a cliff costs nothing to see and a search costs seconds.
 func _pick_entry(event: Dictionary, plan: Dictionary, anchor: Vector3i, director: Node) -> Dictionary:
 	var span: Array = event.entry_distance
 	for look in range(SPOTS_PER_ATTEMPT):
@@ -138,7 +154,7 @@ func _pick_entry(event: Dictionary, plan: Dictionary, anchor: Vector3i, director
 		var crowded := false
 		for dwarf: DwarfAgent in director.get_roster():
 			if Vector2(dwarf.global_position.x - x, dwarf.global_position.z - z).length() < float(event.keep_away): crowded = true
-		if not crowded: return {"entry": entry, "edge": _compass(anchor, entry), "query": {}}
+		if not crowded: return {"entry": entry, "edge": _compass(anchor, entry), "query": {}, "cells": 0}
 	return {}
 
 

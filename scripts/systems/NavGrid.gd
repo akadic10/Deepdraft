@@ -63,6 +63,26 @@ var navigation_revision := 0
 var _chunk_revisions: Dictionary = {}
 enum ProbeResult { SEARCHING, REACHABLE, UNREACHABLE, BUDGET_EXHAUSTED }
 
+# ── Known ways and long searches (doc 32, "Known ways") ──────────────────────
+# Fallbacks mirror data/tasks/task_config.json "ways"; TaskManager hands that section over.
+var _way_config := {"min_steps": 48, "new_cells": 24, "limit": 16, "station_step": 8, "join_cells": 600,
+	"join_reach": 48, "join_tries": 3, "join_retry_seconds": 30.0, "min_ride": 24, "far": 32, "try_after_cells": 300,
+	"keep_seconds": 300.0, "long_search_cells": 400, "long_search_far": 48, "long_turn_cells": 6000,
+	"long_search_idle_seconds": 2.0, "no_way_cells": 400, "no_way_seconds": 60.0, "no_way_reach": 32, "no_way_limit": 8}
+var _ways: Dictionary = {}             # id -> {id, path, at, cost, lo, hi, chunks, proved_msec, used_msec}
+var _next_way_id := 1
+var ways_revision := 0                 # a way was kept or dropped: searches look at the ways again
+var _way_chunks: Dictionary = {}       # chunk -> {way id: true}
+var _ways_changed: Dictionary = {}     # way id -> true: ground it crosses changed; its steps are checked before its next use
+var _long_search: Dictionary = {}      # the one long search that advances; the others give it their turns
+var _long_touched_msec := 0
+var _long_turn_from := 0               # what the holder had opened when its turn began
+var _long_parked: Array[Dictionary] = [] # long searches set aside unfinished; one that would answer a later search is taken up again
+var _no_ways: Array[Dictionary] = []   # long searches that ended without a way: {lo, hi, closed, status, at_msec, ladder_revision}
+var no_ways_revision := 0
+var _ways_ridden := 0
+var _long_waits := 0
+
 
 ## Rungs are explicit traversal supports, never solid terrain/walkable floors.
 func set_ladder(id: int, base: Vector3i, height: int, facing: Vector3i, speed: float, closing := false) -> void:
@@ -125,6 +145,7 @@ func _rebuild_ladders() -> void:
 		for y in range(ladder.base.y, ladder.base.y + ladder.height + 1):
 			_rungs[Vector3i(ladder.base.x, y, ladder.base.z)] = id
 	_path_cache.clear()
+	forget_ways()
 	ladder_revision += 1
 	ladder_routes_changed.emit()
 
@@ -206,7 +227,15 @@ func find_path(start: Vector3i, goal: Vector3i, max_nodes: int = DEFAULT_MAX_NOD
 			return cached
 		_path_cache.erase(key)
 
-	var result := _astar(start, goal, max_nodes, false)
+	# A walk of its full allowance rides a known way where both its ends lie near one (doc 32,
+	# "Known ways"): a long way round costs a few hundred cells then, not the whole allowance.
+	# A search with a small allowance of its own (a join, a way round) stays the plain search.
+	var whole := max_nodes >= DEFAULT_MAX_NODES
+	var result: Array[Vector3i] = _way_path(start, goal, false) if whole else _astar(start, goal, max_nodes, false)
+	if whole and result.is_empty():
+		result = _astar(start, goal, max_nodes, false)
+		if result.is_empty(): result = _way_path(start, goal, true)
+		else: remember_way(result)
 	if not result.is_empty():
 		_path_cache[key] = {
 			"path": result,
@@ -235,12 +264,19 @@ func probe_reachable(start: Vector3i, goal: Vector3i, node_cap: int = PROBE_NODE
 func advance_reachability(query: Dictionary, start: Vector3i, goal: Vector3i,
 		node_budget: int, deadline_usec: int, adjacent_ok := true, exact_goals: Dictionary = {}) -> int:
 	adjacent_ok = adjacent_ok and exact_goals.is_empty()
-	if query.is_empty() or query.start != start or query.goal != goal or query.adjacent_ok != adjacent_ok \
+	if not query.has("start") or query.start != start or query.goal != goal or query.adjacent_ok != adjacent_ok \
 			or query.get("goals", {}) != exact_goals or not search_is_current(query):
+		# What the caller asked of the search outlives a fresh start: how far it may widen
+		# (`search_ceiling`), whether it may ride a known way (`ways`) and whether it takes
+		# turns with the other long searches (`turns`). WorkRouteProbe sets them.
+		var asked := {}
+		for key: String in ["search_ceiling", "ways", "turns"]:
+			if query.has(key): asked[key] = query[key]
 		query.clear()
 		# With explicit work stands, the referenced item/block need not be a
 		# place an actor can stand (e.g. ore on a shelf under a low ceiling).
 		query.merge(_new_search(start, goal, adjacent_ok, true, exact_goals.is_empty()))
+		query.merge(asked)
 		if not exact_goals.is_empty():
 			query["goals"] = exact_goals
 			var lo := goal
@@ -254,8 +290,18 @@ func advance_reachability(query: Dictionary, start: Vector3i, goal: Vector3i,
 			if not query.heap.is_empty(): query.heap[0][0] = _search_heuristic(query,start)
 		query["approach_query"] = _new_approach_probe(start, goal, adjacent_ok, exact_goals)
 		query["approach_nodes"] = 0
+		query["far"] = _search_heuristic(query, start) >= float(_way_config.long_search_far)
 		_probes_run += 1
 	if int(query.status) != ProbeResult.SEARCHING: return int(query.status)
+	# A long search from this ground that has just ended without a way to this goal, or to one
+	# beside it, answers for this one too (doc 32, "No way found, remembered").
+	if bool(query.get("turns", false)) and int(query.get("no_ways_seen", -1)) != no_ways_revision:
+		var known := _no_way_known(query)
+		if known != ProbeResult.SEARCHING:
+			query.status = known
+			query["answered"] = true # by a search just made, not by this one's own limit
+			if is_same(query, _long_search): _long_search = {}
+			return known
 	# A small reverse search catches enclosed pickup/work areas before the
 	# forward search explores a large open plateau. Only open (symmetric) ladder
 	# graphs use it; closing routes retain the ordinary forward permission check.
@@ -278,12 +324,155 @@ func advance_reachability(query: Dictionary, start: Vector3i, goal: Vector3i,
 			query.erase("approach_query")
 		else:
 			return ProbeResult.SEARCHING
+	# A way already proved between places near both ends is ridden before the ground is
+	# searched again. Its joins count as cells opened, never against the search's own limit.
+	if bool(query.get("ways", false)) and (query.has("way_join") or (_ways_due(query) and _begin_way_join(query))):
+		var used := _advance_way_join(query, maxi(node_budget, 1), deadline_usec)
+		query.expanded += used
+		query.approach_nodes += used
+		node_budget -= used
+		if int(query.status) != ProbeResult.SEARCHING and is_same(query, _long_search): _long_search = {}
+		if int(query.status) != ProbeResult.SEARCHING or query.has("way_join"): return int(query.status)
+	# One long search advances at a time. Another that has grown long, or sets out for a far
+	# goal, gives it this turn and waits for the way it finds.
+	if is_long_search(query) and not _has_long_turn(query):
+		_long_waits += 1
+		_advance_forward(_long_search, node_budget, deadline_usec)
+		return ProbeResult.SEARCHING
+	_advance_forward(query, node_budget, deadline_usec)
+	return int(query.status)
+
+
+## One slice of a search's own forward part, to its limit. A search whose caller named a
+## ceiling (`search_ceiling`, WorkRouteProbe) widens by doubling until it reaches it; reaching
+## the limit otherwise means reachability unknown. A long way found is kept (remember_way).
+func _advance_forward(query: Dictionary, node_budget: int, deadline_usec: int) -> void:
+	if int(query.get("status", ProbeResult.UNREACHABLE)) != ProbeResult.SEARCHING: return
 	var search_limit := int(query.get("search_limit",DEFAULT_MAX_NODES))
 	var remaining := search_limit - (int(query.expanded) - int(query.approach_nodes))
 	_advance_search(query, mini(maxi(node_budget, 0), remaining), deadline_usec)
 	if int(query.status) == ProbeResult.SEARCHING and int(query.expanded) - int(query.approach_nodes) >= search_limit:
-		query.status = ProbeResult.BUDGET_EXHAUSTED
-	return int(query.status)
+		var ceiling := int(query.get("search_ceiling", search_limit))
+		if search_limit < ceiling: query["search_limit"] = mini(search_limit * 2, ceiling)
+		else: query.status = ProbeResult.BUDGET_EXHAUSTED
+	if int(query.status) == ProbeResult.SEARCHING: return
+	if is_same(query, _long_search): _long_search = {}
+	if int(query.status) == ProbeResult.REACHABLE: remember_way(query.path)
+	elif bool(query.get("turns", false)): _remember_no_way(query)
+
+
+## Whether a job's search has grown long: it has opened `long_search_cells`, or its goal lies
+## `long_search_far` or more off. A long search belongs to the grid, not to the dwarf it was
+## begun for: it takes turns, it goes on when that dwarf moves or takes other work, and what
+## it finds (a way kept, or no way remembered) answers the searches from the ground round it.
+## `min_steps` is no more than `long_search_far`, so the way to every far place is kept.
+func is_long_search(query: Dictionary) -> bool:
+	return bool(query.get("turns", false)) and (bool(query.get("far", false)) \
+		or int(query.get("expanded", 0)) - int(query.get("approach_nodes", 0)) >= int(_way_config.long_search_cells))
+
+
+## Whether a job's search has opened more ground than one walk may (DEFAULT_MAX_NODES). From
+## there the scheduler no longer keeps its dwarf standing for it.
+func outgrew_walk(query: Dictionary) -> bool:
+	return bool(query.get("turns", false)) \
+		and int(query.get("expanded", 0)) - int(query.get("approach_nodes", 0)) >= DEFAULT_MAX_NODES
+
+
+## Whether this long search is the one that advances now. A search that asks while another
+## holds the turn gives it this slice instead. The turn passes on when the holder ends or
+## falls out of date; and, to a search it would not answer, when the holder has opened
+## `long_turn_cells` in its turn or nobody has advanced it for `long_search_idle_seconds`. A
+## holder set aside unfinished is kept, and taken up again by a search it would answer, so the
+## ground a long search has covered is not lost when the dwarf it was begun for walks on.
+func _has_long_turn(query: Dictionary) -> bool:
+	var now := Time.get_ticks_msec()
+	if is_same(_long_search, query):
+		_long_touched_msec = now
+		return true
+	for i in range(_long_parked.size() - 1, -1, -1):
+		var parked: Dictionary = _long_parked[i]
+		if int(parked.get("status", ProbeResult.UNREACHABLE)) != ProbeResult.SEARCHING or not search_is_current(parked): _long_parked.remove_at(i)
+	if not _long_search.is_empty() and int(_long_search.get("status", ProbeResult.UNREACHABLE)) == ProbeResult.SEARCHING \
+			and search_is_current(_long_search):
+		var in_turn := now - _long_touched_msec <= int(float(_way_config.long_search_idle_seconds) * 1000.0) \
+			and int(_long_search.expanded) - _long_turn_from < int(_way_config.long_turn_cells)
+		if in_turn or _answers(_long_search, query):
+			_long_touched_msec = now # its turn, given by the search that waits
+			return false
+		if not _long_parked.any(func(parked: Dictionary) -> bool: return is_same(parked, _long_search)): _long_parked.append(_long_search)
+		while _long_parked.size() > 4: _long_parked.pop_front()
+	_long_touched_msec = now
+	_long_search = query
+	for i in _long_parked.size():
+		if not is_same(_long_parked[i], query) and _answers(_long_parked[i], query):
+			_long_search = _long_parked[i]
+			break
+	for i in range(_long_parked.size() - 1, -1, -1):
+		if is_same(_long_parked[i], _long_search): _long_parked.remove_at(i)
+	_long_turn_from = int(_long_search.expanded)
+	return is_same(_long_search, query)
+
+
+## Whether what `search` finds will answer `query` too: it has covered the ground `query`
+## starts on, and its goal is the same or lies within `no_way_reach`.
+func _answers(search: Dictionary, query: Dictionary) -> bool:
+	if not search.closed.has(query.start): return false
+	var mine := _goal_box(query)
+	var theirs := _goal_box(search)
+	return _box_gap(mine[0], mine[1], theirs[0], theirs[1]) <= int(_way_config.no_way_reach)
+
+
+## The box round the cells a search may end at: [lowest corner, highest corner].
+func _goal_box(query: Dictionary) -> Array[Vector3i]:
+	var lo: Vector3i = query.goal
+	var hi: Vector3i = query.goal
+	var roots := _goal_roots(query)
+	if not roots.is_empty():
+		lo = roots[0]
+		hi = roots[0]
+	for cell: Vector3i in roots:
+		lo = Vector3i(mini(lo.x, cell.x), mini(lo.y, cell.y), mini(lo.z, cell.z))
+		hi = Vector3i(maxi(hi.x, cell.x), maxi(hi.y, cell.y), maxi(hi.z, cell.z))
+	return [lo, hi]
+
+
+## Keeps a long search that ended without a way: for `no_way_seconds` it answers every search
+## from the ground it covered to the same goal, or to a goal within `no_way_reach` that it did
+## not reach either. Without it each free dwarf, from each cell it stood on, searched the same
+## ground to its limit for each job across a river. A search that ran out of ground altogether
+## (a sealed place) answers for every goal it did not reach.
+func _remember_no_way(query: Dictionary) -> void:
+	if int(query.expanded) - int(query.approach_nodes) < int(_way_config.no_way_cells): return
+	if _goal_roots(query).is_empty(): return
+	var box := _goal_box(query)
+	while _no_ways.size() >= maxi(1, int(_way_config.no_way_limit)): _no_ways.pop_front()
+	_no_ways.append({"lo": box[0], "hi": box[1], "closed": query.closed, "status": int(query.status),
+		"at_msec": Time.get_ticks_msec(), "ladder_revision": ladder_revision})
+	no_ways_revision += 1
+
+
+## The remembered answer for this search, or SEARCHING when there is none.
+func _no_way_known(query: Dictionary) -> int:
+	query["no_ways_seen"] = no_ways_revision
+	if _no_ways.is_empty(): return ProbeResult.SEARCHING
+	var now := Time.get_ticks_msec()
+	var keep := int(float(_way_config.no_way_seconds) * 1000.0)
+	var roots: Array[Vector3i] = []
+	var box: Array[Vector3i] = []
+	for i in range(_no_ways.size() - 1, -1, -1):
+		var record: Dictionary = _no_ways[i]
+		if now - int(record.at_msec) > keep or int(record.ladder_revision) != ladder_revision:
+			_no_ways.remove_at(i)
+			continue
+		if not record.closed.has(query.start): continue
+		if roots.is_empty():
+			roots = _goal_roots(query)
+			if roots.is_empty(): return ProbeResult.SEARCHING
+			box = _goal_box(query)
+		if roots.any(func(cell: Vector3i) -> bool: return record.closed.has(cell)): continue # it reached this goal
+		if int(record.status) == ProbeResult.UNREACHABLE or _box_gap(box[0], box[1], record.lo, record.hi) <= int(_way_config.no_way_reach):
+			return int(record.status)
+	return ProbeResult.SEARCHING
 
 
 ## A copy of a finished exact-goal search that carries on past the cell it stopped at, for a
@@ -299,12 +488,358 @@ func reopen_search(query: Dictionary, goals: Dictionary) -> Dictionary:
 	copy.goals = goals
 	copy.path = none
 	copy.status = ProbeResult.SEARCHING
+	# A proof that rode a known way looks at the ways again for the goals that are left.
+	for key: String in ["way_join", "ways_tried", "ways_mark", "rode_way"]: copy.erase(key)
+	copy["ways_seen"] = -1
 	# The forward search stopped as it took this cell, before opening its neighbours.
 	if copy.closed.has(end):
 		copy.closed.erase(end)
 		copy.tie += 1
 		_heap_push(copy.heap, [float(copy.g[end]) + _search_heuristic(copy, end), copy.tie, end])
 	return copy
+
+
+# ── Known ways (doc 32) ───────────────────────────────────────────────────────
+
+func configure_ways(section: Dictionary) -> void:
+	for key: String in _way_config:
+		if section.has(key): _way_config[key] = section[key]
+
+
+## Keeps a long way a search has just found, so later searches between places near its ends
+## ride it instead of crossing the same ground again. One that adds little to a way already
+## kept renews that one. Only searched ways are kept, never one put together from a ride:
+## each stretch of a kept way is then the shortest there was when it was found.
+func remember_way(path: Array[Vector3i]) -> void:
+	if path.size() < int(_way_config.min_steps): return
+	for route: Dictionary in _ladders.values():
+		if bool(route.closing): return # a closing ladder is one-way; a kept way is walked both ways
+	var now := Time.get_ticks_msec()
+	for way: Dictionary in _ways.values():
+		var shared := 0
+		for cell: Vector3i in path:
+			if way.at.has(cell): shared += 1
+		if path.size() - shared < int(_way_config.new_cells):
+			way.proved_msec = now
+			return
+	var at := {}
+	var cost := PackedFloat32Array()
+	cost.resize(path.size())
+	var lo := path[0]
+	var hi := path[0]
+	var area := {"track_changes": true, "chunks": {}}
+	var total := 0.0
+	for i in path.size():
+		var cell := path[i]
+		at[cell] = i
+		if i > 0: total += _step_cost(path[i - 1], cell)
+		cost[i] = total
+		lo = Vector3i(mini(lo.x, cell.x), mini(lo.y, cell.y), mini(lo.z, cell.z))
+		hi = Vector3i(maxi(hi.x, cell.x), maxi(hi.y, cell.y), maxi(hi.z, cell.z))
+		_remember_search_area(area, cell)
+	while _ways.size() >= maxi(1, int(_way_config.limit)):
+		var oldest := -1
+		for id: int in _ways:
+			if oldest < 0 or int(_ways[id].used_msec) < int(_ways[oldest].used_msec): oldest = id
+		_drop_way(oldest)
+	var id := _next_way_id
+	_next_way_id += 1
+	_ways[id] = {"id": id, "path": path.duplicate(), "at": at, "cost": cost, "lo": lo, "hi": hi,
+		"chunks": area.chunks, "proved_msec": now, "used_msec": now, "no_join": {}}
+	for chunk: Vector3i in area.chunks:
+		if not _way_chunks.has(chunk): _way_chunks[chunk] = {}
+		_way_chunks[chunk][id] = true
+	ways_revision += 1
+
+
+func _drop_way(id: int) -> void:
+	var way: Dictionary = _ways.get(id, {})
+	if way.is_empty(): return
+	for chunk: Vector3i in way.chunks:
+		var ids: Dictionary = _way_chunks.get(chunk, {})
+		ids.erase(id)
+		if ids.is_empty(): _way_chunks.erase(chunk)
+	_ways.erase(id)
+	_ways_changed.erase(id)
+	ways_revision += 1
+
+
+## Drops every kept way and every remembered search without a way: ladders changed, the scene
+## is reloading, or a test wants the ground searched afresh.
+func forget_ways() -> void:
+	if not _ways.is_empty(): ways_revision += 1
+	_ways.clear()
+	_way_chunks.clear()
+	_ways_changed.clear()
+	_long_search = {}
+	_long_parked.clear()
+	if not _no_ways.is_empty(): no_ways_revision += 1
+	_no_ways.clear()
+
+
+## Whether a kept way can still be walked. It is dropped when it is older than `keep_seconds`
+## (so a shorter way opened since is found by the next search), or when ground it crosses
+## changed and one of its steps is no longer a step. Ground that changed and left every step
+## whole keeps the way: water rising and falling in a river beside it does not cost its proof.
+func _way_usable(way: Dictionary) -> bool:
+	var id: int = way.id
+	if Time.get_ticks_msec() - int(way.proved_msec) > int(float(_way_config.keep_seconds) * 1000.0):
+		_drop_way(id)
+		return false
+	if not _ways_changed.has(id): return true
+	_ways_changed.erase(id)
+	var path: Array[Vector3i] = way.path
+	for i in range(1, path.size()):
+		if not _step_ok(path[i - 1], path[i]):
+			_drop_way(id)
+			return false
+	return true
+
+
+## Whether a walker may go from one cell to the next, by the rules the search itself follows.
+func _step_ok(a: Vector3i, b: Vector3i) -> bool:
+	if is_walkable(a) and is_walkable(b):
+		var dx := absi(b.x - a.x)
+		var dz := absi(b.z - a.z)
+		if dx + dz == 1 and absi(b.y - a.y) <= 1: return true
+		if dx == 1 and dz == 1 and a.y == b.y and is_walkable(Vector3i(b.x, a.y, a.z)) and is_walkable(Vector3i(a.x, a.y, b.z)): return true
+	return (_rungs.has(a) or _rungs.has(b)) and b in _ladder_neighbors(a, a, b)
+
+
+func _step_cost(a: Vector3i, b: Vector3i) -> float:
+	if a.x != b.x and a.z != b.z: return COST_DIAGONAL
+	if b.y > a.y: return COST_UP
+	if b.y < a.y: return COST_DOWN
+	return COST_LATERAL
+
+
+## Whether a search should look at the kept ways now: when they have changed since it last
+## looked, or when it has opened the ground it was given before trying them.
+func _ways_due(query: Dictionary) -> bool:
+	if _ways.is_empty(): return false
+	if int(query.get("ways_seen", -1)) != ways_revision: return true
+	return query.has("ways_mark") and int(query.expanded) - int(query.approach_nodes) >= int(query.ways_mark)
+
+
+## The cells a search may end at, as far as they can be stood on.
+func _goal_roots(query: Dictionary) -> Array[Vector3i]:
+	var roots: Array[Vector3i] = []
+	var goal: Vector3i = query.goal
+	if query.has("goals"):
+		for cell: Vector3i in query.goals:
+			if is_navigable(cell): roots.append(cell)
+		return roots
+	if is_navigable(goal): roots.append(goal)
+	if bool(query.adjacent_ok):
+		for offset: Vector2i in _DIRS:
+			for dy in [-1, 0, 1]:
+				var cell := goal + Vector3i(offset.x, dy, offset.y)
+				if is_navigable(cell): roots.append(cell)
+	return roots
+
+
+## The places to join or leave a way nearest a spot or a box of spots, nearest first: up to
+## `join_tries` of its stations (every `station_step`-th cell and its ends) within
+## `join_reach` by the estimate, none beside one already taken. The nearest by the estimate
+## may lie across a cliff, which is why there are several.
+func _way_stations_near(way: Dictionary, lo: Vector3i, hi: Vector3i) -> Array[Dictionary]:
+	var path: Array[Vector3i] = way.path
+	var step := maxi(1, int(_way_config.station_step))
+	var reach := float(_way_config.join_reach)
+	var found: Array[Dictionary] = []
+	var last := path.size() - 1
+	var index := 0
+	while true:
+		var distance := _heuristic_to_box(path[index], lo, hi)
+		if distance <= reach: found.append({"index": index, "distance": distance})
+		if index == last: break
+		index = mini(index + step, last)
+	found.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.distance) < float(b.distance))
+	var taken: Array[Dictionary] = []
+	for station: Dictionary in found:
+		if taken.size() >= int(_way_config.join_tries): break
+		if taken.any(func(other: Dictionary) -> bool: return absi(int(other.index) - int(station.index)) <= 2 * step): continue
+		taken.append(station)
+	return taken
+
+
+## Picks the kept way this search could ride: one with stations near both its ends and a ride
+## between them worth taking, the shortest by the estimate. Near at hand the search itself is
+## quicker, so a search with a near goal looks only after it has opened `try_after_cells`.
+func _begin_way_join(query: Dictionary) -> bool:
+	query["ways_seen"] = ways_revision
+	query.erase("ways_mark")
+	for route: Dictionary in _ladders.values():
+		if bool(route.closing): return false
+	var start: Vector3i = query.start
+	var roots := _goal_roots(query)
+	if roots.is_empty(): return false
+	var box := _goal_box(query)
+	var lo := box[0]
+	var hi := box[1]
+	var after := int(_way_config.try_after_cells)
+	if _heuristic_to_box(start, lo, hi) < float(_way_config.far) and int(query.expanded) - int(query.approach_nodes) < after:
+		query["ways_mark"] = after
+		return false
+	var tried: Dictionary = query.get("ways_tried", {})
+	var reach := int(_way_config.join_reach)
+	var best := {}
+	var least := INF
+	for id: int in _ways.keys():
+		if tried.has(id): continue
+		var way: Dictionary = _ways[id]
+		if _box_gap(start, start, way.lo, way.hi) > reach or _box_gap(lo, hi, way.lo, way.hi) > reach: continue
+		if not _way_usable(way): continue
+		# An end that could not be joined to this way a moment ago is not tried again yet.
+		var now := Time.get_ticks_msec()
+		if int(way.no_join.get(start, 0)) > now or roots.all(func(cell: Vector3i) -> bool: return int(way.no_join.get(cell, 0)) > now): continue
+		var from := _way_stations_near(way, start, start)
+		if from.is_empty(): continue
+		var to := _way_stations_near(way, lo, hi)
+		if to.is_empty(): continue
+		var ride := absf(float(way.cost[int(to[0].index)]) - float(way.cost[int(from[0].index)]))
+		if ride < float(_way_config.min_ride): continue
+		var estimate := float(from[0].distance) + ride + float(to[0].distance)
+		if estimate < least:
+			least = estimate
+			best = {"way": id, "from": from, "to": to, "index": 0}
+	if best.is_empty(): return false
+	query["way_join"] = best
+	return true
+
+
+## The level gap between two boxes, the wider of east-west and north-south.
+func _box_gap(a_lo: Vector3i, a_hi: Vector3i, b_lo: Vector3i, b_hi: Vector3i) -> int:
+	return maxi(maxi(0, maxi(b_lo.x - a_hi.x, a_lo.x - b_hi.x)), maxi(0, maxi(b_lo.z - a_hi.z, a_lo.z - b_hi.z)))
+
+
+## One slice of joining a search onto its way: from its start to the way, then from its goals
+## back to the way, each by a small search to the cells round one station, trying the next
+## station when one cannot be reached. With both joined the search ends with the ride. A way
+## that cannot be joined is left, and the search goes on as if it were not there. Returns the
+## cells opened.
+func _advance_way_join(query: Dictionary, node_budget: int, deadline_usec: int) -> int:
+	var join: Dictionary = query.way_join
+	var way: Dictionary = _ways.get(int(join.way), {})
+	var used := 0
+	while not way.is_empty():
+		var goal_side := join.has("start_path")
+		var stations: Array = join.to if goal_side else join.from
+		if int(join.index) >= stations.size(): break
+		var station: Dictionary = stations[int(join.index)]
+		var cap := clampi(int(float(station.distance) * 12.0) + 64, 96, int(_way_config.join_cells))
+		if not join.has("search"):
+			var step := int(_way_config.station_step)
+			var path: Array[Vector3i] = way.path
+			var goals := {}
+			for i in range(maxi(0, int(station.index) - step), mini(path.size(), int(station.index) + step + 1)): goals[path[i]] = true
+			# The goals as they are now: a hauler's search loses the stands of loads claimed meanwhile.
+			var from: Array[Vector3i] = []
+			if goal_side: from = _goal_roots(query)
+			else: from.append(query.start)
+			if from.is_empty(): break
+			join["search"] = _new_join_search(from, goals)
+		var search: Dictionary = join.search
+		var before := int(search.expanded)
+		_advance_search(search, mini(node_budget - used, cap - before), deadline_usec)
+		used += int(search.expanded) - before
+		query.chunks.merge(search.chunks)
+		if int(search.status) == ProbeResult.REACHABLE:
+			join.erase("search")
+			if not goal_side:
+				join["start_path"] = search.path
+				join.index = 0
+				continue
+			if query.has("goals") and not query.goals.has(search.path.front()): continue # that goal went while the join ran: again
+			query.path = _ride_way(way, join.start_path, search.path)
+			query.status = ProbeResult.REACHABLE
+			query["rode_way"] = true
+			for chunk: Vector3i in way.chunks:
+				if not query.chunks.has(chunk): query.chunks[chunk] = int(_chunk_revisions.get(chunk, 0))
+			query.erase("way_join")
+			way.used_msec = Time.get_ticks_msec()
+			_ways_ridden += 1
+			return used
+		if int(search.status) == ProbeResult.UNREACHABLE or int(search.expanded) >= cap:
+			join.erase("search")
+			join.index += 1
+			continue
+		return used # out of cells or time for this slice; the join goes on in the next
+	if not way.is_empty():
+		var again := Time.get_ticks_msec() + int(float(_way_config.join_retry_seconds) * 1000.0)
+		if way.no_join.size() > 512: way.no_join.clear()
+		if join.has("start_path"):
+			for cell: Vector3i in _goal_roots(query): way.no_join[cell] = again
+		else: way.no_join[query.start] = again
+	if not query.has("ways_tried"): query["ways_tried"] = {}
+	query.ways_tried[int(join.way)] = true
+	query.erase("way_join")
+	query["ways_seen"] = -1
+	return used
+
+
+## A search from several cells at once to any of `goals`, for a join onto a way.
+func _new_join_search(from: Array[Vector3i], goals: Dictionary) -> Dictionary:
+	var first: Vector3i = goals.keys()[0]
+	var query := _new_search(from[0], first, false, true, false)
+	query.heap.clear()
+	query.g.clear()
+	query.status = ProbeResult.SEARCHING
+	query["goals"] = goals
+	var lo := first
+	var hi := first
+	for cell: Vector3i in goals:
+		lo = Vector3i(mini(lo.x, cell.x), mini(lo.y, cell.y), mini(lo.z, cell.z))
+		hi = Vector3i(maxi(hi.x, cell.x), maxi(hi.y, cell.y), maxi(hi.z, cell.z))
+	query["goal_min"] = lo
+	query["goal_max"] = hi
+	for cell: Vector3i in from:
+		if not is_navigable(cell) or query.g.has(cell): continue
+		query.g[cell] = 0.0
+		query.tie += 1
+		_heap_push(query.heap, [_search_heuristic(query, cell), query.tie, cell])
+	if query.heap.is_empty(): query.status = ProbeResult.UNREACHABLE
+	return query
+
+
+## The walk from a search's start along `way` to one of its goals: the join from the start, the
+## stretch of the way between the two joins, and the join from the goal walked backwards.
+func _ride_way(way: Dictionary, start_path: Array, goal_path: Array) -> Array[Vector3i]:
+	var path: Array[Vector3i] = []
+	path.assign(start_path)
+	var kept: Array[Vector3i] = way.path
+	var at: int = way.at[start_path.back()]
+	var to: int = way.at[goal_path.back()]
+	while at != to:
+		at += 1 if to > at else -1
+		path.append(kept[at])
+	for i in range(goal_path.size() - 2, -1, -1): path.append(goal_path[i])
+	# A join may cross the way before it ends on it: a cell met twice closes a loop, which is cut out.
+	var seen := {}
+	var whole: Array[Vector3i] = []
+	for cell: Vector3i in path:
+		if seen.has(cell):
+			var keep: int = seen[cell] + 1
+			for i in range(keep, whole.size()): seen.erase(whole[i])
+			whole.resize(keep)
+		else:
+			seen[cell] = whole.size()
+			whole.append(cell)
+	return whole
+
+
+## A walk between two cells by a kept way, or none. `long_on_foot` is for a goal near in a line
+## that the plain search has just failed to reach.
+func _way_path(start: Vector3i, goal: Vector3i, long_on_foot: bool) -> Array[Vector3i]:
+	var none: Array[Vector3i] = []
+	if _ways.is_empty() or not is_navigable(start) or not is_navigable(goal): return none
+	var query := {"start": start, "goal": goal, "adjacent_ok": false, "chunks": {}, "approach_nodes": 0,
+		"expanded": int(_way_config.try_after_cells) if long_on_foot else 0,
+		"status": ProbeResult.SEARCHING, "path": none}
+	while int(query.status) == ProbeResult.SEARCHING:
+		if not query.has("way_join") and not _begin_way_join(query): break
+		_advance_way_join(query, 1 << 30, 0)
+	return query.path
 
 
 ## Cache only a current exact proof for immediate worker execution.
@@ -444,6 +979,10 @@ func get_stats() -> Dictionary:
 		"probes_run": _probes_run,
 		"walkable_chunks_cached": _walkable_cache.size(),
 		"nodes_expanded_total": _nodes_expanded_total,
+		"ways_kept": _ways.size(),
+		"ways_ridden": _ways_ridden,
+		"long_search_waits": _long_waits,
+		"no_ways_kept": _no_ways.size(),
 	}
 
 
@@ -452,6 +991,9 @@ func clear_runtime_state() -> void:
 	_ladders.clear()
 	_ladder_changes.clear()
 	_rebuild_ladders()
+	forget_ways()
+	_ways_ridden = 0
+	_long_waits = 0
 	_walkable_cache.clear()
 	_path_cache.clear()
 	_paths_served = 0
@@ -733,6 +1275,7 @@ func _invalidate_chunk(chunk_key: Vector3i) -> void:
 	navigation_revision += 1
 	_chunk_revisions[chunk_key] = int(_chunk_revisions.get(chunk_key,0)) + 1
 	_walkable_cache.erase(chunk_key)
+	for id: int in _way_chunks.get(chunk_key, {}): _ways_changed[id] = true
 	if _path_cache.is_empty():
 		return
 	var stale: Array = []

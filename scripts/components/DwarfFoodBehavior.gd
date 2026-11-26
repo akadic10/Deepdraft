@@ -35,7 +35,7 @@ var _token := {}
 var _source: StorageComponent
 var _loose := false
 var _elapsed := 0.0
-var _search_elapsed := 0.0
+var _search_cells := 0                     # ground this search has opened for the food it is now looking at (food.search_cells)
 var _search_from := Vector3i.ZERO          # where the search stands; a dwarf on a job walks on meanwhile
 var _scouting := false                     # searching while still on the job
 var _travel_left := 0.0
@@ -94,6 +94,9 @@ func begin_if_needed() -> bool:
 		_scouting = false
 		return false
 	if active() or retry_hours > 0.0 or not NavGrid.is_walkable(agent.current_cell()): return false
+	# Looking for its way back to the settlement, or on it: the food is that way, and the search from
+	# there is short.
+	if agent.heading_home(): return false
 	if not _scouting and not _open_search(): return false
 	if agent.current_task_id >= 0 and not _scout(): return false
 	_leave_work()
@@ -113,6 +116,7 @@ func _open_search() -> bool:
 	_grill_search = not grill_keys.is_empty() and not _same_kind_again(grill_keys)
 	if _grill_search: _keys = grill_keys
 	_query = {}; _quote = {}; _route = {}; _excluded = {}
+	_search_cells = 0
 	_loose = false
 	_foraging = null
 	_search_from = agent.current_cell()
@@ -159,7 +163,7 @@ func _leave_work() -> void:
 	_scouting = false
 	_route = {}
 	_search_from = agent.current_cell()
-	_search_elapsed = 0.0
+	_search_cells = 0
 	if _foraging != null:
 		_foraging.set_out()
 		state = "foraging"
@@ -200,11 +204,11 @@ func tick(seconds: float) -> void:
 			_elapsed = 0.0
 			message = "Eating a grilled %s by the fire." % String(_items.get_item_def(_quote.key).display_name).to_lower()
 		return
+	# The search runs until it has an answer. Its bound is the ground it may open (food.search_cells
+	# in _advance_search), never the clock: a limit in game seconds halved it at double speed and
+	# stopped every far search before it found its way (doc 41, "Search and claims").
 	if state == "finding":
-		_search_elapsed += seconds
-		if _search_elapsed >= float(config.search_seconds):
-			cancel("Food search paused; will try again.")
-		else: _find_food()
+		_find_food()
 		return
 	if state == "walking" or state == "pickup":
 		if not _supply_available():
@@ -257,7 +261,8 @@ func _find_food() -> void:
 	_travel_left = start_walk(_route.path)
 
 ## Storage first, then loose food, each to a real route from `_search_from`. FOUND leaves the proven
-## food in `_quote` and its route in `_route`, nothing claimed yet.
+## food in `_quote` and its route in `_route`, nothing claimed yet. A search that has opened
+## `food.search_cells` of ground over its routes has its answer too: NONE, a failed search like any other.
 func _advance_search(deadline: int) -> Search:
 	if _quote.is_empty():
 		var done: bool
@@ -270,36 +275,44 @@ func _advance_search(deadline: int) -> Search:
 			done = StockpileManager.advance_material_quote(_keys,_search_from,_query,deadline,_excluded,-1,"","",margin,0.0,_lean)
 		if not done: return Search.PENDING
 		_quote = _query.best
-		if _quote.is_empty():
-			if not _loose:
-				_loose = true
-				_query = {}; _excluded = {}
-				message = "Looking for reachable harvested food."
-			elif _grill_search:
-				# No fresh fish within reach to grill: any food, eaten as usual.
-				_grill_search = false
-				_grill_fire = null
-				_keys = _items.edible_keys()
-				_loose = false
-				_query = {}; _excluded = {}
-				message = "Looking for reachable food in storage."
-			else: return Search.NONE
-			return Search.PENDING
+		if _quote.is_empty(): return _look_elsewhere()
 	var goals := {}
 	for cell: Vector3i in _stands():
 		if NavGrid.is_walkable(cell): goals[cell] = true
 	var result := NavGrid.ProbeResult.UNREACHABLE
 	if not goals.is_empty():
-		result = Route.advance(_route,_search_from,goals.keys()[0],int(config.search_nodes),deadline,false,goals) as NavGrid.ProbeResult
-	if result == NavGrid.ProbeResult.SEARCHING: return Search.PENDING
-	if result != NavGrid.ProbeResult.REACHABLE:
-		_exclude_quote()
+		# Every cell opened counts, also by a search the changing ground made begin again.
+		var before := int(_route.get("expanded",0))
+		result = Route.advance_walk(_route,_search_from,goals.keys()[0],int(config.search_nodes),deadline,false,goals) as NavGrid.ProbeResult
+		var opened := int(_route.get("expanded",0))
+		_search_cells += opened-before if opened >= before else opened
+	if result == NavGrid.ProbeResult.REACHABLE: return Search.FOUND
+	if result != NavGrid.ProbeResult.SEARCHING: _exclude_quote()
+	return Search.PENDING if _search_cells < int(config.search_cells) else _look_elsewhere()
+
+## The food looked at so far is used up, or the ground the search may open for it: stored food gives
+## way to loose food, a fish to grill to any food, and after those the search has failed.
+func _look_elsewhere() -> Search:
+	_query = {}; _quote = {}; _route = {}; _excluded = {}
+	_source = null
+	_search_cells = 0
+	if not _loose:
+		_loose = true
+		message = "Looking for reachable harvested food."
 		return Search.PENDING
-	return Search.FOUND
+	if _grill_search:
+		# No fresh fish within reach to grill: any food, eaten as usual.
+		_grill_search = false
+		_grill_fire = null
+		_keys = _items.edible_keys()
+		_loose = false
+		message = "Looking for reachable food in storage."
+		return Search.PENDING
+	return Search.NONE
 
 func start_walk(path: Array, private_walk := false) -> float:
 	agent.start_route(path, private_walk)
-	return maxf(10.0,Foraging.path_length(agent.current_cell(),path)/maxf(.1,agent.walk_speed)*3.0)
+	return maxf(10.0,Foraging.path_length(agent.current_cell(),path)/maxf(.1,agent.travel_speed())*3.0)
 
 func _stands() -> Array[Vector3i]:
 	if _quote.has("source"):
@@ -476,6 +489,9 @@ func _end_meal(reason: String, resume: bool, retry: bool, rest_seated := false) 
 	_head_nudge = Vector3.ZERO
 	message = reason
 	retry_hours = float(config.retry_hours) if retry else 0.0
+	# No food found from here: a dwarf far from the settlement goes back to look from there (doc 41,
+	# "Going home"), at once and not after leisure's usual wait.
+	if retry and shortage: agent.ask_home()
 	if resume and not agent.is_sleeping(): TaskManager.notify_dwarf_idle(agent.dwarf_id)
 
 func release_reservation() -> void:

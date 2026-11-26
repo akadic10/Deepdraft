@@ -32,7 +32,7 @@ func _run() -> void:
 	bed = _put("log_bed", Vector3i(62,20,64))
 	lamp = _put("torch", Vector3i(68,20,64))
 	rooms.on_bed_assignment_changed(bed.origin_cell, 141)
-	var heater = _put("hearth", Vector3i(66,20,66))
+	var heater = _put("fire_stone", Vector3i(66,20,66))
 	_drain_and_compare("initial personal heated bedroom")
 	_expect(rooms.get_room_at(room_probe).room_type == "personal_bedroom", "initial bedroom ownership")
 	# Keep two maps coherent throughout pending work and every signal callback.

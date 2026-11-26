@@ -1,7 +1,7 @@
 {
   "__comment": [
     "Oak tree — slow-growing deciduous hardwood, the cornerstone of the brewing economy.",
-    "Felling yields oak logs and possible acorns. A carpenter will turn logs into oak staves for aging casks.",
+    "Felling yields oak logs and acorns. A carpenter will turn logs into oak staves for aging casks.",
     "Also the premium furniture material for high-end colony builds.",
     "Deciduous: four seasonal models (spring fresh green, summer deep, autumn gold, winter bare).",
     "Slowest-growing tree; planting oaks is a long-term investment.",
@@ -117,7 +117,7 @@
             {
               "item": "base:item:oak_acorn",
               "count": 1,
-              "chance": 0.2
+              "chance": 1.0
             }
           ]
         }
@@ -158,7 +158,7 @@
             {
               "item": "base:item:oak_acorn",
               "count": 2,
-              "chance": 0.35
+              "chance": 1.0
             }
           ]
         }

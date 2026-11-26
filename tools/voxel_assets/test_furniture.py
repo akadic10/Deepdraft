@@ -52,7 +52,7 @@ class FurnitureTests(unittest.TestCase):
 
     def test_shared_flame_states_and_fixed_roots(self):
         total=0
-        for name in ['campfire','hearth','torch']:
+        for name in ['campfire','fire_stone','hearth','torch']:
             light=read_json('data/furniture/'+name+'.json')['light_source']
             frames=self.parts[light['flame_animation']['model'].removeprefix('res://')]
             self.assertEqual(list(frames),light['flame_animation']['frames'])
@@ -62,7 +62,7 @@ class FurnitureTests(unittest.TestCase):
             self.assertTrue(all(r==roots[0] for r in roots))
             self.assertEqual(shapes[0],self.parts['assets/models/furniture/'+name+'.glb'][light['emissive_mesh']].voxels.cells)
             total+=len(frames)
-        self.assertEqual(total,26)
+        self.assertEqual(total,36)   # ten frames each for the campfire, the fire stone and the hearth, six for the torch
 
 
 if __name__=='__main__': unittest.main()

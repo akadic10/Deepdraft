@@ -3,8 +3,8 @@ extends SceneTree
 ## The colony's event log (doc 23): entries and their pictures, kept as a line code and
 ## fields and worded when read (one and several, a warning's past words), warnings raised,
 ## updated and resolved (rising water by its hold), the unseen count, pruning, the save section,
-## the sources that need no world (caverns, rising water, the seasons, a finished
-## arrival through WorldEventDirector), and the Hearthblock toasts. Promotions are
+## the sources that need no world (caverns, rising water, the seasons, jobs no dwarf found
+## a way to, a finished arrival through WorldEventDirector), and the Hearthblock toasts. Promotions are
 ## checked in EquipmentFeedbackTest, the food warning in DwarfDiningTest and the full
 ## save pipeline in SaveManagerRoundTripTest.
 const FOOD_DETAIL := "Harvest berries or make stored food accessible."
@@ -149,6 +149,30 @@ func _test_sources() -> void:
 	var before: int = events.entries().size()
 	clock.restore_state({"year": 1, "season": "autumn", "day": 7, "hour": 20.0, "speed": 1.0, "paused": true})
 	_expect(events.entries().size() == before, "restoring the clock is not news")
+	# Jobs no dwarf found a way to (doc 31, "No way found"): said once, jobs of one kind together,
+	# and only the ones turned away for want of a way.
+	before = events.entries().size()
+	var manager: Node = root.get_node("TaskManager")
+	var first_tree := Task.new(Task.Type.FELL_TREE, 50, Vector3i(40, 20, 12))
+	var second_tree := Task.new(Task.Type.FELL_TREE, 50, Vector3i(44, 20, 12))
+	var full_store := Task.new(Task.Type.HAUL, 30, Vector3i(9, 20, 9))
+	first_tree.wait_reason = Task.NO_WAY
+	second_tree.wait_reason = Task.NO_WAY
+	full_store.wait_reason = "Storage is full"
+	for task: Task in [first_tree, full_store, second_tree]: manager.task_unreachable.emit(task)
+	_expect(events.entries().size() == before, "a job out of reach is not said at once: others of its kind may follow")
+	events._process(float(events.config.no_way_gather_seconds) + 1.0)
+	var no_way: Dictionary = events.entries()[0]
+	_expect(events.entries().size() == before + 1 and no_way.kind == "warning" and no_way.line == "no_way"
+		and no_way.fields == {"job": "FELL_TREE", "count": 2} and no_way.place == [40, 20, 12]
+		and no_way.text == "No way found to 2 trees marked for felling." and not String(no_way.detail).is_empty()
+		and not no_way.has("warning"),
+		"two trees out of reach are one line with the first one's place, and a full store is not one: %s" % [no_way])
+	manager.task_unreachable.emit(first_tree)
+	events._process(float(events.config.no_way_gather_seconds) + 1.0)
+	_expect(events.entries()[0].text == "No way found to a tree marked for felling.", "one job reads as one: %s" % [events.entries()[0].text])
+	for type: int in Task.Type.values():
+		_expect(events.config.jobs.has(Task.type_name(type)), "every kind of job has its words: %s" % Task.type_name(type))
 	# A finished arrival, with the species' picture; Locate goes inland where it heads.
 	var director: Node = load("res://scripts/systems/WorldEventDirector.gd").new()
 	root.add_child(director)

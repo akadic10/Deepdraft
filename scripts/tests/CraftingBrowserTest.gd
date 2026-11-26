@@ -45,7 +45,7 @@ func _run() -> void:
 		await _capture_browser("recipes_%d" % viewport.x)
 		if viewport.y >= 1080: await _expect_boards_fit(viewport)
 		await _expect_rings_show(viewport)
-		dock.open_crafting(PREFIX+"hearth")
+		dock.open_crafting(PREFIX+"fire_stone")
 		await _frames(4)
 		_expect(panel._requirements.text.contains("4 rough stones") and panel._requirements.text.count("rough stone")==1,"hearth groups repeated stone ingredients into one count")
 		await _capture_browser("hearth_%d" % viewport.x)

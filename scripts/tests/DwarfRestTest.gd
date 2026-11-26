@@ -183,7 +183,8 @@ func _check_movement() -> void:
 	worker._follow_path(.001) # consume the cell-centre waypoint
 	var start: Vector3 = worker.position
 	worker._follow_path(1)
-	_expect(is_equal_approx(worker.position.distance_to(start),3.4),"normal speed is 3.4 blocks/sec")
+	var hurry := float(tasks.get_config_section("movement").hurry.speed)
+	_expect(is_equal_approx(worker.position.distance_to(start),hurry),"an ordered walk covers the hurry's %.1f blocks a second" % hurry)
 	var maximum_lift := 0.0
 	for i in 40:
 		worker._movement.walk_bob(.0525)
@@ -192,7 +193,7 @@ func _check_movement() -> void:
 	start = worker.position
 	clock_node.set_speed(2)
 	worker._process(.1)
-	_expect(is_equal_approx(worker.position.distance_to(start),.68),"game speed accelerates real work/navigation movement")
+	_expect(is_equal_approx(worker.position.distance_to(start),hurry*.2),"game speed accelerates real work/navigation movement")
 	clock_node.set_speed(1)
 	worker.stop_walking()
 	_check_empty_pose()
@@ -288,7 +289,7 @@ func _capture_rest() -> void:
 	camera.look_at(worker.position+Vector3(0,1.5,0))
 	worker._walk_cycle = 0
 	for phase in 4:
-		worker._movement.walk_bob(worker.stride_length*.5)
+		worker._movement.walk_bob(worker._movement.stride()*.5)
 		await process_frame
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://tmp/dwarf_rest_20261011/walk_%d.png" % phase)

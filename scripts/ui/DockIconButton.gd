@@ -2,6 +2,8 @@ extends Button
 
 ## Illustrated dock command: a Hearthblock picture on its family's tile (doc 259). Its
 ## picture, caption and action are supplied by UIRegistry/DockUI.
+const NAME_GAP := 2.0   # from a tile's foot to the line of its name (show_name)
+
 var caption: String
 var description: String
 var planned := false
@@ -16,6 +18,7 @@ var count_note := ""   # what the count counts, on the hover card's tag: "2 dwar
 ## The shelf this button sits on, if any: its hover card stands above the whole shelf, so on a
 ## shelf of two rows it never covers the row above (doc 23, "Copy and Blueprints").
 var shelf: Control
+var _name: Label   # the name under the tile, while it is asked for (show_name)
 var _hovered := false
 var _info_suppressed := false
 var _info_timer: Timer
@@ -156,6 +159,54 @@ func count_rect() -> Rect2:
 	var text_width := UITheme.display_font().get_string_size(count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, int(side * 0.6)).x
 	var width := maxf(side, ceilf(text_width + side * 0.5))
 	return Rect2(Vector2(size.x - width + roundf(side * 0.3), -roundf(side * 0.3)), Vector2(width, side))
+
+
+## Shows the button's name on a line under its tile at `font_size`, or puts it away at 0 (doc 23,
+## "Names under the pictures": DockUI names its row while the First steps card shows). The tile
+## keeps its place and size, and the name belongs to the button: it takes the pointer and a press
+## as the tile does, and the guide's ring goes round both. Returns the room the line takes under
+## the tile, which DockUI adds to the dock's height.
+func show_name(font_size: int) -> float:
+	if font_size <= 0:
+		if _name != null: _name.hide()
+		return 0.0
+	if _name == null:
+		_name = Label.new()
+		_name.name = "Name"
+		_name.text = caption
+		_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(_name)
+		resized.connect(_place_name)
+	UITheme.format_label(_name, true, font_size, UITheme.CARD_TEXT)
+	_name.show()
+	_name.reset_size()
+	_place_name()
+	return name_room()
+
+
+## The room the shown name takes under the tile; 0 while it is put away.
+func name_room() -> float:
+	return NAME_GAP + _name.size.y if _name != null and _name.visible else 0.0
+
+
+## Where the shown name stands on the screen; no area while it is put away.
+func name_rect() -> Rect2:
+	return _name.get_global_rect() if name_room() > 0.0 else Rect2()
+
+
+## What the guide's ring goes round (GuideRing): the tile, and its name with it while it shows.
+func ring_rect() -> Rect2:
+	return get_global_rect().merge(name_rect()) if name_room() > 0.0 else get_global_rect()
+
+
+## The name is centred under the tile, wherever the row has put it.
+func _place_name() -> void:
+	if _name != null: _name.position = Vector2(roundf((size.x - _name.size.x) * 0.5), size.y + NAME_GAP)
+
+
+## The pointer on the shown name is on the button.
+func _has_point(point: Vector2) -> bool:
+	return Rect2(Vector2.ZERO, size + Vector2(0.0, name_room())).has_point(point)
 
 
 func _hide_info() -> void:

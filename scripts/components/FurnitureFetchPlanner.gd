@@ -27,7 +27,7 @@ static func advance(source: FurnitureGhostComponent, worker: DwarfAgent, context
 			if quote.is_empty() or (not context.stored.best.is_empty() and float(context.stored.score) < float(context.loose.score)): quote = context.stored.best
 			if quote.is_empty():
 				if bool(context.get("unknown",false)):
-					context["reason"] = "Route search budget exhausted; reachability unknown"
+					context["reason"] = Task.NO_WAY
 					return NavGrid.ProbeResult.BUDGET_EXHAUSTED
 				context["reason"] = "No reachable matching supply" if not context.excluded.is_empty() else "Waiting for matching supplies"
 				return NavGrid.ProbeResult.UNREACHABLE
@@ -51,7 +51,7 @@ static func advance(source: FurnitureGhostComponent, worker: DwarfAgent, context
 			goals = context.delivery_goals
 		var result := NavGrid.ProbeResult.UNREACHABLE
 		if not goals.is_empty():
-			result = preload("res://scripts/components/WorkRouteProbe.gd").advance(context.route_query,start,goals.keys()[0],node_budget,deadline,false,goals) as NavGrid.ProbeResult
+			result = preload("res://scripts/components/WorkRouteProbe.gd").advance_job(context.route_query,start,goals.keys()[0],node_budget,deadline,false,goals) as NavGrid.ProbeResult
 			context.route_dependencies.merge(context.route_query.get("chunks",{}))
 		if result == NavGrid.ProbeResult.SEARCHING: return result
 		if result != NavGrid.ProbeResult.REACHABLE:

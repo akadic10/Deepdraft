@@ -23,6 +23,10 @@ enum Status { PENDING, ASSIGNED, IN_PROGRESS, BLOCKED, COMPLETED, FAILED, CANCEL
 ## What wait_reason says until a scheduler pass has looked at the task. Code asks whether the
 ## reason is still this one by the constant, never by its words.
 const NOT_ASSESSED := "Waiting for assessment"
+## What wait_reason says when no dwarf who may do the job found a way to it: a search that ran
+## out of ground, or one that reached the jobs' ceiling (doc 31, "No way found"). The job list
+## shows it, and the event log says so once (EventLog). Code asks by the constant too.
+const NO_WAY := "No way found"
 
 ## Task-type categories: the one place each grouping is listed (read-only).
 ## Work on a surface source (tree, boulder, scree, shrub, plant, a fishing spot, a finished

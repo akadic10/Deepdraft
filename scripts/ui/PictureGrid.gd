@@ -8,7 +8,7 @@ extends VBoxContainer
 ## nodes; one that changes only looks (counts, marks, dimming, the ring, hover text, pictures,
 ## a tile's own colour or hiding) restyles the tiles in place, so focus, hover and scroll stay
 ## with them. A tile takes the family's colour unless its item names its own (`tile`): a good's
-## quality colours its tile (doc 318, "The mark"). Pressing
+## quality colours its tile (doc 23, "A tier's tile"). Pressing
 ## a tile emits item_pressed; pressing a group's state emits group_pressed. A tile may carry
 ## a caption under it (the storage filter's category names, Place's woods); a pressable
 ## caption emits caption_pressed. Presses are reported once the click is over, so an owner

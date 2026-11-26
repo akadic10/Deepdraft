@@ -19,7 +19,14 @@
     "  (its section). auto follows the screen's pixel density (its DPI over 96), as the",
     "  largest of the steps not above it. A step is offered only while it leaves the",
     "  interface at least 960 x 540 to lay out in; a choice too large for the window waits",
-    "  at the largest step that fits."
+    "  at the largest step that fits.",
+    "invert_orbit (doc 21): which way the right drag turns and tilts the view. Its section is",
+    "  controls, so Settings' Controls tab shows it where the key list names it",
+    "  (data/ui/controls.json), under Camera. It applies nothing itself: Camera.gd reads it.",
+    "  off is the game's own way; turn, tilt and both send that part of the drag the other way.",
+    "orbit_speed (doc 21): how fast the right drag turns and tilts the view, as a share of the",
+    "  game's own speed (rotation_speed in data/camera/camera_settings.json): a slider from min",
+    "  to max in steps of step, shown in percent under Invert right drag. Camera.gd reads it too."
   ],
 
   "window_screen_share": 0.667,
@@ -88,6 +95,19 @@
         { "id": "on", "label": "Show" },
         { "id": "off", "label": "Hide" }
       ]
+    },
+    {
+      "id": "invert_orbit", "section": "controls", "title": "Invert right drag", "default": "off",
+      "about": "Dragging sideways turns the view; up and down tilts it. Choose which goes the other way.",
+      "choices": [
+        { "id": "off", "label": "Off" },
+        { "id": "turn", "label": "Turn" },
+        { "id": "tilt", "label": "Tilt" },
+        { "id": "both", "label": "Both" }
+      ]
+    },
+    {
+      "id": "orbit_speed", "section": "controls", "title": "Right drag speed", "default": 1.0, "min": 0.1, "max": 2.0, "step": 0.05
     }
   ]
 }

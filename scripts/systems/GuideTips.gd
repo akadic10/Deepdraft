@@ -1,7 +1,7 @@
 extends Node
 
-## Tips (doc 319): a short word at the moment a player needs it, once for each player, so a new player
-## is helped where they are stuck and an old one is not told twice. A tip is data
+## Tips (doc 319): a short word at the moment a player needs it, once in each colony, so a new player
+## is helped where they are stuck and no colony is told twice. A tip is data
 ## (`data/guide/tips.json`): the facts that make its moment (FirstStepRules, answered by GuideFacts),
 ## its words, and the dock button it names. When it is due it comes as a toast in the hay band and a
 ## ring breathes round the button for a while, which is its Show me.
@@ -14,15 +14,16 @@ extends Node
 ## - Quiet while the card on show says the same thing (a chapter of the first steps lists the tips it
 ##   repeats: FirstSteps.says_tip), unless the tip says `quiet_while_steps` is false. The second chapter
 ##   repeats only two, so the card's weeks do not silence the rest.
-## - A tip seen is kept in `user://tips.cfg`, for every colony; Settings → Interface → Tips switches
-##   them off. Nothing is saved with a colony.
+## - A tip seen is saved with the colony (the save's `tips` section), so a new world tells every tip
+##   again and a colony loaded again is not told twice. Nothing of it is kept in the player's own
+##   files. Settings → Interface → Tips only means never: set to Hide, no colony is told a tip
+##   (owner, 2026-11-26).
 ## - It looks at the colony every `check_seconds`, and every `slow_check_seconds` once the colony is
 ##   `fast_days` old, since the tips left are the rare ones; with every tip seen it stops looking.
 ## Times count this node's own looks, so a test sets them without waiting.
 
 const TIPS_GROUP := "guide_tips"
 const DATA_PATH := "res://data/guide/tips.json"
-const SEEN_PATH := "user://tips.cfg"
 const LAYER := 21            # beside the first steps card: above the dock (20), under the windows (22)
 const AIM_SECONDS := 0.1
 const Rules = preload("res://scripts/components/FirstStepRules.gd")
@@ -36,7 +37,7 @@ const Ring = preload("res://scripts/ui/GuideRing.gd")
 
 var _tips: Array = []
 var _settings := {}
-var _seen := {}             # tip id -> true: what this player has been told
+var _seen := {}             # tip id -> true: what this colony has been told
 var _held := {}             # tip id -> seconds its moment has lasted without a break
 var _life := 0.0            # seconds of the colony's life this node has watched
 var _gap := 0.0             # seconds left before another tip may come
@@ -53,11 +54,11 @@ var _ring: Ring
 
 func _ready() -> void:
 	add_to_group(TIPS_GROUP)
+	add_to_group(SaveManager.OWNER_GROUP)
 	var data := JsonData.read_dict(DATA_PATH)
 	_tips = data.get("tips", [])
 	_settings = data.get("settings", {})
 	for problem in Rules.tip_problems(_tips): push_error("GuideTips: " + problem)
-	_load_seen()
 	_facts = Facts.new(get_tree())
 	_dock = get_node_or_null(dock_ui_path) as DockUI
 	var layer := CanvasLayer.new()
@@ -82,7 +83,7 @@ func _process(delta: float) -> void:
 	_aim_ring(AIM_SECONDS)
 
 
-## Whether this player has been told the tip.
+## Whether this colony has been told the tip.
 func has_seen(id: String) -> bool:
 	return _seen.has(id)
 
@@ -91,6 +92,7 @@ func has_seen(id: String) -> bool:
 func _tick() -> void:
 	var flag := get_tree().get_first_node_in_group("settlement") as FlagPlacementController
 	if flag == null or SaveManager.is_loading(): return
+	# Whether a tip shows is decided here: the setting says never, the colony says which it has been told.
 	if not flag.is_founded() or VideoSettings.value("tips") != "on":
 		_held.clear()
 		return
@@ -124,7 +126,6 @@ func _set_interval(age_days: float) -> void:
 
 func _show(tip: Dictionary) -> void:
 	_seen[String(tip.id)] = true
-	_save_seen()
 	if _seen.size() >= _tips.size(): _timer.stop()
 	_gap = float(_settings.min_gap_seconds)
 	var point: Dictionary = tip.points[0] if not tip.get("points", []).is_empty() else {}
@@ -147,17 +148,27 @@ func _aim_ring(passed: float) -> void:
 		_ring.point_at(null)
 
 
-# ── What this player has been told ────────────────────────────────────────────
+# ── Saved with the colony (doc 13, the save_state_owner contract) ─────────────
 
-func _load_seen() -> void:
-	var file := ConfigFile.new()
-	file.load(SEEN_PATH)
-	for id: String in file.get_value("tips", "seen", []):
-		_seen[id] = true
+func save_section_key() -> String:
+	return "tips"
 
 
-func _save_seen() -> void:
-	var file := ConfigFile.new()
-	file.set_value("tips", "seen", _seen.keys())
-	var error := file.save(SEEN_PATH)
-	if error != OK: push_warning("GuideTips: could not keep the tips seen: " + error_string(error))
+## Last: the tips name no other section's state.
+func save_restore_priority() -> int:
+	return 90
+
+
+func serialize_state() -> Dictionary:
+	return {"seen": _seen.keys()}
+
+
+## A save from before the section was kept has none, and its colony is told every tip once more.
+## A tip the game no longer has is passed over, and the looking goes on while one is left to tell.
+func restore_state(state: Dictionary) -> void:
+	var known := _tips.map(func(tip: Dictionary) -> String: return String(tip.id))
+	_seen.clear()
+	for id: String in state.seen:
+		if known.has(id): _seen[id] = true
+	if _seen.size() < _tips.size(): _timer.start()
+	else: _timer.stop()

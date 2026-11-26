@@ -1,6 +1,7 @@
 {
-  "__note": "The title screen (doc 23, \"The title screen\"), read by TitleScreen through UIRegistry: its art, cropped as the loading screen crops its panoramas (panorama_aspect in data/ui/loading_screen.json), the game's name, and the line under it.",
+  "__note": "The title screen (doc 23, \"The title screen\"), read by TitleScreen through UIRegistry: its art, cropped as the loading screen crops its panoramas (panorama_aspect in data/ui/loading_screen.json), the game's name, and the line under it. starter_save is the name of the starter settlement's save (doc 13, \"The starter settlement\"): while DEV tools are on and a named save has that name, the title offers it under New game. tools/StarterSettlement.gd saves under this name.",
   "art": "res://assets/ui/loading/mountain_settlement.png",
   "name": "DEEPDRAFT",
-  "line": "Dig · Brew · Trade"
+  "line": "Dig · Brew · Trade",
+  "starter_save": "Starter settlement"
 }

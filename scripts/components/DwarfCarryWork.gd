@@ -53,6 +53,7 @@ var _haul_deposit: Vector3i = Vector3i(-1, -1, -1)
 var _haul_failures: int = 0
 var _haul_exclude: Dictionary = {}   # Node3D -> true; this-round item blacklist
 var _haul_pickup_cell := Vector3i(-1, -1, -1) # the load the scheduler's route search reached
+var _haul_approaching := false   # on the proven way to the store; the stand for this load's place comes after
 
 ## Furniture pipeline (doc 19 §3.3). FETCH_BUILD: reserve item via the ghost
 ## work source -> walk -> pick up -> walk to the ghost -> set down. Interrupts
@@ -162,6 +163,7 @@ func _haul_walk_current() -> void:
 	var source := haul_source()
 	if source is StorageComponent:
 		var planned: Array[Vector3i] = source.fruit_pickup_path(agent.dwarf_id,_haul_index)
+		if planned.is_empty(): planned = _proven_way("haul_pickup_path")
 		if not planned.is_empty() and planned.front()==agent.current_cell() and planned.back() in source.pickup_stand_cells(agent.dwarf_id,_haul_index):
 			rig.reset_part_offsets()
 			movement.move_path=planned
@@ -259,6 +261,7 @@ func _haul_cancel_pull() -> void:
 		source.call("cancel_haul", agent.dwarf_id)
 	_haul_items = []
 	_haul_index = 0
+	_haul_approaching = false
 	_haul_deposit = Vector3i(-1, -1, -1)
 	movement.carry_speed_mult = 1.0
 
@@ -333,10 +336,63 @@ func _begin_item_pickup(item: Node3D, phase: int) -> void:
 ## emitting walk_finished(false) for every rejected candidate.
 ## To a stand beside the place the load goes to, if it can (a long shelf, doc 299), else to any.
 func _walk_to_delivery(source: RefCounted) -> bool:
+	_haul_approaching = false
+	if _walk_proven_delivery(source): return true
 	if source is StorageComponent:
 		var beside: Array[Vector3i] = source.stands_beside_load(agent.dwarf_id)
 		if not beside.is_empty() and _walk_to_handling_stand(beside, DwarfAgent.TaskPhase.HAUL_TO_ZONE): return true
 	return _walk_to_handling_stand(source.call("delivery_stand_cells", _haul_deposit, agent.dwarf_id), DwarfAgent.TaskPhase.HAUL_TO_ZONE)
+
+
+## A long way of this haul as the scheduler proved it when it gave the haul out ("haul_pickup_path" or
+## "haul_delivery_path" in the task's payload), or none: a way of fewer than `hauling.proven_route_steps`
+## steps is searched afresh as ever, to the stand nearest the load's place.
+func _proven_way(key: String) -> Array[Vector3i]:
+	var way: Array[Vector3i] = []
+	var task := TaskManager.get_task(agent.current_task_id)
+	if task == null: return way
+	var proven: Array = task.payload.get(key, [])
+	if proven.size() >= int(TaskManager.get_config_section("hauling").get("proven_route_steps", 64)): way.assign(proven)
+	return way
+
+
+## A long way to the store, walked as it was proved (doc 31, "Proven routes"). A walk searched afresh
+## opens NavGrid.DEFAULT_MAX_NODES cells at most and the proof is remembered for five seconds: a load
+## far off took longer to reach, the fresh search then found no way, the load was dropped at the
+## dwarf's feet and the next dwarf walked out for it. The proven way ends at a stand of the store.
+## Where that is not a stand for this load's place, the walk goes on from there by the ordinary
+## short search (`_haul_approaching`, DwarfWorkExecution.walk_finished).
+func _walk_proven_delivery(source: RefCounted) -> bool:
+	var proven := _proven_way("haul_delivery_path")
+	if proven.is_empty(): return false
+	var route := _onto_proven_way(proven)
+	if route.is_empty(): return false
+	# Beside the load's place if the store has such stands (a long shelf, doc 299), else any of its stands.
+	var stands: Array[Vector3i] = []
+	if source is StorageComponent: stands = source.stands_beside_load(agent.dwarf_id)
+	if stands.is_empty(): stands = source.call("delivery_stand_cells", _haul_deposit, agent.dwarf_id)
+	_haul_approaching = not route.back() in stands
+	task_phase = DwarfAgent.TaskPhase.NONE
+	agent.start_route(route)
+	task_phase = DwarfAgent.TaskPhase.HAUL_TO_ZONE
+	return true
+
+
+## `proven` from where the dwarf stands: from its own cell on the way, or by a few steps to the way's
+## start when the load was lifted from another side (`hauling.proven_join_nodes`). Empty when the way
+## cannot be joined or leads nowhere to stand.
+func _onto_proven_way(proven: Array[Vector3i]) -> Array[Vector3i]:
+	var route: Array[Vector3i] = []
+	var here := agent.current_cell()
+	var at := proven.find(here)
+	if at >= 0: route.append_array(proven.slice(at))
+	else:
+		var join := NavGrid.find_path(here, proven[0], int(TaskManager.get_config_section("hauling").get("proven_join_nodes", 400)))
+		if join.is_empty(): return route
+		route.append_array(join)
+		route.append_array(proven.slice(1))
+	if route.size() < 2 or not NavGrid.is_walkable(route.back()): route.clear()
+	return route
 
 
 func _walk_to_handling_stand(candidates: Array[Vector3i], phase: int) -> bool:
@@ -574,11 +630,24 @@ func _fetch_travel_to_ghost() -> void:
 		return
 	if target == agent.current_cell():
 		_begin_fetch_work()
-	elif agent.walk_to(target):
+	elif _walk_proven_fetch(source, target) or agent.walk_to(target):
 		task_phase = DwarfAgent.TaskPhase.FETCH_TO_GHOST
 		_stop_short_for_work(source,Vector3(target)+Vector3(.5,1,.5))
 	else:
 		_fetch_fail_release()
+
+
+## A long way from the load to the work, walked as the fetch planner proved it (doc 31, "Proven
+## routes"): a log lifted a long way round from the fire it is for was dropped where it lay, as a far
+## haul's load was. Only a way that ends at the stand the walk is going to.
+func _walk_proven_fetch(source: RefCounted, target: Vector3i) -> bool:
+	if not source.has_method("delivery_route"): return false
+	var proven: Array[Vector3i] = source.delivery_route(agent.dwarf_id)
+	if proven.size() < int(TaskManager.get_config_section("hauling").get("proven_route_steps", 64)) or proven.back() != target: return false
+	var route := _onto_proven_way(proven)
+	if route.is_empty(): return false
+	agent.start_route(route)
+	return true
 
 
 ## The walk ends where the work's swing will stand (doc 298): the builder's hammer, or a crafter's tool
@@ -753,7 +822,7 @@ func _craft_pose(source: RefCounted) -> Vector3:
 		rig.carry_pose.gather(fposmod(float(source.get("progress")),1.0),agent.to_local(contact))
 		return contact
 	if source.has_method("work_motion") and String(source.call("work_motion")) == "charge":
-		# The basic smelter's charge (doc 300): each lump is tipped into the pot, then the fire is blown on.
+		# The basic smelter's charge (doc 300): each lump is thrown into the pot, then the fire is blown on.
 		rig.smelt_pose.apply(float(source.call("work_share")),source.call("charge_goods"),agent.to_local(contact),
 			agent.to_local(source.call("fire_hole")),DwarfAssets.blow_stick,rig.carry_pose.work_spot,agent,source.call("fire_goods"))
 		return contact

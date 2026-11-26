@@ -1,0 +1,103 @@
+{
+  "__comment": [
+    "The fire stone, a small room's fire (the Rudimentary hearth until 2026-11-24, when the owner gave the name Hearth to the fuelled wall hearth, doc 324): an open fire against its fire-back, one great split boulder in worked stone (the owner's pick of three, 2026-11-11), on the slab that came away from it, with no wood of its own (docs 199, 279).",
+    "Tier 1 Hearthblock model from tools/hearthblock/art/tier1.mjs (doc 256); the fire-back stands at local -Z and the fire faces +Z.",
+    "The fire-back reaches 1.69 blocks inside the 2x2x2 collision envelope.",
+    "RoomManager counts 9600 heat units once at the origin (owner, 2026-10-30: one warms a bedroom of about 600 cells through the winter). Fires are tended to temperature.json's tended_fire_c, so a small room is not overheated.",
+    "Named body/flame meshes and ten voxel flame frames preserve installed lighting and animation; the flame burns below the fire-back's top.",
+    "Lit, it emits warm, gently flickering light and heats its room; it is lit with a log at dusk, or at bedtime by a dwarf going to sleep in its room, and goes out at dawn or when its sleepers wake by day (doc 34). Ghosts and packed items remain unlit.",
+    "The shared packed-furniture item and floor-placement behavior are unchanged."
+  ],
+  "furniture_key": "base:furniture:fire_stone",
+  "furniture_category": "heating",
+  "display_name": "Fire stone",
+  "description": "An open fire against a great split boulder, its fire-back, which throws the heat into the room. A worker lights it at dusk with a log, and it burns until dawn. For a bedroom or another small room; a hall wants a hearth.",
+  "model": "res://assets/models/furniture/fire_stone.glb",
+  "item_key": "base:item:fire_stone",
+  "placement": "floor",
+  "yaw_steps": 4,
+  "show_placement_area": true,
+  "placement_label": "2 × 2 room heater",
+  "placement_note": "Place inside an enclosed room, its fire-back to a wall. R turns the fire to face inward.",
+  "room_heater": true,
+  "footprint": {
+    "width": 2,
+    "depth": 2
+  },
+  "collision_regions": [
+    {
+      "min": [
+        0,
+        0,
+        0
+      ],
+      "max": [
+        2,
+        2,
+        2
+      ]
+    }
+  ],
+  "light_source": {
+    "color": "#FFC078",
+    "energy": 2.0,
+    "range": 8.0,
+    "attenuation": 1.2,
+    "position": [
+      0,
+      1.05,
+      0.1
+    ],
+    "shadows": true,
+    "body_shadows": true,
+    "emissive_mesh": "fire_stone_flame",
+    "unshaded_flame": true,
+    "emission_energy": 0.85,
+    "flame_animation": {
+      "model": "res://assets/models/furniture/animations/fire_stone_flame.glb",
+      "frames": [
+        "flame_00",
+        "flame_01",
+        "flame_02",
+        "flame_03",
+        "flame_04",
+        "flame_05",
+        "flame_06",
+        "flame_07",
+        "flame_08",
+        "flame_09"
+      ],
+      "frame_durations": [
+        0.14,
+        0.12,
+        0.15,
+        0.13,
+        0.14,
+        0.12,
+        0.16,
+        0.13,
+        0.15,
+        0.14
+      ],
+      "speed_variation": 0.1,
+      "light_variation": 0.08,
+      "emission_variation": 0.07,
+      "flicker_frequency_hz": 2.0,
+      "update_hz": 30
+    }
+  },
+  "heat_source": {
+    "heat_units": 9600,
+    "radius": 4
+  },
+  "nightly_fire": {
+    "__comment": "Doc 279: as the campfire. The log lies across the ash before the fire-back, under the flame, set down from in front (light_from).",
+    "fuel_tag": "timber",
+    "light_from": "front",
+    "log_position": [0, 0.25, -0.125],
+    "log_scale": 0.7,
+    "log_yaw_degrees": 90
+  },
+  "fire_sound": "campfire",
+  "appeal": {"design": 2, "material_factor": 0}
+}

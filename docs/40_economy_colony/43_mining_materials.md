@@ -38,15 +38,16 @@ Bedrock's layers, water and blocks marked for mining are never replaced.
 
 ## Overview
 
-Mining is the primary expansion mechanic. Dwarves remove solid blocks, depositing raw materials into nearby stockpiles. The geological composition of the mountain is procedurally generated and affects resource yield, structural stability, and collapse risk.
+Mining is the primary expansion mechanic. Dwarves remove solid blocks, depositing raw materials into nearby stockpiles. The geological composition of the mountain is procedurally generated and affects resource yield. Structural stability and collapse risk are planned, not built (see "Collapse Safety Constraints").
 
 **Gem drops (2026-10-10):** Jade, Amethyst, Ruby, Sapphire, Emerald and Diamond
 drop as finished, gleaming valuables. No Jeweller, cutting or polishing stage is
 planned. The six shared jewel models and inventory thumbnails use distinct
 palettes and light-dependent highlights, including under local torches. Gems
 obey normal underground darkness, slice visibility, carrying and storage rules.
-Existing `_raw` item keys, drop chances, values and counts remain unchanged;
-the displayed names omit "Raw".
+Existing `_raw` item keys, drop chances and counts remain unchanged;
+the displayed names omit "Raw". No gem carries a trade value yet: no item does, and prices
+come with the merchants (doc 51, "Pricing").
 
 **Loose-item art (Hearthblock, 2026-10-21):** mined stone, soils and ores are broken
 square chunks: a tall block and a lower one on a wide base, with a crack and lit tops.
@@ -80,14 +81,15 @@ their own Pack/Move/Place work (doc 109; rules in
 
 | Block Key | Category | Hardness | Yield | Notes |
 |---|---|---|---|---|
-| `base:terrain:rock:rock01`-`rock06` | Mountain rock | 3 | 1× Rough Stone (5%) | Authored mountain shelves |
-| `base:terrain:rock:rock07`-`rock10` | Body rock | 3 | 1× Rough Stone (5%) | Valley/foothill body bands |
-| `base:terrain:rock:rock11` | Foundation rock | 3 | 1× Rough Stone (5%) | Stable band above bedrock |
+| `base:terrain:rock:rock01`-`rock06` | Mountain rock | 3 | 1× Rough Stone (25%) | Authored mountain shelves |
+| `base:terrain:rock:rock07`-`rock10` | Body rock | 3 | 1× Rough Stone (25%) | Valley/foothill body bands |
+| `base:terrain:rock:rock11` | Foundation rock | 3 | 1× Rough Stone (25%) | Stable band above bedrock |
 | `base:terrain:ore:iron`       | Ore        | 4 | 1× Iron Ore (40%)     | Common ore |
 | `base:terrain:ore:copper`     | Ore        | 3 | 1× Copper Ore (40%)   | Shallow, early-game |
 | `base:terrain:ore:gold`       | Ore        | 5 | 1× Gold Ore (40%)     | Deep, rare |
 | `base:terrain:gem:ruby`       | Gem        | 5 | 1× Ruby               | Very rare, high trade value |
 | `base:terrain:soil:cave`      | Soil       | 1 | 1× Cave soil (always) | Farmable (see `42_farming_brewing.md`); Build lays the good again as this block |
+| `base:terrain:soil:tilled`    | Soil       | 1 | 1× Soil (25%)         | Ground a Farmer has hoed for a field; of the `dirt` kind, so it wets and dries as dirt does (doc 42, "Fields") |
 | `base:terrain:bedrock`        | Bedrock    | ∞ | None                  | **Unmovable — Y=0..3 protocol** |
 
 **Hardness** determines mining time: `mine_time = base_time × hardness / dwarf_mining_skill`.
@@ -95,7 +97,7 @@ their own Pack/Move/Place work (doc 109; rules in
 `base_time = 2.0` seconds at skill 1 on hardness 1.
 
 > **Rough Stone (added 2026-06-10, retuned 2026-08-06 twice):** all 11 rock bands drop
-> `base:item:rough_stone` at 5% chance (tunable — `data/terrain/block_resources.json`;
+> `base:item:rough_stone` at 25% chance since 2026-10-26 (tunable — `data/terrain/block_resources.json`;
 > was 50% at launch, cut to 25% on 2026-06-10, then 12% then 5% both on 2026-08-06 — the last cut
 > was explicitly for testing convenience, less stockpile clutter while iterating, not a final
 > economy number). Its purpose is **void fill**: Build (doc 273) spends it on stone blocks.
@@ -631,6 +633,13 @@ that cannot do so is kept, not thrown away: in 4 of 160 seeds one pocket of lowl
 cuts off (404 to 1,094 columns) stays apart. `pass_layout.left` names such areas, and the
 generator prints the count when a world is made.
 
+Measured in a new world of the owner's Torvik seed (2750874779): 51 passes (29 in earth, 22 in
+rock) from 527 places. From the colony's site a dwarf walks to 97.5% of the dry land, where it
+was 8.3%; the rest is the summit and ledges. Eight passes lead up onto the site's shelf and
+seven on up from it. On foot it is 418 blocks from the map's edge to the site, about two
+minutes at the walk of that day (3.4 blocks a second) and about 76 seconds at the hurry dwarves
+have had since 2026-11-24 (5.5), and 179 blocks down to the shelf below.
+
 **Who reads a pass.**
 - `WorldGenerator.pass_layout` holds the result: `passes` (each with `base`, `out`, `along`,
   `low`, `up`, and the walk's two ends `foot` and `head`), `columns`, and the counts `places`,
@@ -642,6 +651,9 @@ generator prints the count when a world is made.
   out too) and no woodland food (`WoodlandCrops.open_ground`) on a pass column. A new kind of
   wild plant must ask `is_pass_column` as these do. Trees do grow beside a pass, and from a low
   camera their crowns can hide one in woodland; the rule is about the way, not the view.
+  Keeping trees off the eight columns before a mouth was tried and changed nothing in the
+  pictures, since the trunks stand further out than that; a clearing that showed every pass
+  would be about twenty blocks across.
 - **Walking.** A cleft is ground like any other: routes, work searches and ladders are
   unchanged ([doc 32](../30_simulation_systems/32_navigation_3d.md)). Its treads are one column
   deep, so a rabbit climbs it and a deer or a wolf cannot
@@ -649,6 +661,9 @@ generator prints the count when a world is made.
 - **Saves.** The passes changed the ground a seed makes, and the caves with it, so the save
   schema went to 3 on the day they came ([doc 12](../10_core_foundation/12_world_grid.md)).
 - **DEV.** Development → Locate pass takes the camera to the nearest pass, then the next.
+- **Seen in play.** A slice just above a shelf's grass cuts a cleft that climbs from that
+  shelf: its first treads show and the rest is cut away with the ground above. From a low
+  camera a cleft's walls hide whoever is inside it.
 
 **Its cost.** About 50 ms of the 4.6 s the maps take on the owner's machine: sorting the
 ground into walking areas reads every column once, on worker threads, and finding the places
@@ -661,7 +676,8 @@ seed in ten). `-- --count=160` looks at more seeds than its usual 40.
 
 **Not built, each waiting for its feature:** visitors and invaders that walk in from the map's
 edge ([doc 51](../50_world_events/51_visitors.md)), the trade road, wider and deeper treads
-for larger walkers, and a pass onto the summit.
+for larger walkers, and a pass onto the summit. Only the width is data today (`floor_width`
+in `passes.json`); a tread's depth of one column is in `PassLayout`'s code and has no key.
 
 ### Seed and noise
 
@@ -892,6 +908,11 @@ visible tile ranges → generation metrics; blocks are then read on demand. See 
 actual ordering; the former noise-shaped compass layout has been removed.
 
 ## Collapse Safety Constraints
+
+**Planned, not built.** No code computes a support score, flags a block unstable or drops
+one: mining never brings another block down, there is no Rubble item, and no `MINE` task
+runs the check below. Only the bedrock protocol is live (`WorldData.set_block` and the mining
+work refuse Y 0 to 3). The three subsections are the design, kept for when collapse is built.
 
 ### Support Model
 

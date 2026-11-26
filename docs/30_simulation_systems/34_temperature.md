@@ -5,8 +5,14 @@ seat, a fire and a light), a pantry (a food shelf, above 0°C and below 16°C) o
 food shelf, at 0°C or below), beside the bedrooms and barracks. A type can need a temperature,
 so rooms are typed again whenever temperatures are worked out. See "Room types".
 
-**Stronger, tended hearths (owner, 2026-10-30):** a lit hearth left Furin's 605-cell bedroom
-Chilly (10.8°C to 13.4°C), and the owner chose stronger hearths. A hearth now has 9600 heat
+**The hearth and the fire stone (owner, 2026-11-24):** the piece that was the hearth is now the
+**fire stone**, the small room's fire, lit at dusk as before. The **hearth** is a new piece for
+halls: 4 wide and 3 tall, set against a wall or into a recess dug for it, keeping four pieces of
+fuel that workers bring and burning by day too, a log half a day and a coal a whole one. See
+"The hearth". Below, "fire stone" names the room heater that older notes call the hearth.
+
+**Stronger, tended fires (owner, 2026-10-30):** a lit fire stone left Furin's 605-cell bedroom
+Chilly (10.8°C to 13.4°C), and the owner chose stronger ones. A fire stone now has 9600 heat
 units (was 1600), enough for a bedroom of about 600 cells through the winter, and a sealed
 room's fires are tended: together they warm it to 18°C (`tended_fire_c`) before its doors
 leak, and no further, so a small room is never overheated. Doors still leak as before, so an
@@ -52,7 +58,7 @@ cannot be split, and continuous edits in examined chunks postpone publication. T
 trade is shorter stalls for more total CPU and a short delay before room data updates.
 
 Updated 2026-10-11 (doc 122): sheltered rock temperature replaced the original
-absolute-Y cold gradient, with early hearth crafting and actual sleep discomfort. The
+absolute-Y cold gradient, with an early room heater to craft and actual sleep discomfort. The
 climate replaced the sheltered rock on 2026-10-29 (doc 282).
 
 ## Ownership and room detection
@@ -102,8 +108,9 @@ the first type whose needs it meets, in the file's order; with none it is a plai
   - a dining table has a `dining_surface_height` (the plank dining table; not the board-game
     table);
   - a seat has `seating_chair` (the log stool, the stone stool, the plank bench);
-  - a fire has a `nightly_fire` (the hearth and the campfire), lit or cold, as a cold fire is
-    still its room's light. A torch is a light only, and the smelter is no fire;
+  - a fire is a fed fire (`FedFire.applies`: the campfire, the fire stone and the hearth), lit
+    or cold, as a cold fire is still its room's light. A torch is a light only, and the smelter
+    is no fire;
   - a food store is storage furniture whose `storage.accepts` takes `stockpile_food` (the food
     shelf).
   RoomManager keeps each at its floor anchor, as it keeps lights, and a scan counts those whose
@@ -138,7 +145,9 @@ the first type whose needs it meets, in the file's order; with none it is a plai
   `goal_words` ("Needs 1", "0 to 16 °C"), `steps_words` ("add a bed and a light", "get it
   below 16 °C") and `needs_sentence` ("One bed, a light and a door."). Each type's `gives`
   says what it is for, `climate` how the window reads its warmth (comfort or keeping), and
-  `variant_of` lists the personal bedroom under the bedroom.
+  `variant_of` lists the personal bedroom under the bedroom. Each type also has a `noun` ("a
+  bedroom", "barracks") for the room window's sentences ("One step from a bedroom: add a
+  light."), so the window never cuts the word out of `shows`.
 
 Bed ownership and bedroom privacy are in doc 41. An owner change types rooms again at once,
 without a flood fill (`on_bed_assignment_changed`), and restarts a scan in progress. Losing a
@@ -236,12 +245,13 @@ each fire's `heat_source`.
   the fire, at most `open_air_fire_max_c` (11°C), fading evenly to nothing at its
   `heat_source.radius`. Solid blocks, doors and sealed rooms stop it; fires that reach the
   same air add up. In a sealed room a fire heats the room as before, and warms no open air.
-  The cap keeps a hearth sized for a big room (2026-10-30) no warmer outdoors than before.
+  The cap keeps a fire sized for a big room (2026-10-30) no warmer outdoors than before.
 
   | Fire | At the fire | Reaches |
   |---|---:|---:|
   | Campfire (900 units) | 6°C | 5 steps (4.8°C one step out, 1.2°C at four) |
-  | Hearth (9600) | 11°C, the cap | 4 steps |
+  | Fire stone (9600) | 11°C, the cap | 4 steps |
+  | Hearth (19,200) | 11°C, the cap | 5 steps |
   | Log torch (75) | 0.5°C | 2 steps |
 
 - **Doors leak.** Each door piece pulls a sealed room `door_leak` (0.1) of the way toward
@@ -254,14 +264,14 @@ each fire's `heat_source`.
   nothing.
 - **Doors to the open air** let in a share of the day, the weather and the season beyond
   the room's rock: 9% for a 6 × 6 × 4 cellar (0.1 × 128 ÷ 144). So the valley cellar runs 5
-  to 13°C instead of 6 to 12. A one-hearth 6 × 6 × 4 bedroom is held at 18°C before its door
+  to 13°C instead of 6 to 12. A 6 × 6 × 4 bedroom with one fire stone is held at 18°C before its door
   leaks; with the door straight onto the valley it falls to 15.7°C, Chilly, on the coldest
   nights. Behind an entry room it stays Comfortable, about 17 to 17.6°C all year, and the entry
-  room is about a degree warmer for the hearth next door (`HearthRoomTest`). An 8 × 8 × 4
-  barracks with its door outside is 16.7°C on a winter night with one hearth, and a second
+  room is about a degree warmer for the fire next door (`HearthRoomTest`). An 8 × 8 × 4
+  barracks with its door outside is 16.7°C on a winter night with one fire stone, and a second
   adds nothing. The owner kept this (2026-10-29): entry rooms are worth building, and doors
-  to the open air leak as much as any other door. Since 2026-10-30 one hearth warms a room
-  of up to about 600 cells, so a second hearth is for a bigger room.
+  to the open air leak as much as any other door. Since 2026-10-30 one fire stone warms a room
+  of up to about 600 cells, so a second one, or a hearth, is for a bigger room.
 - **Forms.** Temperatures are linear forms, Vector3(base, season share, day-and-weather
   share): a room's own (`own_form`, its rock and heat) and after its doors (`temp_form`).
   A leak blends forms, so the clock moving changes none of them; the Temperature view's
@@ -275,7 +285,7 @@ each fire's `heat_source`.
   temperature is its rock's plus `heat_c` plus `door_c`; and `fire_c`, a fire's warmth in
   open air. `heat_kept(air_cell, units, burning)` gives one source's share of the room's
   tended heat, or for a source not burning what it would add on top of those that burn;
-  the hearth's panel shows it ("This hearth +7.1°C", "+7.0°C while lit") and the
+  a room heater's window shows it ("This fire +7.1°C", "+7.0°C while lit") and the
   fire-lighting rule uses it.
 - **No warm-up.** All of this settles at once and is never saved: on each game hour, on a
   change of weather and on room rebuilds, and once a frame at most after a fire is lit or
@@ -289,38 +299,41 @@ each fire's `heat_source`.
 |---|---:|
 | Log torch | 75 |
 | Campfire | 900 |
-| Rudimentary hearth | 9600 (1600 until 2026-10-30) |
+| Fire stone | 9600 (1600 until 2026-10-30; the Rudimentary hearth until 2026-11-24) |
+| Hearth | 19,200 |
 
 The wall torch (100) and the brazier (3200) left the game with the other uncraftable
 furniture (doc 234).
 
-A stone hearth is available in Crafters → Stonemason → Rooms: two matching logs,
-four rough stones and 18 seconds at a mason's bench (Rudimentary until 2026-11-02). **Tended fires (owner, 2026-10-30):**
+The fire stone is made in Crafters → Stonemason → Rooms: two matching logs, four rough stones
+and 18 seconds at a mason's bench (on the Rudimentary page until 2026-11-02). The hearth is
+made there too: eight rough stones and 30 seconds. **Tended fires (owner, 2026-10-30):**
 a sealed room's fires together warm it to `tended_fire_c` (18°C) before its doors leak and
 no further: the dwarves feed them only so much. A room they can warm past 18°C is held there;
-one whose rock is already warmer gets nothing from them. The 9600-unit hearth adds 16°C to a
+one whose rock is already warmer gets nothing from them. The 9600-unit fire stone adds 16°C to a
 600-cell room, so one keeps Furin's 605-cell bedroom (floor 56, 40% open to the season)
 Comfortable all year: 17.9°C lit on a summer night, 16.8°C on the coldest one
 (`HearthRoomTest`). Any room up to about 600 cells sits at 18°C less its doors' leak: a
 valley cellar under 12 solid blocks stays about 17 to 17.6°C behind an entry room, and falls
 to 15.7°C, Chilly, on the coldest nights with its door straight onto the valley. One just
-under the summit, its door into the rock, stays at 18°C all year, and a second hearth adds
+under the summit, its door into the rock, stays at 18°C all year, and a second fire stone adds
 nothing (until 2026-10-30 one gave 10 to 16°C and two overheated it to 28°C in summer). A
-bigger room gets 9600 ÷ its volume, so past about 600 cells a second hearth helps. A hut under
-a one-block roof feels nearly the whole season (about −2 to 19°C unheated in the valley); its
-hearth stays unlit on nights the hut is already Comfortable (see "Warm rooms keep their fires
+bigger room gets 9600 ÷ its volume, so past about 600 cells a second fire stone helps, or a
+hearth. A hut under a one-block roof feels nearly the whole season (about −2 to 19°C unheated in the valley); its
+fire stays unlit on nights the hut is already Comfortable (see "Warm rooms keep their fires
 unlit"). A room can still turn Hot from its own rock or a warmer neighbour, never from its
 fires. Torches principally supply light.
-The campfire stays an outdoor gathering fire in its 3 × 3 camp area; the hearth is the
-room heater, its fire-back to a wall and its fire turned into the room (docs 199, 279). Heating a room needs a detected
+The campfire stays an outdoor gathering fire in its 3 × 3 camp area; the fire stone is the
+small room's heater, its fire-back to a wall and its fire turned into the room (docs 199, 279),
+and the hearth the hall's (see "The hearth"). Heating a room needs a detected
 enclosed room: a campfire indoors still adds its 900 units; outdoors a fire warms only the
 air within a few steps. `heating_contribution()` is the one formula for a room's heat before
 the tended cap; a burning source's share is the room's tended heat in proportion to its
-units, so several hearths never each claim it all, and `heat_kept()` is that share less what
+units, so several fires never each claim it all, and `heat_kept()` is that share less what
 the room's doors leak away. Ghosts, packed and carried pieces emit no heat; removal and save reconstruction
 update installed contributions exactly once.
 
-**Nightly fires (owner, 2026-10-28, doc 279).** The campfire and the hearth hold no wood
+**Nightly fires (owner, 2026-10-28, doc 279).** The campfire and the fire stone hold no wood
 of their own. At dusk a worker sets a log in each cold one and lights it, and it burns
 until dawn, when the log is gone: one log per fire per night. Dusk and dawn are the sky's
 seasonal sunset and sunrise (`WorldClock.is_night()`). A fire heats only while it burns
@@ -328,12 +341,12 @@ seasonal sunset and sunrise (`WorldClock.is_night()`). A fire heats only while i
 "Bedtime fires"). A cold fire still counts as its room's light, so a bedroom keeps its kind
 by day. Torches need no fuel. Exhaust is not implemented.
 The worker brings the nearest log of any wood, and the fire shows it in its own wood
-(`nightly_fire` in `campfire.json` and `hearth.json` names the fuel, where the log lies and,
-for the hearth, `light_from: "front"`). `FurnitureFires`, a helper of
+(`nightly_fire` in `campfire.json` and `fire_stone.json` names the fuel, where the log lies and,
+for the fire stone, `light_from: "front"`). `FurnitureFires`, a helper of
 `FurniturePlacementController`, runs the fires; a burning one saves its log on the installed
 piece (`fire_log`, `fire_log_material`). The panel's status line reads "Cold · lit at dusk",
 "No log to light it", "Waiting for a worker to light it", "A worker is bringing a log" or
-"Burning until dawn", and the window's Burning row names the log. A burning hearth's line
+"Burning until dawn", and the window's Burning row names the log. A burning fire stone's line
 names the room it heats instead ("Heating the bedroom · 17.9°C").
 
 **Batch heat (doc 297).** A workshop with `batch_heat` and a `heat_source` (the basic smelter,
@@ -347,7 +360,7 @@ is lit only while the room is below Comfortable (16°C) without that fire's own 
 the room keeps of it past its doors, `RoomManager.heat_kept`). Each
 room change re-checks it (`FurnitureFires.needed`, on RoomManager's `room_updated` and
 `room_removed`): a job that is no longer needed is retired, and a worker already carrying
-the log drops it intact. So a second hearth stands down once the first has warmed the room,
+the log drops it intact. So a second fire stone stands down once the first has warmed the room,
 and a summer hut keeps its log instead of overheating. Its panel line reads "Unlit · the
 room is warm enough". A cold fire that would add nothing, because another already holds the
 room at the tended 18°C, stays unlit too, even in a room its door leaves Chilly: "Unlit ·
@@ -356,16 +369,35 @@ campfire, is lit every dusk as before. A lit fire burns until dawn even if the r
 being tended, it never takes its room past 18°C.
 
 **Bedtime fires (owner, 2026-10-30).** Furin went to bed at 20:40 on a summer evening, before
-the 22:00 dusk, and slept beside his unlit hearth. Now a tired dwarf (sleep at the 0.25
+the 22:00 dusk, and slept beside his unlit fire. Now a tired dwarf (sleep at the 0.25
 threshold) whose first-choice bed (`DwarfBedRest.ranked_beds`) stands in a sealed room
 with a cold fire that the room needs lights that fire before lying down, by day too.
 - **The job.** The dwarf takes the fire's own light job (`FurnitureFires.bedtime_job`,
   handed over by `TaskManager.assign_to`): it fetches a log from storage or the floor,
   sets it in and lights it, then goes to bed. Ordinary hunger still waits for waking.
 - **When it is skipped.** If another worker already has the job, there is no log, the
-  dwarf stands on a ladder, or the trip passes `rest.bedtime_fire_hours` (2 game hours),
-  the dwarf goes to bed anyway. It tries once per bedtime, and by day nobody else
-  takes up a job that its sleeper dropped.
+  nearest log lies more than a short walk from the fire, the dwarf stands on a ladder, or
+  the trip passes `rest.bedtime_fire_hours` (2 game hours), the dwarf goes to bed anyway. It
+  tries once per bedtime, and by day nobody else takes up a job that its sleeper dropped.
+- **A short walk** (2026-11-26, doc 326) is `rest.bedtime_fire_walk` (64) blocks or less on
+  foot from the fire to the nearest fuel, as home ground and a meal's seat are near by
+  their walk (`FireLightingComponent.fuel_within_walk`, one search of
+  `rest.bedtime_fire_cells`, 1,500, at most; a way it does not find counts as far). In the
+  season run of 2026-11-25, once the stores held no log, each dwarf before each sleep
+  walked 200 steps down to the logs on the low ground and gave the job up: 91 trips of
+  about four game hours that lit nothing. A tired dwarf now goes to bed with the fire cold,
+  and a free worker brings the log at dusk as ever.
+- **Which log** (2026-11-25, doc 325). A fire's job is for the piece of fuel nearest the
+  fire, loose or stored (`FireLightingComponent._nearest_fuel`, the fetch planner's own two
+  quotes). It keeps a loose log from the haulers only while no stored one lies nearer
+  (`ensure_claim`), and a job taken with no plan, as a bedtime fire's is, takes the nearer
+  of the two from where the dwarf stands (`reserve_fetch`). Before, the fire claimed the
+  nearest loose log however far off it lay and its dwarf fetched that one. In the second
+  season run of 2026-11-25 logs lay where trees had been felled, 200 steps from stores full
+  of them: every cold fire claimed one out there, the haulers could not bring those in, and
+  each dwarf going to bed walked out for its fire's and fell asleep on the way. Nearest is
+  by a straight line; a tired dwarf takes the job only when that piece is a short walk from
+  the fire ("A short walk", above).
 - **Burning by day.** A fire lit by day burns while a dwarf who is asleep, or tired
   enough to sleep, is in its room (`FurnitureFires._slept_in`). It goes out, its log
   spent, at dawn or when the last sleeper wakes (`dwarf_woke`), never on a room
@@ -373,9 +405,65 @@ with a cold fire that the room needs lights that fire before lying down, by day 
   after the furniture. If night falls first, the fire burns until dawn as usual.
 - **Panel lines.** A cold fire in a sealed room reads "Cold · lit at dusk or at bedtime";
   one burning by day reads "Burning while a dwarf sleeps here".
-- **Heat decides comfort.** With the 1600-unit hearth of the day, lighting it took Furin's
+- **Heat decides comfort.** With the 1600-unit fire of the day, lighting it took Furin's
   605-cell bedroom only from 10.8°C to 13.4°C, still Chilly. The owner chose stronger
-  hearths the same day: lit, it now reaches 17.9°C (see "Tended fires" above).
+  fires the same day: lit, it now reaches 17.9°C (see "Tended fires" above).
+- **Nightly fires only.** A hearth feeds itself and is no bedtime fire.
+
+**The hearth (owner, 2026-11-24).** The owner watched dwarves eat in a dining hall at 7°C: a
+nightly fire burns from dusk to dawn only. The piece that had been the hearth became the fire
+stone, its rules unchanged, and the name went to a fire for halls that keeps its own fuel and
+burns by day too (`kept_fire` in `hearth.json`). `FurnitureFires` runs it beside the nightly
+fires, and `FedFire` reads which kind a piece's definition gives it.
+- **Where it stands.** It is 4 wide, 1 deep and 3 tall and stands against a wall
+  (`placement: "floor_wall"`, the tool rack's rule: solid blocks behind each of its four
+  cells, three up). A recess dug four wide, three tall and one deep is ordinary floor to the
+  game, so the hearth stands in it and sits flush with the wall; against a flat wall it stands
+  a block proud. A recess two blocks tall is too low for it (a floor needs three clear
+  blocks), and a wall one block thick has no room for a recess.
+- **Fuel.** It holds four pieces, the burning one counted (`holds`). While it has room a job
+  brings one more, by day and by night, the worker standing before the opening: the fetch job
+  that lights a nightly fire (`FireLightingComponent`), here "Bring fuel to the hearth". The
+  first piece set in a cold hearth lights it; the others wait beside the fire, drawn as the
+  goods they are (`waiting`).
+- **Burning by the clock.** A piece burns for its fuel's hours (`fuels`): a log of any wood
+  12 game hours, a coal 24. The installed piece saves the clock at which its burning piece is
+  spent (`fire_until`, in `WorldClock.elapsed_days`), so a pause, a load or a skipped clock
+  needs no bookkeeping. When a piece is spent the next one waiting burns on from that moment,
+  with no gap in the heat. Left unfed it burns what it holds and goes out.
+- **Only while the room is cold.** The nightly fire's rule (`FurnitureFires.needed`): it burns
+  while its sealed room is below Comfortable without its own heat, and always outside a
+  sealed room. In a room warm enough its fuel waits unlit ("Unlit · the room is warm
+  enough"), and lights with no worker when the room turns cold. A piece once lit burns out.
+  After a load a hearth is left as it was saved until the rooms have been rebuilt, for ten
+  seconds at most: until then a sealed room reads as none, and a warm room's hearth would light.
+- **Coal by choice.** A fuel marked `by_choice` (coal) burns only where the player has
+  switched it on with the hearth's **Burn coal** button, which then reads **Burn wood only**;
+  the window's Burns row says "Wood only" or "Coal first, then wood". Switched on, workers
+  bring coal while the colony has any, loose or stored, and wood when it has none. Switched
+  off, coal already beside the fire still burns in its turn. The switch is saved
+  (`fire_choice`), with the waiting pieces (`fire_fuel`).
+- **Heat.** 19,200 units, twice the fire stone's, tended to 18°C like every fire. In rock at
+  7°C that holds a hall of about 1,700 cells at 18°C and one of about 2,100 Comfortable. A
+  first figure, to tune in play.
+- **Its window.** Fire: its state. Burning: the piece and its hours ("Pine log · 8 hours
+  left"). Fuel: "3 of 4 pieces". Burns: its switch. The compact panel's line is the fuel left
+  ("Burning · fuel for 44 hours", whole days from two days up), not the room it heats. The
+  states are codes with their words in `kept_fire.lines` (doc 13, "Codes and words"):
+  `burning_hours`, `burning_days`, `kindling`, `banked`, `banked_other`, `cold` (marked for
+  uninstall), `out_bringing`, `out_waiting`, `out_none`, `out_none_choice`.
+- **Its light** stands a little before the opening, not in the fire: a light inside the
+  firebox leaves the stones' fronts and the wall round them black.
+- **Removed,** the pieces that waited fall where it stood, and the burning one is lost with
+  the fire. Marked for uninstall it asks for no more fuel.
+- **What it costs.** About two logs a day while its room is cold, against one a night for a
+  fire stone. The starter settlement's first two days took its yard from 48 logs to 27: nine
+  nightly fires and the hearth.
+- **Not built:** dwarves gathering at it, a thought for a meal in a cold hall, charcoal, and
+  a choice of fuel beyond the coal switch.
+
+`HearthFuelTest` covers the hearth: placement, fuel by day, the clock, saves, removal, coal
+and warm rooms.
 
 ## Comfort and sleep thoughts
 
@@ -385,6 +473,10 @@ with a cold fire that the room needs lights that fire before lying down, by day 
 | 8 to below 16°C | Chilly | −5 happiness |
 | 16 through 26°C | Comfortable | No penalty |
 | Above 26°C | Hot | −15 happiness |
+
+How a temperature feels is a code. `RoomManager.comfort(temp_c)` gives `cold`, `chilly`,
+`comfortable` or `hot`, and logic reads that. `comfort_label()` and `temperature_word()` say
+it from `words` in `temperature.json`, which also has `frozen` for 0°C and below.
 
 DwarfMood records exposure only while actually asleep, at the bed's room or
 ground sleep cell. After one game hour in a category, its thought lasts 24 game
@@ -398,8 +490,9 @@ Both room inspectors show the actual temperature label, computed heating bonus,
 volume, doors and seasonal influence. Mean floor level is diagnostic information,
 not a cold-zone label. The character sheet shows happiness in its header and each
 thought with its hours left on its Mood tab (doc 23).
-The installed hearth's compact panel ([23](../20_player_interface/23_user_interface.md#object-selection-implemented-2026-10-04))
-names its current room and temperature on its status line. Outside a detected room the
+An installed fire stone's compact panel ([23](../20_player_interface/23_user_interface.md#object-selection-implemented-2026-10-04))
+names its current room and temperature on its status line (a hearth's line is its fuel; its
+window has the room and the temperature). Outside a detected room the
 status says there is no enclosed room to heat, and hovering the description explains
 that walls, a roof and a door are needed. These values are read from
 RoomManager's current derived room map; topology and hour changes refresh them.

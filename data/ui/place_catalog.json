@@ -94,9 +94,14 @@
       "label": "Double log door (4 wide)"
     },
     {
+      "key": "base:furniture:fire_stone",
+      "category": "rooms",
+      "label": "Fire stone"
+    },
+    {
       "key": "base:furniture:hearth",
       "category": "rooms",
-      "label": "Rudimentary hearth"
+      "label": "Hearth"
     },
     {
       "key": "base:furniture:crude_workbench",

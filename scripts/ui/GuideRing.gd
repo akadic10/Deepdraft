@@ -50,7 +50,8 @@ func _process(_delta: float) -> void:
 func _draw() -> void:
 	if not is_instance_valid(_target): return
 	var breath := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) / 1000.0 * TAU / BREATH_SECONDS)
-	var rect := _target.get_global_rect()
+	# A dock button named under its picture is circled with its name (DockIconButton.ring_rect).
+	var rect: Rect2 = _target.ring_rect() if _target.has_method("ring_rect") else _target.get_global_rect()
 	for pass_index in 2:
 		var grow := STAND_OFF + REACH * breath + 5.0 * pass_index
 		var color := Color(UITheme.HAY, (0.55 + 0.45 * breath) / float(pass_index + 1))

@@ -1065,9 +1065,7 @@ func serialize_state() -> Dictionary:
 			"material_id": component.material_id,
 		}
 		if component.def.has("sleep_surface"): entry["assigned_dwarf_id"] = component.assigned_dwarf_id
-		if not component.fire_log.is_empty():
-			entry["fire_log"] = component.fire_log
-			entry["fire_log_material"] = component.fire_log_material
+		_fires.save(component, entry)
 		_storage.save(component, entry)
 		saved_installed.append(entry)
 	return { "ghosts": saved_ghosts, "installed": saved_installed, "moves": _moves.serialize() }
@@ -1100,7 +1098,7 @@ func restore_state(state: Dictionary) -> void:
 			RoomManager.on_bed_assignment_changed(component.origin_cell,component.assigned_dwarf_id)
 		if bool(entry.get("flagged_uninstall", false)):
 			component.set_uninstall(true)
-		_fires.restore(component, String(entry.get("fire_log", "")), String(entry.get("fire_log_material", "")))
+		_fires.restore(component, entry)
 		_storage.restore(component, entry.get("storage", {}))
 	_fires.restoring = false
 	_fences.suspended = false

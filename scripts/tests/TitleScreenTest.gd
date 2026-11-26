@@ -10,7 +10,11 @@ extends "res://scripts/tests/SaveManagerRoundTripTest.gd"
 ##   and quit writes the colony and returns to the title, with the world gone;
 ## - the title then shows that save on its board with Continue focused, and Continue loads it;
 ## - Quit without saving returns to the title again;
-## - a load from Load game… that fails, and a save deleted there, say so under the buttons.
+## - with DEV tools on and a save named as the starter settlement's (doc 13, "The starter
+##   settlement"), "DEV: Starter settlement" stands under New game and loads that save though a
+##   newer one exists; it is gone with DEV tools off, and once that save is deleted;
+## - a load from Load game… that fails, and a save deleted there, say so under the buttons;
+## - the title's layout does nothing once the title has left the tree.
 const TITLE_SCENE := "res://scenes/main/title_screen.tscn"
 var failures: Array[String] = []
 var quits := 0
@@ -80,16 +84,95 @@ func _run() -> void:
 		and not current_scene.is_in_group("title_screen"), "Continue loads the newest save")
 	# Quit without saving returns to the title.
 	await _frames(10)
+	title = await _quit_without_saving(menu, "Your colony was last saved just now.")
+	_expect(title != null and title.board != null, "Quit without saving returns to the title, with the save still there")
+	if title != null: title = await _starter_entry(title, menu, saved_seed)
+	if title != null: await _title_notices(title, menu)
+	# A window resized in the frame the title is left calls its layout with no viewport: it
+	# returns, where it raised a script error (seen in a capture, 2026-11-24).
+	if title != null:
+		title.get_parent().remove_child(title)
+		title._fit()
+		title.queue_free()
+	_finish("")
+
+
+## The game menu's Quit to main menu, without saving. The title, or null.
+func _quit_without_saving(menu: Node, expected_body: String) -> Node:
 	menu.open()
 	await _frames(2)
 	menu._choose("quit_to_title")
 	await _frames(2)
-	_expect(menu._ask_body.text == "Your colony was last saved just now.", "the question says when the colony was saved")
+	if not expected_body.is_empty():
+		_expect(menu._ask_body.text == expected_body, "the question says when the colony was saved: '%s'" % menu._ask_body.text)
 	_choice(menu, "Quit without saving").pressed.emit()
-	title = await _wait_for_title()
-	_expect(title != null and title.board != null, "Quit without saving returns to the title, with the save still there")
-	if title != null: await _title_notices(title, menu)
-	_finish("")
+	return await _wait_for_title()
+
+
+## DEV: Starter settlement (doc 13, "The starter settlement"). The title offers the save of the
+## name title_screen.json gives, only while DEV tools are on, and loads it whichever save is the
+## newest. Returns the title as it stands afterwards, the starter's save deleted again.
+func _starter_entry(title: Node, menu: Node, saved_seed: int) -> Node:
+	var registry: Node = root.get_node("UIRegistry")
+	var starter := String(registry.get_title_screen().get("starter_save", ""))
+	_expect(not starter.is_empty() and not title.buttons.has("starter"), "the title has no starter entry before its save exists")
+	# Load the quick save, keep it under the starter's name, then save the quick save again so
+	# the starter's is not the newest.
+	_load_completed = false
+	_save_manager.load_finished.connect(_on_load_finished, CONNECT_ONE_SHOT)
+	title.buttons["continue"].pressed.emit()
+	if not await _wait_for_load(LOAD_TIMEOUT_MSEC): return null
+	await _frames(10)
+	_expect(_save_manager.request_save_as(starter) and await _wait_for_save(), "a save under the starter's name")
+	await create_timer(1.2).timeout   # saves are ranked by the second
+	_expect(_save_manager.request_save() and await _wait_for_save(), "a newer quick save")
+	title = await _quit_without_saving(menu, "")
+	if title == null: return null
+	var entry: Button = title.buttons.get("starter")
+	var order: Array = title._column.get_children().filter(func(node: Node) -> bool: return node is Button).map(func(button: Button) -> String: return button.text)
+	_expect(registry.dev_tools_enabled, "this test runs with DEV tools on (data/ui/dev_tools.json)")
+	_expect(entry != null and entry.text == "DEV: " + starter and order.slice(0, 3) == ["New game", "DEV: " + starter, "Load game…"],
+		"with DEV tools on and its save there, the starter stands under New game: %s" % [order])
+	_expect(String(title._slot.get("id", "")) == "quick" and title.buttons["continue"].has_focus(), "Continue still leads, on the newer quick save")
+	if entry == null: return title
+	_load_completed = false
+	_save_manager.load_finished.connect(_on_load_finished, CONNECT_ONE_SHOT)
+	entry.pressed.emit()
+	_expect(_save_manager.is_loading() and title.buttons.new_game.disabled, "the starter entry starts a load and the buttons wait")
+	if not await _wait_for_load(LOAD_TIMEOUT_MSEC): return null
+	_expect(_load_succeeded and _world_generator.world_seed == saved_seed and not current_scene.is_in_group("title_screen"),
+		"the starter entry loads its save")
+	await _frames(10)
+	title = await _quit_without_saving(menu, "")
+	if title == null: return null
+	# The entry is a DEV tool: gone with the switch off.
+	var dev: bool = registry.dev_tools_enabled
+	registry.dev_tools_enabled = false
+	title.buttons.load.pressed.emit()
+	await _frames(3)
+	menu._back_button.pressed.emit()
+	await _frames(3)
+	_expect(not title.buttons.has("starter"), "with DEV tools off the title has no starter entry")
+	registry.dev_tools_enabled = true
+	title.buttons.load.pressed.emit()
+	await _frames(3)
+	menu._back_button.pressed.emit()
+	await _frames(3)
+	_expect(title.buttons.has("starter"), "with DEV tools on again, Back from a page shows the entry again")
+	registry.dev_tools_enabled = dev
+	# And gone with its save: deleted on the Load page, Back builds the menu again.
+	title.buttons.load.pressed.emit()
+	await _frames(3)
+	var starter_id := ""
+	for slot: Dictionary in _save_manager.save_slots():
+		if bool(slot.get("named", false)) and String(slot.name) == starter: starter_id = String(slot.id)
+	menu._confirm_delete(starter_id)
+	menu._back_button.pressed.emit()
+	await _frames(3)
+	_expect(not title.buttons.has("starter") and title.board != null and String(title._slot.get("id", "")) == "quick",
+		"with its save deleted the starter entry is gone and the quick save stays")
+	title.show_notice("")
+	return title
 
 
 ## What SaveManager says at the title shows under its buttons, as the dock shows it in play: a

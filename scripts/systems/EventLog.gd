@@ -4,7 +4,8 @@ extends Node
 ## warnings, kept for keep_days (event_log.json) and saved with the colony as the
 ## `events` section. A warning stays pinned by its key until it is resolved: the
 ## hungry-dwarves check here raises and resolves its own, and a held warning (rising
-## water) resolves itself once it has not been raised again for its hold. Toasts, the
+## water) resolves itself once it has not been raised again for its hold. A job no dwarf
+## can walk to is said once, jobs of one kind together (doc 31, "No way found"). Toasts, the
 ## Events window and the dock's bell follow entry_added and changed. The player's own
 ## messages (saves, loads, the flag) never land here; they stay toasts
 ## (DockUI.show_persistence_status).
@@ -30,6 +31,7 @@ var _entries: Array = []        # oldest first
 var _next_id := 1
 var _seen_id := 0
 var _check_left := 0.0
+var _no_way: Dictionary = {}    # job kind -> {count, place, left}: jobs found out of reach, not yet said
 
 
 func _ready() -> void:
@@ -38,9 +40,11 @@ func _ready() -> void:
 	InteriorTracker.cavern_found.connect(_on_cavern_found)
 	WaterManager.flood_warning.connect(_on_flood)
 	WorldClock.season_changed.connect(_on_season_changed)
+	TaskManager.task_unreachable.connect(_on_task_unreachable)
 
 
 func _process(delta: float) -> void:
+	if not _no_way.is_empty(): _say_no_way(delta)
 	_check_left -= delta
 	if _check_left > 0.0: return
 	_check_left = float(config.get("food_check_seconds", 1.0))
@@ -210,7 +214,7 @@ func _known(line: String) -> bool:
 ## The fields as a sentence takes them: numbers and proper names as they are, and each id
 ## in the game's words. An item gives {item}, {items} and {Items}; a crop {crops}; an
 ## arrival's id {animal} and {animals}; a season {season} and {Season}; a place code {where};
-## a quality's code its word, {quality} (doc 318).
+## a quality's code its word, {quality} (doc 318); a kind of job {job}, by its count.
 func _worded(fields: Dictionary) -> Dictionary:
 	var words := fields.duplicate()
 	if fields.has("item"):
@@ -230,6 +234,7 @@ func _worded(fields: Dictionary) -> Dictionary:
 		words.animal = String(names.get("one", fields.event))
 		words.animals = String(names.get("other", fields.event))
 	if fields.has("where"): words.where = _place(String(fields.where))
+	if fields.has("job"): words.job = Wording.of(config.get("jobs", {}), String(fields.job), {"count": int(fields.get("count", 1))})
 	if fields.has("days"): words.days = FoodSpoilage.days_text(float(fields.days))
 	return words
 
@@ -276,6 +281,7 @@ func restore_state(state: Dictionary) -> void:
 
 ## A new world, or a load about to replace this one (SaveManager).
 func clear_runtime_state() -> void:
+	_no_way.clear()
 	_entries.clear()
 	_next_id = 1
 	_seen_id = 0
@@ -290,6 +296,28 @@ func _on_cavern_found(cells: Array[Vector3i]) -> void:
 
 func _on_flood(cell: Vector3i) -> void:
 	raise("flood", "flood", {}, {"place": cell, "hold_hours": float(config.get("flood_hold_hours", 3.0))})
+
+
+## A job no dwarf who may do it found a way to (doc 31, "No way found"). TaskManager tells
+## of a job turned away several times in a row, whatever the reason: only the ones turned
+## away for want of a way are said here. Jobs of one kind that follow within
+## no_way_gather_seconds share the line, with the first one's place, so six bushes marked
+## across a river are one entry and one toast.
+func _on_task_unreachable(task: Task) -> void:
+	if task.wait_reason != Task.NO_WAY or SaveManager.is_loading(): return
+	var job := Task.type_name(task.type)
+	if not _no_way.has(job):
+		_no_way[job] = {"count": 0, "place": task.target_pos, "left": float(config.get("no_way_gather_seconds", 8.0))}
+	_no_way[job].count += 1
+
+
+func _say_no_way(delta: float) -> void:
+	for job: String in _no_way.keys():
+		var waiting: Dictionary = _no_way[job]
+		waiting.left -= delta
+		if waiting.left > 0.0: continue
+		_no_way.erase(job)
+		post("warning", "no_way", {"job": job, "count": int(waiting.count)}, {"place": waiting.place})
 
 
 ## A new season, but not the clock being restored by a load or a new game.

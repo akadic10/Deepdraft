@@ -98,6 +98,19 @@ func _run() -> void:
 	var planner=load("res://scripts/components/FruitHaulPlanner.gd")
 	var route: Array[Vector3i]=[Vector3i(40,20,40),Vector3i(40,20,41)]
 	_expect(planner.candidate(drops,APPLE,"",route,{},8,Time.get_ticks_usec()-1,{}).is_empty(),"expired planning budget returns immediately")
+
+	# Two claims filed under stacks that are gone, the second in the first one's memory, as a
+	# harvest carried in while it is picked leaves them. Going through them key by key never
+	# ended and froze the game (doc 13, "Freed keys").
+	await _fresh(6)
+	var claims := _freed_claims()
+	_expect(claims.size()==2,"two freed stacks shared an address")
+	if claims.size()==2:
+		zone._pulls[777]={"items":[],"deposits":claims,"cargo":{},"picked":{},
+			"fruit":{"key":BERRY,"material":"","basket":null,"paths":{},"detour":0}}
+		_expect(not zone.plan_fruit_haul(777,route,{}),"the planner ends with two freed claims of one address")
+		_expect(zone.placement_haul_items(777).is_empty(),"freed claims offer nothing for placement")
+		zone._pulls.erase(777)
 	for failure in failures: push_error(failure)
 	print("FRUIT_HAULING_OK" if failures.is_empty() else "FRUIT_HAULING_FAIL: %s" % str(failures))
 	quit(0 if failures.is_empty() else 1)
@@ -112,6 +125,30 @@ func _fresh(amount: int) -> void:
 	worker._food.value=1.0
 	expected_units=amount
 	topups=0
+
+## Claims under two freed nodes that had one address, or fewer when no address came round again.
+## The allocator may hand out other free blocks of a node's size before the one just freed, oldest
+## first, so a node of another address is kept until the freed address comes round: freeing it at
+## once would only take turns with the first.
+func _freed_claims() -> Dictionary:
+	for attempt in 8:
+		var first := Node3D.new()
+		var address := hash(first)
+		var claims := {first:{"active":true,"count":3,"item":BERRY}}
+		first.free()
+		var kept: Array[Node3D] = []
+		var found := false
+		for i in 512:
+			var second := Node3D.new()
+			if hash(second)==address:
+				claims[second]={"active":true,"count":4,"item":BERRY}
+				second.free()
+				found = true
+				break
+			kept.append(second)
+		for node: Node3D in kept: node.free()
+		if found: return claims
+	return {}
 
 func _add(key: String, amount: int, cell: Vector3i) -> Node3D:
 	drops.restore_loose_item(key,Vector3(cell)+Vector3(.5,1,.5),0,amount)

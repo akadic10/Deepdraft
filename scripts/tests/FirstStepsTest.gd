@@ -3,9 +3,13 @@ extends SceneTree
 ## First steps (doc 319): the steps' data names only what exists (facts, docks, entries, goods,
 ## furniture, recipes, event lines); the rules tick a step from facts and pick the button the guide
 ## rings, phase by phase; the system ticks from the real colony (flag, tasks), keeps a colony's
-## steps between visits, says a step done in the colony's events, ends when the last is done, hides
-## itself with the Interface setting and past its age; the card fits at 960×540, 1280×720 and
-## 2560×1440 clear of the dock; and DockUI.guide_button finds the dock's button, the shelf's tile or
+## steps with its save (a load brings them back, and a new world starts the card again whatever an
+## earlier colony did), says a step done in the colony's events, ends when the last is done, is
+## hidden for one colony by the card's ✕ and for every colony by the Interface setting, which
+## nothing else sets, and goes past its age; the card fits at 960×540, 1280×720 and
+## 2560×1440 clear of the dock, whatever step is open; the dock's buttons are named under their
+## pictures while the card shows, each name whole, and the dock is its own height again when the card
+## goes; and DockUI.guide_button finds the dock's button, the shelf's tile or
 ## the menu's entry as they open. The furniture and the squad are stand-ins.
 const Rules = preload("res://scripts/components/FirstStepRules.gd")
 const CELL := Vector3i(40, 20, 40)
@@ -206,11 +210,14 @@ func _build() -> void:
 	await _settle()
 
 
-func _new_steps() -> Node:
+## The first steps of a world: a new one's, or with `saved` (the save's `first_steps` section) a loaded
+## colony's, whose section comes back before the first look, as SaveManager restores it.
+func _new_steps(saved := {}) -> Node:
 	var node: Node = load("res://scripts/systems/FirstSteps.gd").new()
 	node.name = "FirstSteps"
 	node.dock_ui_path = NodePath("../Dock")
 	scene.add_child(node)
+	if not saved.is_empty(): node.restore_state(saved)
 	await _settle()
 	return node
 
@@ -271,7 +278,6 @@ func _test_system() -> void:
 	var settings: Node = root.get_node("VideoSettings")
 	var events: Node = root.get_node("EventLog")
 	settings.set_value("first_steps", "on")
-	DirAccess.remove_absolute("user://first_steps.cfg")
 	steps = await _new_steps()
 	var view: Dictionary = steps.view()
 	_expect(steps.is_active() and view.visible and view.count == "0 of 8" and view.steps[0].current and not view.steps[0].done,
@@ -295,10 +301,7 @@ func _test_system() -> void:
 	steps._aim_ring()
 	_expect(not steps._ring.visible, "once the tile is pressed the ring is put away")
 	dock._orders.set_open(false)
-	var cfg := ConfigFile.new()
-	cfg.load("user://first_steps.cfg")
-	var colony := "%s@%d@%d" % [flag.settlement_name, flag.founded_day, root.get_node("WorldGenerator").world_seed]
-	_expect(cfg.get_value("colonies", colony, []) == ["plant_flag"], "the step done is kept for this colony: %s" % [cfg.get_value("colonies", colony, [])])
+	_expect(steps.serialize_state() == {"done": ["plant_flag"], "closed": false}, "the step done is kept with the colony, in its save's section: %s" % [steps.serialize_state()])
 	# A dwarf marks a tree: Chop a tree ticks, and a dwarf says so in the colony's events.
 	var tree_task: int = tasks.add_task(task_type.FELL_TREE, CELL)
 	steps._tick()
@@ -309,20 +312,54 @@ func _test_system() -> void:
 	var speaker := spoken.split(":")[0]
 	_expect(tasks.get_agents().any(func(agent: Node) -> bool: return String(agent.dwarf_name) == speaker), "a dwarf of the colony says it: %s" % spoken)
 	tasks.cancel_task(tree_task)
-	# Another look finds the order gone: a step done stays done, and a colony loaded again keeps it.
+	# Another look finds the order gone: a step done stays done. Saved and loaded, the colony keeps it: its section passes
+	# the save's check, comes back as JSON gives it, and nothing of it is in the player's own files.
 	steps._tick()
 	_expect(steps.done_ids().has("chop_tree"), "a step stays ticked after its order is done")
+	var validator = load("res://scripts/components/SaveSnapshotValidator.gd")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(steps.serialize_state()))
+	_expect(validator._validate(saved, validator.SCENE["?first_steps"], "save.scene.first_steps", {}).is_empty(), "the section matches the save's rules: %s" % [saved])
+	_expect(not validator._validate({"done": [""], "closed": false}, validator.SCENE["?first_steps"], "save.scene.first_steps", {}).is_empty()
+		and not validator._validate({"done": []}, validator.SCENE["?first_steps"], "save.scene.first_steps", {}).is_empty(), "and a section with a step unnamed or no word on the card is refused")
 	steps.free()
-	steps = await _new_steps()
-	_expect(steps.done_ids().has("chop_tree") and steps.done_ids().has("plant_flag"), "a colony loaded again does not start over: %s" % [steps.done_ids()])
+	steps = await _new_steps(saved)
+	_expect(steps.done_ids() == ["plant_flag", "chop_tree"] and steps.view().count == "2 of 8", "a colony loaded again does not start over: %s" % [steps.done_ids()])
 	var before: int = events.entries().size()
 	steps._tick()
 	_expect(events.entries().size() == before, "what a colony had done before it loaded is not news")
-	# The setting and the colony's age.
+	_expect(not FileAccess.file_exists("user://first_steps.cfg"), "nothing of a colony's steps is kept in the player's own files")
+	steps.free()
+	steps = await _new_steps({"done": ["plant_flag", "a_step_long_gone"], "closed": false})
+	_expect(steps.done_ids() == ["plant_flag"], "a step the game no longer has is passed over on a load: %s" % [steps.done_ids()])
+	steps.free()
+	steps = await _new_steps(saved)
+	# The card's ✕ hides the steps for this colony and leaves the setting alone. Settings does not bring them back
+	# there; a load of the colony as it was saved before the ✕ does, and a new world starts with the card.
 	steps.hide_steps()
-	_expect(settings.value("first_steps") == "off" and not steps.is_active() and not steps.view().get("visible", false), "the card's ✕ turns the setting off and hides the card")
+	_expect(settings.value("first_steps") == "on", "the card's ✕ leaves the setting alone")
+	_expect(not steps.is_active() and not steps.view().get("visible", false) and steps.serialize_state().closed, "and hides the card for this colony")
+	settings.set_value("first_steps", "off")
 	settings.set_value("first_steps", "on")
-	_expect(steps.is_active() and steps.view().visible, "Settings brings the card back")
+	_expect(not steps.is_active(), "a card hidden in a colony stays hidden there, whatever the setting is set to")
+	var hidden: Dictionary = JSON.parse_string(JSON.stringify(steps.serialize_state()))
+	steps.free()
+	steps = await _new_steps(hidden)
+	_expect(not steps.is_active() and not steps.view().get("visible", false), "a colony saved with its card hidden loads with it hidden")
+	steps.free()
+	steps = await _new_steps(saved)
+	_expect(steps.is_active() and steps.view().count == "2 of 8", "the same colony as it was saved before the ✕ loads with its card: %s" % [steps.view().get("count")])
+	steps.free()
+	steps = await _new_steps()
+	_expect(steps.is_active() and steps.view().title == "First steps" and steps.view().steps[1].current and not steps.serialize_state().closed,
+		"a new world starts with the card, from its first chapter, after another colony hid its own: %s" % [steps.view().get("title")])
+	# The setting means never: set to Hide, no colony shows the card, a new world's or a loaded one's.
+	settings.set_value("first_steps", "off")
+	_expect(not steps.is_active() and not steps.view().get("visible", false), "with First steps set to Hide a new world shows no card")
+	steps.free()
+	steps = await _new_steps(saved)
+	_expect(not steps.is_active(), "nor does a colony loaded while it is set to Hide")
+	settings.set_value("first_steps", "on")
+	_expect(steps.is_active() and steps.view().visible and steps.view().count == "2 of 8", "set to Show again, the colony's card is where the colony left it: %s" % [steps.view().get("count")])
 	# The first chapter's window (six days) closes with steps left: the second chapter comes.
 	root.get_node("WorldClock").restore_state({"year": 1, "season": "autumn", "day": 11, "hour": 9.0, "speed": 1.0, "paused": true})
 	steps._tick()
@@ -333,15 +370,12 @@ func _test_system() -> void:
 	_expect(not steps.is_active() and not steps.view().get("visible", false), "an old colony does not show the card")
 	root.get_node("WorldClock").restore_state({"year": 1, "season": "autumn", "day": 3, "hour": 9.0, "speed": 1.0, "paused": true})
 	steps._tick()
-	# The last step ends it: its line, the card's finish, then the setting goes off by itself.
+	# The last step ends the chapter: its line, the card's finish, then the next chapter.
 	var rest := []
 	for step: Dictionary in Rules.steps_of(data.steps, data.chapters, "camp"):
 		if step.id != "dig": rest.append(step.id)
-	var file := ConfigFile.new()
-	file.set_value("colonies", colony, rest)
-	file.save("user://first_steps.cfg")
 	steps.free()
-	steps = await _new_steps()
+	steps = await _new_steps({"done": rest, "closed": false})
 	_expect(steps.view().count == "7 of 8" and steps.view().steps[7].current, "seven steps kept leaves Dig into the rock")
 	var mine: int = tasks.add_task(task_type.MINE, CELL)
 	steps._tick()
@@ -357,11 +391,8 @@ func _test_system() -> void:
 	# Room for a newcomer: three of its four are done (kept), and the fourth comes with a dwarf beyond the founding's.
 	var kept: Array = rest.duplicate()
 	kept.append_array(["dig", "spare_bed", "pantry", "content_camp"])
-	file = ConfigFile.new()
-	file.set_value("colonies", colony, kept)
-	file.save("user://first_steps.cfg")
 	steps.free()
-	steps = await _new_steps()
+	steps = await _new_steps({"done": kept, "closed": false})
 	_expect(steps.view().title == "Room for a newcomer" and steps.view().count == "3 of 4" and steps.view().steps[3].current, "three of the four kept leaves Welcome a newcomer")
 	_expect(String(steps.view().steps[3].how).contains("a traveler may walk in"), "and says how it comes: %s" % [steps.view().steps[3].get("how")])
 	for id in [403, 404]: _dwarf(id)
@@ -372,11 +403,17 @@ func _test_system() -> void:
 		if String(entry.text).contains("That is a colony"): colony_said = true
 	_expect(colony_said, "a dwarf says it is a colony")
 	for count in 13: steps._tick()
-	_expect(settings.value("first_steps") == "off" and not steps.is_active(), "after the last chapter the card goes, and the setting with it")
-	settings.set_value("first_steps", "on")
+	_expect(not steps.is_active() and not steps.view().get("visible", false), "after the last chapter the card goes")
+	_expect(settings.value("first_steps") == "on" and not steps.serialize_state().closed, "and finishing it leaves the setting alone: the colony is done, and nothing is switched off")
+	# A colony that finished its card loads with nothing to show, and a new world starts the card again.
+	var finished: Dictionary = JSON.parse_string(JSON.stringify(steps.serialize_state()))
+	steps.free()
+	steps = await _new_steps(finished)
+	_expect(not steps.is_active(), "a colony that was done when it was saved shows nothing after a load")
 	steps.free()
 	steps = await _new_steps()
-	_expect(not steps.is_active(), "a colony that was done when it loaded shows nothing")
+	_expect(steps.is_active() and steps.view().title == "First steps" and steps.view().steps[1].current,
+		"a new world starts with the card, from its first chapter, after another colony finished its own: %s" % [steps.view().get("title")])
 
 
 # ── The card on three screens ────────────────────────────────────────────────
@@ -384,19 +421,14 @@ func _test_system() -> void:
 func _test_sizes() -> void:
 	var settings: Node = root.get_node("VideoSettings")
 	settings.set_value("first_steps", "on")
-	var file := ConfigFile.new()
-	file.save("user://first_steps.cfg")
 	steps.free()
 	steps = await _new_steps()
 	for chapter in range(2):
 		if chapter == 1:   # the second chapter's card: the first one's steps kept, its own words longer
-			var kept := ConfigFile.new()
 			var camp_ids := []
 			for step: Dictionary in Rules.steps_of(data.steps, data.chapters, "camp"): camp_ids.append(step.id)
-			kept.set_value("colonies", "%s@%d@%d" % [flag.settlement_name, flag.founded_day, root.get_node("WorldGenerator").world_seed], camp_ids)
-			kept.save("user://first_steps.cfg")
 			steps.free()
-			steps = await _new_steps()
+			steps = await _new_steps({"done": camp_ids, "closed": false})
 		for screen: Vector2i in [Vector2i(2560, 1440), Vector2i(1280, 720), Vector2i(960, 540)]:
 			root.size = screen
 			await _settle()
@@ -407,6 +439,29 @@ func _test_sizes() -> void:
 			_expect(card.visible and card.get_global_rect().position.x >= 0.0 and card.get_global_rect().end.y <= dock_top and card.get_global_rect().position.y >= 0.0,
 				"chapter %d at %s: the card is on screen and clear of the dock: %s, the dock at %d" % [chapter + 1, screen, card.get_global_rect(), dock_top])
 			_expect(card.get_global_rect().size.x <= 410.0, "chapter %d at %s: the card stays slim: %d" % [chapter + 1, screen, card.size.x])
+			# While the card shows, the dock's buttons are named under their pictures and the dock is taller by that
+			# line; the card keeps the windows' gap over it. With the card gone (Settings' Hide) the dock is as it was.
+			var where := "chapter %d at %s" % [chapter + 1, screen]
+			_expect_dock(true, screen, where)
+			_expect(card.get_global_rect().end.y <= dock_top - 8.0, "%s: the card stands clear of the named dock: %s, the dock at %d" % [where, card.get_global_rect(), dock_top])
+			var ringed: Control = steps._ring.get("_target")
+			_expect(steps._ring.visible and is_instance_valid(ringed) and ringed.get_parent() == dock._dock_row and ringed.ring_rect().encloses(ringed.name_rect()) and ringed.ring_rect().size.y > ringed.size.y,
+				"%s: the ring goes round the button to press and its name: %s" % [where, ringed])
+			# A real click on a name presses its button: Orders opens, and a second click closes it.
+			var orders: Control = dock._button_by_target.orders
+			_click(orders.name_rect().get_center())
+			await _settle()
+			var opened: bool = dock._orders.is_open("orders")
+			_click(orders.name_rect().get_center())
+			await _settle()
+			_expect(opened and not dock._orders.is_open("orders"), "%s: a click on Orders' name opens Orders, and another closes it" % where)
+			settings.set_value("first_steps", "off")
+			await _settle()
+			_expect(not card.visible, "%s: set to Hide, the card goes" % where)
+			_expect_dock(false, screen, where)
+			settings.set_value("first_steps", "on")
+			await _settle()
+			_expect(card.visible and is_equal_approx(dock._dock_panel.get_global_rect().position.y, dock_top), "%s: set to Show, the card and the names are back: the dock at %d, was %d" % [where, dock._dock_panel.get_global_rect().position.y, dock_top])
 	root.size = Vector2i(2560, 1440)
 	steps._fold()
 	await _settle()
@@ -414,6 +469,117 @@ func _test_sizes() -> void:
 	steps._fold()
 	await _settle()
 	_expect(folded_height < steps._card.size.y, "folded, the card shrinks to its header and the step to do")
+	# The card leaves with its world: the names go with it, and the dock is as it was.
+	steps.free()
+	await _settle()
+	_expect_dock(false, Vector2i(2560, 1440), "the card gone with its world")
+	steps = await _new_steps()
+	await _test_every_card()
+
+
+## Every step as the one to do, with each thing its card can say (its `how`, and each of its `hows` with the
+## pictures its point shows), at the three screens: the card stands on the screen and clear of the dock, which is
+## at its tallest while the card shows; and from 1280×720 up it stands clear of the Orders shelf too, which opens
+## under it and holds the tile the card says to press (at 960×540 there is not the room for both). The card draws
+## the view it is handed, so each is handed to it here, built as FirstSteps builds it.
+func _test_every_card() -> void:
+	var point: GDScript = load("res://scripts/components/GuidePoint.gd")
+	var card: Control = steps._card
+	var base: Dictionary = steps.view().duplicate(true)
+	for screen: Vector2i in [Vector2i(2560, 1440), Vector2i(1280, 720), Vector2i(960, 540)]:
+		root.size = screen
+		await _settle()
+		dock._orders.set_open(true, "orders")
+		await _settle()
+		var shelf: Rect2 = dock._orders.shelf_rect()
+		dock._orders.set_open(false)
+		_expect(card.visible and shelf.has_area() and is_equal_approx(shelf.end.y, dock._dock_panel.get_global_rect().position.y - 8.0),
+			"at %s the Orders shelf stands on the named dock: %s over %s" % [screen, shelf, dock._dock_panel.get_global_rect()])
+		for chapter: Dictionary in data.chapters:
+			var chapter_steps: Array = Rules.steps_of(data.steps, data.chapters, String(chapter.id))
+			for index in chapter_steps.size():
+				var step: Dictionary = chapter_steps[index]
+				var spots: Array = step.get("points", [])
+				for spot: Dictionary in spots if not spots.is_empty() else [{}]:
+					var rows: Array = []
+					for other in chapter_steps.size():
+						var row := {"id": String(chapter_steps[other].id), "line": String(chapter_steps[other].line), "done": other < index, "current": other == index}
+						if other == index:
+							row.how = String(step.hows[spot.how]) if spot.has("how") else String(step.how)
+							row.pictures = point.pictures(spot)
+							row.can_show = not String(step.get("show", "")).is_empty()
+						rows.append(row)
+					var view := base.duplicate(true)
+					view.merge({"title": chapter.title, "count": "%d of %d" % [index, chapter_steps.size()], "folded": false, "finished": false, "steps": rows}, true)
+					card.show_view(view)
+					await _settle()
+					var rect: Rect2 = card.get_global_rect()
+					var dock_top: float = dock._dock_panel.get_global_rect().position.y
+					_expect(card.visible and rect.position.y >= 0.0 and rect.end.y <= dock_top - 8.0,
+						"at %s the card for '%s', saying '%s', is on screen and clear of the named dock: %s, the dock at %d" % [screen, step.line, String(rows[index].how).left(28), rect, dock_top])
+					_expect(screen.x < 1200 or rect.end.y <= shelf.position.y,
+						"at %s the card for '%s', saying '%s', is clear of the Orders shelf: %s, the shelf %s" % [screen, step.line, String(rows[index].how).left(28), rect, shelf])
+	root.size = Vector2i(2560, 1440)
+	card.show_view(steps.view())
+	await _settle()
+
+
+## The dock's row (doc 23, "Names under the pictures"). With the card (`named`), every button shown is named under
+## its picture by its own name: whole, on one line in the type scale's small step, centred under its tile, inside
+## the dock and clear of the name before it; the name takes the pointer as the tile does, and the dock is taller by
+## that line. Without the card no button is named, each is its tile alone, and the dock is its own height. Its foot
+## stays where it is either way.
+func _expect_dock(named: bool, screen: Vector2i, where: String) -> void:
+	var slab: Rect2 = dock._dock_panel.get_global_rect()
+	var plain: StyleBox = UITheme.dock_panel_style()
+	var own := {}   # the dock's own buttons, each with the name dock.json gives it
+	for item: Dictionary in root.get_node("UIRegistry").get_dock_items(): own[dock._button_by_target[String(item.target)]] = String(item.label)
+	var step: int = (UITheme.TYPE_MEDIUM if screen.x >= 1200 else UITheme.TYPE_SMALL).small
+	var tile := 0.0
+	var room := 0.0
+	var last := Rect2()
+	var names: Array[String] = []
+	for button: Node in dock._dock_row.get_children():
+		if not button is Button or not button.visible: continue
+		tile = button.size.y
+		var label: Label = button.get_node_or_null("Name")
+		var tile_rect: Rect2 = button.get_global_rect()
+		var under := Vector2(button.size.x * 0.5, button.size.y + 6.0)   # a point under the tile, where a name stands
+		if not named:
+			_expect((label == null or not label.visible) and button.name_room() == 0.0 and button.ring_rect() == tile_rect and not button._has_point(under),
+				"%s, without the card: %s has no name and is its tile alone" % [where, button.name])
+			continue
+		if label == null or not label.visible:
+			_expect(false, "%s: %s has its name under it" % [where, button.name])
+			continue
+		var rect: Rect2 = button.name_rect()
+		var font: Font = label.get_theme_font("font")
+		var size: int = label.get_theme_font_size("font_size")
+		var words: Vector2 = font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, size)
+		names.append(label.text)
+		_expect(label.text == button.caption and (not own.has(button) or label.text == own[button]), "%s: %s is named by its own name: %s" % [where, button.name, label.text])
+		_expect(size == step and font == UITheme.display_font() and not label.clip_text and label.autowrap_mode == TextServer.AUTOWRAP_OFF and label.get_line_count() == 1
+			and rect.size.x >= words.x - 0.5 and rect.size.y >= words.y - 0.5,
+			"%s: %s is whole, on one line in the small step: the label %s, the words %s at %d" % [where, label.text, rect.size, words, size])
+		_expect(absf(rect.get_center().x - tile_rect.get_center().x) <= 1.0 and rect.position.y >= tile_rect.end.y and slab.encloses(rect),
+			"%s: %s is centred under its picture, inside the dock: %s under %s in %s" % [where, label.text, rect, tile_rect, slab])
+		_expect(not last.has_area() or rect.position.x - last.end.x >= 4.0, "%s: %s stands clear of the name before it: %s after %s" % [where, label.text, rect, last])
+		_expect(button._has_point(under) and button.ring_rect().encloses(rect) and button.ring_rect().encloses(tile_rect),
+			"%s: %s takes the pointer on its name, and the ring's rect holds both: %s" % [where, label.text, button.ring_rect()])
+		room = button.name_room()
+		last = rect
+	if named: _expect(names.size() > own.size() and own.size() >= 10 and room > 0.0, "%s: the dock's own buttons and the views after them are named: %s" % [where, names])
+	_expect(is_equal_approx(slab.size.y, tile + plain.content_margin_top + plain.content_margin_bottom + room) and is_equal_approx(slab.end.y, screen.y - dock.DOCK_BOTTOM_MARGIN),
+		"%s, %s: the dock is its tiles and %d for names tall, and its foot stays: %s, tiles of %d" % [where, "named" if named else "not named", room, slab, tile])
+
+
+func _click(position: Vector2) -> void:
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = pressed
+		event.position = position
+		root.push_input(event, true)
 
 
 func _settle() -> void:

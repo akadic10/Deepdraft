@@ -4,21 +4,19 @@ extends "res://scripts/components/CatBehavior.gd"
 ## shared grazer's number, 0 full to 1 starving, rising slowly (`behavior.hunger_per_hour` in cat.json); it
 ## is never more than 1 and never hurts the cat. From the appetite each way names (`feeding.<way>.from`) a
 ## cat that is free tries the ways in the owner's order, `feeding.order`, and runs the first that begins:
-## a fish from a store (CatFromStore, from hungry, leaving the stores alone while the colony is Short of
-## food), a fish it takes from the water itself (CatFishing, from famished) and a hunt (CatHunting, from
-## famished). A way that fails waits its own `retry_hours` before it is tried again, and the next one is
-## tried meanwhile. When the cat has been famished for `hint_after_hours` and nothing works, Events says so
-## once for that spell, gently (it wants a fish, or the colony is Short and it leaves the food to the dwarves);
-## a hungry cat just waits and sits, and does not play (`is_busy`). After a meal
-## far from its home the cat walks back by a route (CatRoute), for its wander only drifts home and a wall
-## stops it.
+## a fish from a store (CatFromStore, from hungry, however little food the colony holds), a fish it takes
+## from the water itself (CatFishing, from famished) and a hunt (CatHunting, from famished). A way that
+## fails waits its own `retry_hours` before it is tried again, and the next one is tried meanwhile. When
+## the cat has been famished for `hint_after_hours` and nothing works, Events says so once for that spell,
+## gently (a fish in storage would be welcome); a hungry cat just waits and sits, and does not play
+## (`is_busy`). After a meal far from its home the cat walks back by a route (CatRoute), for its wander
+## only drifts home and a wall stops it.
 ## What it keeps across a save: the satisfied time after a hunt (the hunting way's), how long the cat has
 ## been famished and whether Events has said so. A trip, a claim and a wait are never saved: a cat restored
 ## from a save is an ordinary cat with its hunger.
 
 const Meal = preload("res://scripts/components/CatMeal.gd")
 const Route = preload("res://scripts/components/CatRoute.gd")
-const Vitals = preload("res://scripts/components/ColonyVitals.gd")
 const Navigation = preload("res://scripts/components/AnimalNavigation.gd")
 const FromStore = preload("res://scripts/components/CatFromStore.gd")
 const Fishing = preload("res://scripts/components/CatFishing.gd")
@@ -157,11 +155,9 @@ func _next(cat: Node3D, feeding: Dictionary) -> String:
 	return ""
 
 
-## Events says, once for the spell, that the cat is hungry: famished long enough with nothing working. The
-## line depends on why: while the colony is Short of food the cat leaves what there is to the dwarves by
-## design (CatFromStore), and the line says food is short; otherwise it is a fish in store the cat wants.
+## Events says, once for the spell, that the cat is hungry and would welcome a fish in storage: famished
+## long enough with nothing working.
 func _hint(cat: Node3D, feeding: Dictionary) -> void:
 	if hinted or famished_hours < float(feeding.hint_after_hours): return
 	hinted = true
-	var line := "cat_hungry_short" if Vitals.is_short(cat.get_tree()) else "cat_hungry"
-	EventLog.post("colony", line, {"name": cat.pet_name}, {"picture": cat.icon(), "place": cat.cell})
+	EventLog.post("colony", "cat_hungry", {"name": cat.pet_name}, {"picture": cat.icon(), "place": cat.cell})

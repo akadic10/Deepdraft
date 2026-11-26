@@ -1,5 +1,5 @@
 {
-  "__comment": "Command dock. Dock items and every menu show Hearthblock icons (assets/ui/icons, doc 259) on their family tile (icon_families.json); Development and its DEV tools sit on the DEV tile. Labels appear on hover/focus. Colony opens its page, and 'colony' lists the entries that page shows as buttons (doc 23). UIRegistry owns layout; DockUI owns dispatch.",
+  "__comment": "Command dock. Dock items and every menu show Hearthblock icons (assets/ui/icons, doc 259) on their family tile (icon_families.json); Development and its DEV tools sit on the DEV tile. Labels appear on hover or focus, and under the pictures while the First steps card shows (doc 23, 'Names under the pictures'). Colony opens its page, and 'colony' lists the entries that page shows as buttons (doc 23). UIRegistry owns layout; DockUI owns dispatch.",
   "schema_version": 2,
   "items": [
     {
@@ -502,13 +502,13 @@
       "icon": "res://assets/ui/furniture/log_stool.png"
     },
     "fires": {
-      "icon": "res://assets/ui/furniture/hearth.png"
+      "icon": "res://assets/ui/furniture/fire_stone.png"
     },
     "food_stores": {
       "icon": "res://assets/ui/furniture/food_shelf.png"
     },
     "heating": {
-      "icon": "res://assets/ui/furniture/hearth.png"
+      "icon": "res://assets/ui/furniture/fire_stone.png"
     },
     "keeping": {
       "icon": "res://assets/ui/icons/food.png"

@@ -2,8 +2,9 @@ extends RefCounted
 
 ## Woodland food (doc 42): wild crops that come up near old trees and go again. Morels and
 ## penny buns come up on their season's first day and on the day after rain; wild garlic on
-## spring's first day. SurfaceDetailManager owns each plant's record, visual and picking; this
-## decides when and where they come up and when they go.
+## spring's first day; and the season's crops once more when a settlement is founded.
+## SurfaceDetailManager owns each plant's record, visual and picking; this decides when and
+## where they come up and when they go.
 ##
 ## Nothing is left to chance: which trees carry a crop, and on which tile, is a hash of the world
 ## seed, the day and the tree, tried against the world as it stands that day. What came up is
@@ -13,6 +14,9 @@ const Pictures = preload("res://scripts/components/Pictures.gd")
 const OLD := ["mature", "ancient"]
 ## Tiles tried about one tree before it carries nothing that day.
 const TRIES := 6
+## What the Events lines of a founding begin with (event_log.json: founded, founded_with,
+## founded_with_cat).
+const FOUNDED := "founded"
 
 var owner: Node              # SurfaceDetailManager
 var flora: Node              # SurfaceFloraSpawner
@@ -22,6 +26,7 @@ var born: Dictionary = {}
 var wet := false
 var _came: Dictionary = {}   # definition key -> the day it last came up; never saved
 var _wild: Array = []        # the world's wild old trees, read once: {id, species, origin, footprint}
+var _trunks: Dictionary = {} # column -> the id of the wild old tree whose trunk stands on it
 var _wild_seed := -1
 
 
@@ -31,6 +36,7 @@ func setup(manager: Node, trees: Node) -> void:
 	WorldClock.hour_changed.connect(_on_hour)
 	WorldClock.day_changed.connect(_on_day)
 	WorldClock.season_changed.connect(_on_season)
+	EventLog.entry_added.connect(_on_event)
 
 
 static func today() -> int:
@@ -77,6 +83,18 @@ func _on_season(season: String) -> void:
 		if season in definition.seasons: come_up(key, String(definition.season_line))
 
 
+## A settlement is founded: its season's crops come up as on the season's first day (owner,
+## 2026-11-26). A new world begins on spring's first day, which no season turns into, so a new
+## colony's first spring had no wild garlic, and morels only after rain.
+##
+## The founding is heard as Events tells it. The flag's controller posts one of its `founded`
+## lines once in a world's life, when the flag is first planted and its dwarves have arrived
+## (FlagPlacementController._place_flag). A load posts nothing, and neither does a flag packed
+## and set up again, so nothing about the founding is kept here.
+func _on_event(entry: Dictionary) -> void:
+	if String(entry.line).begins_with(FOUNDED): _on_season(WorldClock.season)
+
+
 ## Brings `key` up near its share of the old trees that stand today, once a day at most, and
 ## says so in Events with `line`. Returns how many plants came up.
 func come_up(key: String, line := "") -> int:
@@ -97,10 +115,10 @@ func come_up(key: String, line := "") -> int:
 			var side := int(tree.footprint) + int(definition.reach) * 2
 			var cell := Vector3i(int(tree.origin.x) - int(definition.reach) + roll % side, int(tree.origin.y),
 				int(tree.origin.z) - int(definition.reach) + floori(float(roll) / side) % side)
-			# Never inside the trunk, whether or not that tree has been drawn yet.
+			# Never inside a trunk, its own tree's or a neighbour's, whether or not that tree has been drawn yet.
 			if cell.x >= int(tree.origin.x) and cell.x < int(tree.origin.x) + int(tree.footprint) \
 					and cell.z >= int(tree.origin.z) and cell.z < int(tree.origin.z) + int(tree.footprint): continue
-			if not open_ground(definition, cell): continue
+			if in_trunk(cell) or not open_ground(definition, cell): continue
 			owner.register_record({"id": id, "definition": key, "origin": cell, "yaw": roll % 4, "variant": 0, "wild_crop": true})
 			if bool(owner.get_change(id).get("removed", false)): owner.forget(id)
 			else:
@@ -155,6 +173,7 @@ func read_forest() -> void:
 	if WorldGenerator.domain_map.size() < WorldData.WORLD_SIZE_X * WorldData.WORLD_SIZE_Z: return
 	_wild_seed = WorldGenerator.world_seed
 	_wild.clear()
+	_trunks.clear()
 	var size := int(flora.get("scatter_cell_size"))
 	for cell_x in range(ceili(float(WorldData.WORLD_SIZE_X) / size)):
 		for cell_z in range(ceili(float(WorldData.WORLD_SIZE_Z) / size)):
@@ -163,6 +182,19 @@ func read_forest() -> void:
 			var origin: Vector3i = tree.origin
 			_wild.append({"id": Vector2i(origin.x, origin.z), "species": String(tree.species.name), "origin": origin,
 				"footprint": int(tree.footprint)})
+			for x in range(origin.x, origin.x + int(tree.footprint)):
+				for z in range(origin.z, origin.z + int(tree.footprint)): _trunks[Vector2i(x, z)] = Vector2i(origin.x, origin.z)
+
+
+## Whether a wild old tree's trunk stands on this column, whether or not the tree has been drawn
+## yet. Only a drawn trunk takes up room in the world, and it takes whatever stands on its tiles
+## as it is drawn: without this, a plant near two old trees could come up in the other's trunk
+## and be gone once the camera came near, so the camera would decide what stood.
+func in_trunk(cell: Vector3i) -> bool:
+	var column := Vector2i(cell.x, cell.z)
+	if not _trunks.has(column): return false
+	var change: Dictionary = flora.get_tree_change(_trunks[column])
+	return not bool(change.get("felled", false)) and not bool(change.get("planted", false))
 
 
 ## Level ground of the crop's kind with open air over it, nothing standing on it and no other

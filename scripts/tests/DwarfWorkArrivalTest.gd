@@ -48,7 +48,8 @@ func _approach(index: int) -> void:
 	_expect(walked > 1.0,"side %d really walks to the tree (%.2f)" % [index,walked])
 	_expect(worked > 0.0,"the job reaches felling from side %d" % index)
 	_expect(retreat < .15,"no slide back on arrival from side %d (%.2f)" % [index,retreat])
-	_expect(fastest < 4.5,"the body never outruns a walk from side %d (%.2f)" % [index,fastest])
+	# The walk to a job is at the hurry (doc 41, "Pace"); the body's own sway adds a little to it.
+	_expect(fastest < float(tasks.get_config_section("movement").hurry.speed)+1.1,"the body never outruns a walk from side %d (%.2f)" % [index,fastest])
 	worker.abort_task()
 	flora.cancel_felling(tree_id)
 

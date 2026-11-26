@@ -26,13 +26,13 @@ func _init(manager: Node, data: Dictionary) -> void:
 
 ## What an installed piece counts as toward room types, beyond the beds, lights and doors
 ## RoomManager already tracks, from its definition: a dining table by its dining surface, a
-## seat by its seating, a fire by its nightly fire (the hearth and the campfire, lit or cold;
-## a torch is a light only) and a food store by storage that takes food.
+## seat by its seating, a fire by being a fed fire (the campfire, the fire stone and the hearth,
+## lit or cold; a torch is a light only) and a food store by storage that takes food.
 static func piece_things(def: Dictionary) -> Array[String]:
 	var found: Array[String] = []
 	if def.has("dining_surface_height"): found.append("tables")
 	if def.has("seating_chair"): found.append("seats")
-	if def.has("nightly_fire"): found.append("fires")
+	if preload("res://scripts/components/FedFire.gd").applies(def): found.append("fires")
 	if "stockpile_food" in def.get("storage", {}).get("accepts", []): found.append("food_stores")
 	return found
 

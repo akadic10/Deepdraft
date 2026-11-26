@@ -120,7 +120,7 @@
             {
               "item": "base:item:pine_cone",
               "count": 1,
-              "chance": 0.25
+              "chance": 1.0
             }
           ]
         }
@@ -151,7 +151,7 @@
             {
               "item": "base:item:pine_cone",
               "count": 2,
-              "chance": 0.4
+              "chance": 1.0
             }
           ]
         }

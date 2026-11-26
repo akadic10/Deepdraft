@@ -6,16 +6,17 @@ extends Node
 ##
 ## - The steps are data (`data/guide/first_steps.json`): each is done when the colony has what its
 ##   `done_when` names (FirstStepRules, answered by GuideFacts), never when a button is pressed, so
-##   a step done early ticks itself and nothing can lock. A tick is kept for the colony in
-##   `user://first_steps.cfg`, under its name, founding day and world seed, so a colony loaded
-##   again does not start over and another colony never inherits it. Saves hold nothing.
+##   a step done early ticks itself and nothing can lock.
+## - What a colony has ticked, and whether its card was closed, is saved with the colony (the save's
+##   `first_steps` section), so a colony loaded again does not start over and a new world starts the
+##   card from its first chapter. Nothing of it is kept in the player's own files.
 ## - The steps come in chapters (doc 320): First steps, then Room for a newcomer. Each has its title, its
 ##   finish and a window, `max_age_days` after the founding; a step names its chapter. The card shows the
 ##   first chapter not finished whose window is open, so the second comes once the first is finished or
 ##   its window has closed.
-## - It shows only in a new colony: while a chapter's window is open and its steps are not all done, and
-##   while the Interface setting "First steps" is on. Finishing the last chapter, or hiding the card,
-##   turns the setting off for later colonies; Settings turns it on again.
+## - It shows only in a new colony: while a chapter's window is open and its steps are not all done,
+##   unless the card's ✕ hid it for this colony. The Interface setting "First steps" only means never:
+##   set to Hide, no colony shows the card, and nothing but the player sets it (owner, 2026-11-26).
 ## - A new world starts the flag tool by itself, so the first click is the flag.
 ## - A step done is a line in the colony's events, said by one of the dwarves.
 ## - The card (FirstStepsCard) and the ring (GuideRing) live on a layer of their own (21).
@@ -23,7 +24,6 @@ extends Node
 
 const STEPS_GROUP := "first_steps"
 const DATA_PATH := "res://data/guide/first_steps.json"
-const PROGRESS_PATH := "user://first_steps.cfg"
 const LAYER := 21            # above the dock (20), under the windows (22): the layer plan in doc 24
 const AIM_SECONDS := 0.1
 const QUIET_TICKS := 3       # a world has been still this many ticks before the flag tool starts
@@ -47,7 +47,7 @@ var _chapters: Array = []
 var _words := {}
 var _settings := {}
 var _done := {}               # step id -> true: what this colony has done
-var _colony := ""             # whose progress it is: the settlement's name and founding day
+var _closed := false          # the card's ✕ hid the steps in this colony
 var _primed_chapter := -1     # the chapter whose first reading was taken: a chapter's first reading is its past, not news
 var _chapter := -1            # the chapter on show; -1 when none is
 var _active := false
@@ -67,6 +67,7 @@ var _ring: Ring
 
 func _ready() -> void:
 	add_to_group(STEPS_GROUP)
+	add_to_group(SaveManager.OWNER_GROUP)
 	var data := JsonData.read_dict(DATA_PATH)
 	_steps = data.get("steps", [])
 	_chapters = data.get("chapters", [])
@@ -128,9 +129,11 @@ func done_ids() -> Array:
 	return _done.keys()
 
 
-## The card's ✕: the steps are hidden for this and later colonies, and Settings brings them back.
+## The card's ✕: the steps are hidden for this colony. The setting is left alone, so another colony
+## starts with them again.
 func hide_steps() -> void:
-	VideoSettings.set_value("first_steps", "off")
+	_closed = true
+	_tick()
 	if _dock != null: _dock.show_persistence_status(String(_words.hidden))
 
 
@@ -155,11 +158,9 @@ func _tick() -> void:
 	if flag == null or SaveManager.is_loading(): return
 	var founded := flag.is_founded()
 	var age := WorldClock.elapsed_days() - float(flag.founded_day) if founded else 0.0
-	if founded and _colony.is_empty():
-		_colony = "%s@%d@%d" % [flag.settlement_name, flag.founded_day, WorldGenerator.world_seed]
-		_load_progress()
 	if founded and _flag_offered and flag.is_active(): flag.deactivate()
-	_chapter = _look(age) if VideoSettings.value("first_steps") == "on" else -1
+	# Whether the card shows is decided here: the setting says never, the colony says where it stands.
+	_chapter = _look(age) if VideoSettings.value("first_steps") == "on" and not _closed else -1
 	_active = _chapter >= 0
 	if not _active:
 		_publish({})
@@ -175,7 +176,7 @@ func _tick() -> void:
 ## each, and the chapter's finish when its last step is done in front of the player. A chapter's first look is
 ## its past, not news: what the colony had done is ticked in silence, and a chapter all done at that look is
 ## passed over for the next. A finish stays on show `finished_ticks` ticks; then the next chapter comes, or,
-## after the last, the setting goes off for later colonies. The chapter to show, or -1 for none.
+## after the last, the card goes: a colony with every step done has no chapter. The chapter to show, or -1 for none.
 func _look(age: float) -> int:
 	_facts.begin_tick()
 	for attempt in _chapters.size() + 1:
@@ -188,7 +189,6 @@ func _look(age: float) -> int:
 			if not _done.has(id) and Rules.is_done(step, _facts.value):
 				_done[id] = true
 				news.append(id)
-		if not news.is_empty(): _save_progress()
 		var primed := _primed_chapter == chapter
 		_primed_chapter = chapter
 		if primed:
@@ -205,9 +205,6 @@ func _look(age: float) -> int:
 			return chapter
 		_closing = -1
 		_closing_chapter = -1
-		if chapter == _chapters.size() - 1:
-			VideoSettings.set_value("first_steps", "off")   # the tick this calls publishes the empty card
-			return -1
 	return -1
 
 
@@ -326,20 +323,25 @@ func _nearest_tree(camp: Vector3i) -> Vector3i:
 	return best
 
 
-# ── What this colony has done, kept between visits ────────────────────────────
+# ── Saved with the colony (doc 13, the save_state_owner contract) ─────────────
 
-func _load_progress() -> void:
-	var file := ConfigFile.new()
-	file.load(PROGRESS_PATH)
+func save_section_key() -> String:
+	return "first_steps"
+
+
+## Last: the card names no other section's state.
+func save_restore_priority() -> int:
+	return 90
+
+
+func serialize_state() -> Dictionary:
+	return {"done": _done.keys(), "closed": _closed}
+
+
+## A save from before the section was kept has none, and its colony's card starts from what the
+## colony shows. A step the game no longer has is passed over.
+func restore_state(state: Dictionary) -> void:
 	_done.clear()
-	for id: String in file.get_value("colonies", _colony, []):
-		_done[id] = true
-
-
-func _save_progress() -> void:
-	if _colony.is_empty(): return
-	var file := ConfigFile.new()
-	file.load(PROGRESS_PATH)
-	file.set_value("colonies", _colony, _done.keys())
-	var error := file.save(PROGRESS_PATH)
-	if error != OK: push_warning("FirstSteps: could not keep the steps done: " + error_string(error))
+	for id: String in state.done:
+		if not _step(id).is_empty(): _done[id] = true
+	_closed = bool(state.closed)

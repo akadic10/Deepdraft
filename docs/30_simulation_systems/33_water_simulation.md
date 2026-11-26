@@ -151,16 +151,30 @@ planned. This supersedes the earlier permanent-water-block and no-flood rules.
 ## Current implementation
 
 Rivers are crossed on built logs (doc 32, "River crossings"). Construction never
-builds into standing water, so a deck sits above the surface. Its blocks are solid
-terrain, so water flows on beneath a deck but cannot rise through it. A deck one block
-over the water can therefore hold a river back: water under it cannot stand higher than
-its underside, so no more passes than that opening carries, and the rest rises behind it
-until it runs over the deck and the banks as a film. Measured in the owner's colony on
-2026-11-16: a stone deck four blocks long, one block over a bed at 41, held the river at
-44.1 above it against 42.1 below, and with its blocks over the channel taken out (in a
-copy) the river fell under the bank top within 15 seconds. This is how the simulation
-behaves, not a rule anyone chose; whether a low deck should let a river through is open. The log bridge
-furniture, whose deck left the water untouched, was retired on 2026-10-27.
+builds into standing water, so a deck sits above the surface. The log bridge furniture,
+whose deck left the water untouched, was retired on 2026-10-27.
+
+### Under a deck
+
+**A deck does not hold a river back while the water runs free beneath it** (2026-11-26).
+- **The rule.** A column's water shares its level with the columns along its reach that
+  stand on the same floor, whatever is over them (`WaterFlow._reach_geometry`). A deck's
+  blocks are solid terrain, so water cannot rise through it: when the level those columns
+  would share stands above a lower roof among them, only the stretch under the root's own
+  ceiling shares it, and the ordinary transfers between neighbours carry the rest
+  (`_level_wet_reach`, `_reach_rooms`). So a deck that the water reaches still holds a flood
+  back, and blocks set in the channel still dam it.
+- **Why.** Until then a reach stopped at any column whose roof differed from the root's, so
+  a deck cut the river's levelling in two and only the slow transfers crossed under it. In
+  the starter settlement a crossing two logs wide over water 0.8 deep, level with the banks,
+  raised the river from 0.8 to 1.7 upstream and dropped it to 0.55 downstream in four minutes
+  at double speed; a deck one block higher did the same. Measured in the owner's colony on
+  2026-11-16: a stone deck four blocks long, one block over a bed at 41, held the river at
+  44.1 above it against 42.1 below. With the rule above, the same crossing leaves the river
+  as it runs without one: 0.73 to 0.86 along the reach in both.
+- **Checked** by `WaterFlowTest` ("a deck over free water", "water rose through a deck").
+  The owner had left open whether a deck should let a river through; this is my answer to
+  it, made because the starter settlement's crossing would otherwise have flooded its camp.
 
 **A long flat reach carries almost no current** (measured 2026-11-22, seed 2637052590). The solver
 equalizes the levels of neighbouring columns, so it conducts like diffusion, in a time of length² over
@@ -439,6 +453,11 @@ sunlight water keeps in a cast shadow (`shade_keep`).
   soft patch with the lake's bands round it, and a river that deepens changes tone along a
   curve. Water of one depth looks as it did. Shadows the banks cast on water are the world's
   own and stay square.
+
+  The shelves themselves stay. The river's cut takes the lake's dry lip down to its own bed,
+  which leaves a shelf one block deep in deep water at the mouth, and lake shores have such
+  shelves every few columns. Taking them out would change generated terrain and end saves; the
+  look hides them instead.
 - **Banks.** Foam one to three cells wide along every edge of a water (a bank, or other
   water at another level), broken into dashes. It piles up where a current runs and
   slides along with it; on quiet water it comes and goes, with a faint second line that
@@ -491,6 +510,22 @@ a depth is has one place, `WaterPalette.tone_index`; the shader reads a depth th
 columns meeting at each corner and the surface interpolates it, so the current runs
 smoothly across a river with no remesh.
 
+**What it costs** (the owner's colony, their camera, the river running; 2026-11-20 and
+2026-11-23). The water view takes 0.34 ms a frame on the main thread with the cut at 47 and
+0.46 with it off (0.32 and 0.38 before the painted look). A full tile's build on a worker takes
+22 to 26 ms where it took 10 (the river's mouth 25.3, open lake 26.2, a river tile 4.3, falls
+7.0). The view draws about 62,000 vertices with the cut on and 71,000 off (150,000 and 168,000
+before), since nothing is drawn against solid ground. On the graphics card the prototype cost
+about 0.06 ms more than the old water at 3840×2160; the shallows' extra sums per pixel were not
+measured.
+
+**Tried and dropped.** At a bend: streaks lying eight ways, with diagonal runs (the diagonal
+stipple reads as another texture), and one way for each column (the corner squares off). At a
+river's mouth: blending the tone between the middles of columns (the rectangle keeps its shape,
+its corners a quarter of a block round), blending between corners (shapes two columns wide come
+to a point and one column wide vanish), and a smoother blend with shallow water limiting how far
+a bank may seem (the lake's deep band narrows round the mouth, with a notch).
+
 **The current that is drawn (2026-11-20).** `WaterFlow` records transfers only as
 optional telemetry (`surface_flux`), which the solver, mass accounting, queues and saves
 never read. `WaterSurfaceMotion` makes two currents of it, by water space (so stacked
@@ -507,12 +542,24 @@ Both respect pause and speed, never change mass or saved state, and are discarde
 load. All motion runs on the water clock (`smooth_elapsed`, wrapped every 3,600 s for
 the shader's arithmetic: once an hour of running water the marks jump for one frame).
 
+Two things follow from the average. A current that stops is drawn for about a minute more
+(water that drains away stops at once), and a burst cycle much longer than eleven seconds
+would show as streaks slowing and quickening. The river's voice follows `velocities`, not
+`steady`, so it may swell with each burst. Why the solver moves a reach in bursts was not
+traced; the likely cause is its bounded queue (`max_cells_per_tick`, 384 cells a tick) coming
+round to a reach once a cycle (`00_todo.md`, "The river runs in bursts").
+
 **X-ray** draws its own still water (doc 24); it takes the tone for its depth from the
 same colours (`WaterPalette.tone`).
 
-**Not yet see-through.** The owner chose painted water first and clear water after
-(doc 314, "What is left"). Until then a wholly submerged stone stays hidden by its own
-rule (`WaterStones`), not by the water.
+**Not yet see-through.** The owner chose painted water first and clear water after ("B then
+C", 2026-11-20); clear water waits for the owner's look at the painted water. Clear water gives
+real depth, which suits channels and dams, and by itself shows no flow, falls or living lake,
+which is why painted came first. In the prototype a lake filling the owner's screen cost about
+4.5 ms more to draw than the old water, against about 1 ms for painted. Until then a wholly
+submerged stone stays hidden by its own rule (`WaterStones`), not by the water; whether the
+lake's dry stone shows under clear water is the owner's call. What is left to do is in
+`00_todo.md` ("See-through water").
 
 **Water ambience (2026-10-10, 108; recordings 2026-10-28):** recorded waterfall
 rush and gentler brook water replace the former synthesized loops. The two

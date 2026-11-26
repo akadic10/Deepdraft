@@ -967,7 +967,7 @@
     {
       "parts": [
         {
-          "name": "hearth_body",
+          "name": "fire_stone_body",
           "cells": 6735,
           "visual_triangles": 1702,
           "occlusion": true,
@@ -988,7 +988,7 @@
           ]
         },
         {
-          "name": "hearth_flame",
+          "name": "fire_stone_flame",
           "cells": 398,
           "visual_triangles": 446,
           "shadow": null,
@@ -1004,8 +1004,57 @@
           ]
         }
       ],
-      "bytes": 256328,
-      "sha256": "ae0848496fba687262bf5382580d424f2e63d9fbf1c8c50c1a90a8818951b948",
+      "bytes": 256360,
+      "sha256": "389a8af15d2e6ba65d8f001ab9fcfb74cc4b925b16858e3ffce0bc1d10046dac",
+      "path": "assets/models/furniture/fire_stone.glb",
+      "authoring": {
+        "piece": "fire_stone",
+        "source": "tools/art_data/voxel_hearthblock.json",
+        "direction": "docs/00_dev_roadmap/256_hearthblock_art_pilot.md"
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "hearth_body",
+          "cells": 30565,
+          "visual_triangles": 1308,
+          "occlusion": true,
+          "shadow": {
+            "stride": 4,
+            "retained_volume": 0.6239816783903157,
+            "triangles": 126
+          },
+          "min": [
+            -2.0,
+            0.0,
+            -0.5
+          ],
+          "max": [
+            2.0,
+            3.0,
+            0.5
+          ]
+        },
+        {
+          "name": "hearth_flame",
+          "cells": 759,
+          "visual_triangles": 666,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.6875,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 217264,
+      "sha256": "54f94ee20004ae6e51420c0ac2906030562a49df74612ee6ec4b287515c5ac1f",
       "path": "assets/models/furniture/hearth.glb",
       "authoring": {
         "piece": "hearth",
@@ -1698,8 +1747,180 @@
           ]
         }
       ],
-      "bytes": 492888,
-      "sha256": "d6a8d5bec88acacad38107093c02add657ad26f523692fd4d792176a4a61702e",
+      "bytes": 492892,
+      "sha256": "1764a7aac37f50ef6b00ddc72f7a65c94cf37277ac69f483dde2ecc905e08100",
+      "path": "assets/models/furniture/animations/fire_stone_flame.glb",
+      "authoring": {
+        "effect": "fire_stone",
+        "frames": 10,
+        "casting": false
+      }
+    },
+    {
+      "parts": [
+        {
+          "name": "flame_00",
+          "cells": 759,
+          "visual_triangles": 666,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.6875,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_01",
+          "cells": 818,
+          "visual_triangles": 696,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.75,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_02",
+          "cells": 836,
+          "visual_triangles": 688,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.75,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_03",
+          "cells": 858,
+          "visual_triangles": 738,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.75,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_04",
+          "cells": 860,
+          "visual_triangles": 744,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.75,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_05",
+          "cells": 832,
+          "visual_triangles": 756,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.6875,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_06",
+          "cells": 797,
+          "visual_triangles": 786,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.625,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_07",
+          "cells": 746,
+          "visual_triangles": 780,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.5625,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_08",
+          "cells": 722,
+          "visual_triangles": 734,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.5625,
+            0.3125
+          ]
+        },
+        {
+          "name": "flame_09",
+          "cells": 732,
+          "visual_triangles": 718,
+          "shadow": null,
+          "min": [
+            -0.4375,
+            0.5,
+            -0.3125
+          ],
+          "max": [
+            0.4375,
+            1.625,
+            0.3125
+          ]
+        }
+      ],
+      "bytes": 681876,
+      "sha256": "2c17d08e562995c3ec9bfe9ff2b80015cddeb6a4a80508bfb609ce36c58be547",
       "path": "assets/models/furniture/animations/hearth_flame.glb",
       "authoring": {
         "effect": "hearth",

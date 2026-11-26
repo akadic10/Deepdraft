@@ -2,7 +2,7 @@ extends "res://scripts/tests/BedroomTest.gd"
 
 ## Native geometry, existing room topology, lifecycle and player-facing heating, and the heat
 ## a door lets through (doc 34 "Heat and cold spreading").
-const HEARTH := "base:furniture:hearth"
+const HEARTH := "base:furniture:fire_stone"
 const HEATER_ORIGIN := Vector3i(85,20,65)
 const SMALL_PROBE := Vector3i(82,21,62)
 const ENTRY_PROBE := Vector3i(82,21,56)
@@ -40,7 +40,7 @@ func _run() -> void:
 		_expect(int(pending.heat_units) == 0, "queued heater contributes no heat")
 		furniture.cancel_ghost(ghost.ghost_id)
 		furniture.deactivate()
-		var heater = _put("hearth", HEATER_ORIGIN, yaw)
+		var heater = _put("fire_stone", HEATER_ORIGIN, yaw)
 		var room := _small_room()
 		_expect(int(room.heat_units) == int(definition.heat_source.heat_units), "multi-cell hearth heats once per rotation")
 		_expect(heater.cells.size() == 4, "heater occupies only four floor cells")
@@ -49,8 +49,8 @@ func _run() -> void:
 		var bounds: AABB = furniture.visual_bounds(definition, HEATER_ORIGIN, yaw)
 		_expect(bounds.size.x <= 2.001 and bounds.size.z <= 2.001 and bounds.size.y > 1.6 and bounds.size.y < 2.0, "taller stone silhouette remains within its collision envelope")
 		_expect(heater.node.get_node_or_null("PlacementArea") == null, "installed heater has no preview outline")
-		var art = heater.node.find_child("hearth_body", true, false)
-		var fire = heater.node.find_child("hearth_flame", true, false)
+		var art = heater.node.find_child("fire_stone_body", true, false)
+		var fire = heater.node.find_child("fire_stone_flame", true, false)
 		var body_mesh: MeshInstance3D = preload("res://scripts/components/VoxelShadowSetup.gd").visual_meshes(art)[0]
 		# The split boulder's crown stands 5 cells over the flame's top (the stacked slabs stood 7).
 		_expect(body_mesh.mesh.get_aabb().end.y > fire.mesh.get_aabb().end.y + .3, "low fire sits below the stone back")
@@ -76,7 +76,7 @@ func _run() -> void:
 			_expect(String(info.get("Heating room", "")).begins_with("Bedroom"), "inspector identifies heated bedroom")
 			_expect(String(info.get("Temperature", "")) == "%.1f°C · Comfortable" % room.temp_c, "inspector follows live temperature")
 			var kept: float = rooms.heat_kept(SMALL_PROBE, int(definition.heat_source.heat_units))
-			_expect(kept < float(room.heat_bonus_c) and String(info.get("This hearth", "")) == "+%.1f°C" % kept, "single heater reports what the room keeps of its heat")
+			_expect(kept < float(room.heat_bonus_c) and String(info.get("This fire", "")) == "+%.1f°C" % kept, "single heater reports what the room keeps of its heat")
 	# The hearth warms the entry room through the door by about a degree.
 	_set_clock("winter", 2.0)
 	var warmed: float = rooms.get_room_at(ENTRY_PROBE).temp_c
@@ -85,7 +85,7 @@ func _run() -> void:
 	var unwarmed: float = rooms.get_room_at(ENTRY_PROBE).temp_c
 	_expect(warmed - unwarmed > 0.5 and warmed - unwarmed < 2.0, "the hearth warms the entry room next door by about a degree: %.2f°C" % (warmed - unwarmed))
 	readings.append({"room":"entry room, hearth next door", "volume":144, "season":"winter", "hour":2.0, "temperature_c":warmed, "without_c":unwarmed})
-	heater = _put("hearth", HEATER_ORIGIN, 3)
+	heater = _put("fire_stone", HEATER_ORIGIN, 3)
 	_small_room()
 	# Minimum thermal mass must also protect tinier rooms in warm weather.
 	var tiny := {"heat_units":int(definition.heat_source.heat_units) + 75, "volume":64, "seasonal_influence":.25, "mean_floor_y":21.0}
@@ -114,17 +114,17 @@ func _run() -> void:
 	_put("door_2", Vector3i(63,20,60))
 	_put("log_bed", Vector3i(61,20,62))
 	_put("log_bed", Vector3i(65,20,62))
-	var large_heater = _put("hearth", Vector3i(66,20,66),2)
+	var large_heater = _put("fire_stone", Vector3i(66,20,66),2)
 	clock_node.season = "winter"; clock_node.day = 1; clock_node.hour = 2
 	var large := _room_data()
 	_expect(large.room_type == "barracks" and rooms.comfort_label(large.temp_c) == "Comfortable", "one hearth warms a winter barracks: %.1f°C" % float(large.temp_c))
 	readings.append({"room":"barracks, one hearth", "volume":large.volume, "season":"winter", "hour":2, "temperature_c":large.temp_c})
 	var one_hearth := float(large.temp_c)
-	_put("hearth", Vector3i(61,20,66),2)
+	_put("fire_stone", Vector3i(61,20,66),2)
 	large = _room_data()
 	_expect(is_equal_approx(float(large.temp_c), one_hearth), "a second hearth adds nothing past the tended cap")
 	var large_info := _rows(furniture.get_explorer_data("installed:%d" % large_heater.installed_id))
-	_expect(String(large_info.get("This hearth", "")) == "+%.1f°C" % rooms.heat_kept(room_probe, int(definition.heat_source.heat_units)), "each inspector reports only its own contribution")
+	_expect(String(large_info.get("This fire", "")) == "+%.1f°C" % rooms.heat_kept(room_probe, int(definition.heat_source.heat_units)), "each inspector reports only its own contribution")
 	readings.append({"room":"barracks, two hearths", "volume":large.volume, "season":"winter", "hour":2, "temperature_c":large.temp_c})
 	# Heat and inspector association are derived again after a wall breach/repair.
 	world.set_block(80,22,62,blocks.AIR_ID)
@@ -142,11 +142,11 @@ func _run() -> void:
 	_expect(JSON.parse_string(JSON.stringify(furniture.serialize_state())) == saved, "placed IDs, origins and rotations survive unchanged")
 	heater = furniture._installed.values().filter(func(piece): return piece.furniture_key == HEARTH and piece.origin_cell == HEATER_ORIGIN)[0]
 	# Packing and reinstalling outside switches feedback back to no enclosed room.
-	var packed_before := _count("base:item:hearth")
+	var packed_before := _count("base:item:fire_stone")
 	furniture.dev_remove_installed(heater.installed_id)
 	_expect(int(_small_room().heat_units) == 0, "packed heater contributes no heat")
-	_expect(_count("base:item:hearth") == packed_before + 1, "packing returns one hearth")
-	heater = _put("hearth", Vector3i(49,20,44))
+	_expect(_count("base:item:fire_stone") == packed_before + 1, "packing returns one hearth")
+	heater = _put("fire_stone", Vector3i(49,20,44))
 	_expect(_rows(furniture.get_explorer_data("installed:%d" % heater.installed_id)).get("Heating") == "No enclosed room", "outdoor heater reports no room")
 	if "--capture" in OS.get_cmdline_user_args(): await _capture_heaters(heater)
 	var result := FileAccess.open(OUT + "temperatures.json", FileAccess.WRITE)
@@ -238,7 +238,7 @@ func _capture_heaters(outside_heater) -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png(OUT + "outdoor_inspector_%d.png" % size.x)
 	# Normal UI with a real heated room, followed by the two placement cards.
-	var inside_heater = _put("hearth",HEATER_ORIGIN,2)
+	var inside_heater = _put("fire_stone",HEATER_ORIGIN,2)
 	_small_room()
 	_box(Vector3(84,20.5,64),Vector3(8,1,8),Color("73786b"))
 	_box(Vector3(84,22.5,67.5),Vector3(8,3,1),Color("696b64"))

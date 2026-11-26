@@ -22,6 +22,8 @@ const NAMED_ID := "named_before_the_flood"
 const WORLD_TIMEOUT_MSEC := 90000
 const LOAD_TIMEOUT_MSEC := 90000
 const OWNER_GROUP := "save_state_owner"
+## The guide's sections (doc 23, "First steps" and "Tips"), the only ones a save may lack.
+const GUIDE_SECTIONS := ["first_steps", "tips"]
 
 var _load_completed := false
 var _load_succeeded := false
@@ -142,7 +144,7 @@ func _run() -> void:
 		_fail("the Load list does not read the settlement's name from the top of the save")
 		return
 	if scene_before != scene_after:
-		_fail("saving mutated authoritative scene state")
+		_fail("saving mutated authoritative scene state — %s" % _deep_diff(JSON.parse_string(scene_before), JSON.parse_string(scene_after), "scene"))
 		return
 	# Save as… keeps the same moment under a name, beside the two slots.
 	var named_error: String = await _verify_named_save(expected_seed)
@@ -273,10 +275,17 @@ func _verify_snapshot_validation() -> String:
 		var missing := parsed.duplicate(true)
 		missing.erase(field)
 		cases.append({"name": "missing " + field, "snapshot": missing})
+	# A save from before the guide was kept with the colony has neither of its sections, and still loads (owner,
+	# 2026-11-26); every other section missing is data loss.
+	var before_guide := parsed.duplicate(true)
+	for section: String in GUIDE_SECTIONS:
+		if not before_guide.scene.erase(section): return "the guide's section %s is not saved" % section
+	error = String(_validate_fixture(before_guide))
+	if not error.is_empty(): return "a save from before the guide was kept with the colony is rejected: %s" % error
 	for section: String in parsed.scene:
 		var missing := parsed.duplicate(true)
 		missing.scene.erase(section)
-		cases.append({"name": "missing scene." + section, "snapshot": missing})
+		if not section in GUIDE_SECTIONS: cases.append({"name": "missing scene." + section, "snapshot": missing})
 		for invalid in [null, [], "invalid", false, 12, {}]:
 			var malformed := parsed.duplicate(true)
 			malformed.scene[section] = invalid
@@ -395,6 +404,10 @@ func _verify_snapshot_validation() -> String:
 		[["scene", "world_events", "schedules"], []],
 		[["scene", "camera", "target_position"], [1, 2]],
 		[["scene", "slice", "active"], 1],
+		[["scene", "first_steps", "done"], "plant_flag"],
+		[["scene", "first_steps", "done"], [""]],
+		[["scene", "first_steps", "closed"], "true"],
+		[["scene", "tips", "seen"], [7]],
 	]:
 		var malformed := parsed.duplicate(true)
 		var target: Variant = malformed
@@ -662,6 +675,13 @@ func _build_nonempty_colony_state() -> String:
 	var details := _owner("surface_details")
 	if [mining, flora, flag, stockpiles, furniture, items, dwarves, camera, slice, crafting, details].has(null):
 		return "one or more save-state owners are missing"
+	# The guide (doc 23, "First steps" and "Tips"): a card hidden with two steps ticked, and every tip told. Both then
+	# stand still: an open card and a tip untold follow the colony on timers of their own, and would move while a test waits.
+	var first_steps := _owner("first_steps")
+	var tips := _owner("tips")
+	if first_steps == null or tips == null: return "the guide's save-state owners are missing"
+	first_steps.call("restore_state", {"done": ["plant_flag", "chop_tree"], "closed": true})
+	tips.call("restore_state", {"seen": (tips.get("_tips") as Array).map(func(tip: Dictionary) -> String: return String(tip.id))})
 	details.call("initialize_layout")
 	var detail_ids: Array = details.get("_records").keys().filter(func(id): return String(id).begins_with("boulder:"))
 	detail_ids.sort()

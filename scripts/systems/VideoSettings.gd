@@ -8,6 +8,10 @@ extends Node
 ## Auto, from the screen's pixel density. The choices are kept in user://video.cfg,
 ## for every colony, and apply the moment they change. Headless, the display calls and the
 ## frame cap are skipped; the values still change.
+## It also keeps the choices it applies nothing for, which their own systems read: the
+## Interface tab's First steps and Tips, and the Controls tab's Invert right drag and Right
+## drag speed (doc 21), which the camera reads on every drag.
+## A setting with a `step` is a slider's: a number from its `min` to its `max`.
 ## The UI scale is the window's content scale, so this is its one owner: it applies while
 ## the window draws at its own size, as the game does, and a tool that stretches the window
 ## for captures keeps the scale at 1. Set it through set_value("ui_scale", ...).
@@ -57,15 +61,19 @@ func settings() -> Array:
 	return config.get("settings", [])
 
 
+## One setting's definition, as settings() lists it; empty when nothing has that id.
+func setting(id: String) -> Dictionary:
+	return _settings.get(id, {})
+
+
 func value(id: String) -> Variant:
 	return _values.get(id)
 
 
 func default_value(id: String) -> Variant:
 	var fallback: Variant = _settings[id].default
-	match id:
-		"render_scale": return float(fallback)
-		"frame_rate": return int(fallback)
+	if _settings[id].has("step"): return float(fallback)   # a slider's: render scale, right drag speed
+	if id == "frame_rate": return int(fallback)
 	return String(fallback)
 
 
@@ -81,8 +89,8 @@ func set_value(id: String, new_value: Variant) -> void:
 	preferences_changed.emit()
 
 
-## Puts the settings back to their defaults: those of one Settings section ("video" or
-## "interface"), or all of them.
+## Puts the settings back to their defaults: those of one Settings section ("video",
+## "interface" or "controls"), or all of them.
 func restore_defaults(section := "") -> void:
 	for id: String in _settings:
 		if not section.is_empty() and section_of(id) != section: continue
@@ -208,10 +216,10 @@ func layout_size() -> Vector2i:
 func _valid(id: String, raw: Variant) -> Variant:
 	var setting: Dictionary = _settings[id]
 	var number := (raw is float or raw is int) and is_finite(float(raw))
+	if setting.has("step"):   # a slider's
+		if not number: return default_value(id)
+		return clampf(snappedf(float(raw), float(setting.step)), float(setting.min), float(setting.max))
 	match id:
-		"render_scale":
-			if not number: return default_value(id)
-			return clampf(snappedf(float(raw), float(setting.step)), float(setting.min), float(setting.max))
 		"frame_rate":
 			return int(raw) if number and float(raw) >= float(setting.lowest) else default_value(id)
 		"ui_scale":

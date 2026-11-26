@@ -55,6 +55,13 @@ func _check_definitions() -> void:
 		var definition: Dictionary = content.furniture_def(pair[0])
 		_expect(definition.get("tree_species") == pair[1] and bool(definition.get("plant")) and content.has_item(String(definition.item_key))
 			and furniture.get_defs().has(pair[0]) and pair[0] in listed, "%s is a Place → Plants entry for its tree" % pair[0])
+		# A felled tree gives seed to plant again (owner, 2026-11-26): one from a mature tree and
+		# two from an ancient, every time.
+		for stage: Array in [["mature", 1], ["ancient", 2]]:
+			var seeds: Array = content.tree_species(pair[1]).stages[stage[0]].harvest.yields.filter(
+				func(drop: Dictionary) -> bool: return drop.item == definition.item_key)
+			_expect(seeds.size() == 1 and int(seeds[0].count) == stage[1] and is_equal_approx(float(seeds[0].chance), 1.0),
+				"a felled %s %s always gives %d of its seed: %s" % [stage[0], pair[1], stage[1], seeds])
 	var oak: Dictionary = content.tree_species("base:flora:oak_tree")
 	_expect(Planting.trunk_box(oak, SITE) == AABB(Vector3(48, 21, 50), Vector3(5, 10, 5)), "an oak keeps a 5 × 5 trunk centred on its acorn")
 	_expect(Planting.area_box(oak, SITE).size.x == 13 and Planting.area_box(oak, SITE).get_center().x == SITE.x + .5, "and a 13 × 13 area, its mature crown, centred on it")
@@ -171,12 +178,14 @@ func _check_save(id: Vector2i) -> void:
 
 
 func _check_felling(id: Vector2i) -> void:
+	var cones := _cutting_count("pine_cone")
 	flora.designate_felling(id)
 	_expect(await _wait_for(func(): return bool(flora._tree_changes[id].felled)), "a dwarf fells the planted pine")
 	var logs := 0
 	for node: Node3D in drops._loose.keys():
 		if drops.item_key_of(node) == "base:item:pine_log": logs += drops.quantity_of(node)
 	_expect(logs == 10 and not occupancy.occupies(Vector3i(50, 21, 52)), "it gives an ancient pine's logs and frees its trunk")
+	_expect(_cutting_count("pine_cone") == cones + 2, "felled when ancient, the pine that took one cone gives two back: %d, then %d" % [cones, _cutting_count("pine_cone")])
 	_expect(flora.planting_reason(PINE, SITE).is_empty(), "its spot takes a new seed")
 	flora.plant_tree(PINE, SITE)
 	_expect(flora._tree_changes[id].stage == "sapling" and not flora._tree_changes[id].felled, "a felled tree's column holds a new sapling")

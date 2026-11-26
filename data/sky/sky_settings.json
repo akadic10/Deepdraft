@@ -16,7 +16,7 @@
     "glow": {"intensity": 0.5, "strength": 1.0, "bloom": 0.0, "hdr_threshold": 1.0, "hdr_scale": 2.0, "blend": "screen", "levels": [0.0, 0.0, 1.0, 1.0, 0.6, 0.0, 0.0]},
     "underground_fill": {"readability_floor": 0.035, "tint": [0.62, 0.69, 0.82]},
     "view_fill": 0.06,
-    "light_colors": {"base:furniture:torch": "#FFB266", "base:furniture:campfire": "#FFA85A", "base:furniture:hearth": "#FFAA5E"},
+    "light_colors": {"base:furniture:torch": "#FFB266", "base:furniture:campfire": "#FFA85A", "base:furniture:fire_stone": "#FFAA5E", "base:furniture:hearth": "#FFAA5E"},
     "flame_gain": 1.4,
     "slice_cap_tint": [0.72, 0.63, 0.55],
     "stockpile_fill": [0.35, 0.28, 0.2, 0.3],

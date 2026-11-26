@@ -120,7 +120,7 @@ func _check_data() -> void:
 	# Its board heads the good by the same name (the owner's pick, 2026-11-16: "rough stones", one
 	# name everywhere). So does every recipe that can take one good alone; one of several keeps its kind.
 	var heads := {"anvil_stone": "3 rough stones", "stone_stool": "1 rough stone", "copper_nail": "1 copper bar", "copper_pick": "1 copper bar",
-		"copper_bar": "2 copper ore", "bench": "2 planks", "dried_fish": "2 fish", "hearth": "2 timber"}
+		"copper_bar": "2 copper ore", "bench": "2 planks", "dried_fish": "2 fish", "fire_stone": "2 timber"}
 	var read := {}
 	for piece: String in heads: read[piece] = crafting.own_goods_words(crafting.recipes["base:recipe:" + piece])
 	_expect(read == heads, "a board counts a recipe's one good in the good's own words, and one of several by their kind: %s" % [read])

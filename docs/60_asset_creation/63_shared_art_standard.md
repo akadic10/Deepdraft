@@ -81,13 +81,18 @@ Family contracts:
 | Dwarves: appearance parts, hair as it lies under a hat, trade hats, work tools | `characters/dwarves/` | 85 |
 | Eyelids and meal servings | `presentation/` | 8 |
 | Wildlife (the colony's cat has three looks of three parts each, doc 321) | `animals/` | 32 |
-| Furniture, support forms and flame libraries | `furniture/` | 42 |
+| Furniture, support forms and flame libraries | `furniture/` | 44 |
 | Loose goods | `items/` | 148 |
 | Materials crate and built log pieces | `construction/` | 2 |
-| **Total** | | **533** |
+| **Total** | | **535** |
 
 The seven field vegetables are the plants of a Farmer's fields (doc 42, "Fields"): three stages
 each, kale's picked form, and the bare tilled tile, every one carrying its tile's soil ridges.
+A tile's model is never turned, and its two ridges run its whole length along X so that rows
+join from tile to tile; cabbage and pumpkin, one plant a tile, stand on a hill across the
+middle trough. The ridges are fixed colours beside the tilled block's own (`#5E452F`). Tilled
+soil has no entry in `surface_palettes.json`, so it keeps that colour all year and the ridges
+always match it: giving it a season's colours would part the two.
 The four brewing crops still fill **defined art paths** only, as placeholders.
 
 Authoring inputs:
@@ -107,7 +112,8 @@ Installed manifests in `tools/art_data/voxel_manifests/` are the export authorit
 `test_coverage.py` checks production coverage and hashes.
 Coverage requires each family to produce exactly the paths listed for it in
 `tools/art_data/voxel_expected.json`.
-- A new model: add its path there.
+- A new model: add its path there, and raise the count `test_coverage.py` pins and this
+  table's row and total with it (the hearth and its flame were left out of the table once).
 - A removed model: delete its path there, and delete the `.glb`, its `.import` file
   and any staged copy.
 
@@ -174,8 +180,8 @@ the whole file, not only among siblings (`export_asset` in `tools/voxel_assets/c
   - glTF can't store Godot's shadow-casting setting, so a bare GLB applies neither role.
 - `set_casting(root, false)` keeps a non-casting policy through later world-light
   binding. Use it for ghosts, thumbnails, portraits and floor icons. `FurnitureLighting`
-  sets it on every piece with a light unless its definition sets `body_shadows` (the
-  hearth's masonry does), so a torch never shadows its own light.
+  sets it on every piece with a light unless its definition sets `body_shadows` (the fire
+  stone's and the hearth's stones do), so a torch never shadows its own light.
 - Flames, eyelids and servings carry explicit non-casting metadata (glTF extras
   `voxel_cast_shadow: false`). Never give a proxy a visible, emissive or transparent
   material.

@@ -24,9 +24,10 @@ const SIZES := {
 }
 ## The toast slab's content margins (UITheme.toast_frame), left and right, which the text wraps inside.
 const SIDES := 33.0
-const KEEP_CLEAR_ABOVE := 120.0   # the dock and its menus lie below this
+const DOCK_GAP := 8.0   # between the card's foot and the dock's top, as the windows keep
 
 var _view := {}
+var _dock_top := INF   # the dock's top, as DockUI says it (fit_above_dock); the screen's foot until it does
 var _size_key := ""
 var _column: VBoxContainer
 var _pictures := {}
@@ -75,6 +76,16 @@ func _init() -> void:
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_resized)
+	# The dock names its buttons while the card shows, and says where its top is (doc 23, "First steps").
+	var dock := DockUI.find(get_tree())
+	if dock != null: dock.name_buttons_for(self)
+
+
+## DockUI says where its top is, as it does to the windows: the card keeps clear of it.
+func fit_above_dock(top: float) -> void:
+	if is_equal_approx(top, _dock_top): return
+	_dock_top = top
+	if is_visible_in_tree(): _fit()
 
 
 ## Draws `view`: its words, its steps (each with `line`, `done` and `current`, and the current one's
@@ -115,11 +126,14 @@ func _rebuild() -> void:
 	_fit.call_deferred()
 
 
-## Keeps the card on the left edge, clear of the dock, a third of the way down.
+## Keeps the card on the left edge, a third of the way down the room the dock leaves over itself, so it rises as
+## the dock grows and stands clear of it, and of the Orders shelf and the tool bar where the screen has the room.
+## It is never nearer the top than its side margin.
 func _fit() -> void:
 	var viewport := get_viewport().get_visible_rect().size
 	var s: Dictionary = SIZES[_size_key]
-	position = Vector2(s.left, clampf((viewport.y - size.y) * 0.34, 72.0, maxf(72.0, viewport.y - size.y - KEEP_CLEAR_ABOVE)))
+	var foot := minf(_dock_top, viewport.y) - DOCK_GAP
+	position = Vector2(s.left, maxf(s.left, (foot - size.y) * 0.34)).round()
 
 
 func _header(s: Dictionary) -> Control:

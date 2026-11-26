@@ -38,6 +38,8 @@ func _run() -> void:
 	var dock = scene.get_node("DockUI")
 	_expect(not dock._button_by_target.has("development") and dock._button_by_target.has("orders"),
 		"main world: no Development dock button")
+	_expect(dock.find_child("FpsReadout", true, false) == null and dock.find_child("Toasts", true, false) != null,
+		"main world: no frame rate readout")
 	var windows = scene.get_node("UIWindowManager")
 	var dev_windows: Array = windows._windows.keys().filter(func(id: String) -> bool: return id.ends_with("_dev"))
 	_expect(dev_windows.is_empty(), "main world: no DEV windows registered (%s)" % ", ".join(dev_windows))

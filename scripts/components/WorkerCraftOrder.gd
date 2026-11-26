@@ -641,12 +641,12 @@ func complete_build(dwarf_id: int) -> void:
 		ItemQuality.stamp(String(recipe.output), output_material_id, agent))
 	# A batch left on its workshop is not made yet: taking it down is (CraftingManager).
 	if is_instance_valid(agent) and not is_batch(): agent.note_deed("made", {"thing": String(recipe.output)})
-	# A crafting career earns one experience a batch (doc 293: the Carpenter and the Stonemason).
+	# A crafting career earns one experience a batch (doc 293): the Carpenter, the Stonemason and the Blacksmith.
 	if is_instance_valid(agent) and DwarfAssets.earns_by(agent.profession, "CRAFT"):
 		var before := ItemQuality.work_of(agent)
 		agent.profession_experience[agent.profession] = maxi(0, int(agent.profession_experience.get(agent.profession, 0))) + 1
 		# A level can raise the tier of the crafter's work, which Events tells: the cue to make
-		# its goods again (doc 318, "What is told"). No line for each piece.
+		# its goods again (doc 44, "Quality"). No line for each piece.
 		var after := ItemQuality.work_of(agent)
 		if after != before and not ItemQuality.trade_goods(agent.profession).is_empty():
 			var options := {"dwarves": [agent.dwarf_id]}
@@ -682,6 +682,6 @@ func work_waiting_reason() -> String:
 	return manager.waiting_reason(self,manager.stock_snapshot())
 
 ## Whether this dwarf may take the order by the quality of its work: a good that carries quality
-## is made by the best of its trade (doc 318, "Who makes it").
+## is made by the best of its trade (doc 31, "The best crafter").
 func takes_crafter(agent: DwarfAgent) -> bool:
 	return manager.makes_best(recipe, agent)

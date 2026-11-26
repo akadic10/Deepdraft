@@ -786,7 +786,7 @@
       "edible": true,
       "kind": "vegetables",
       "nutrition": 0.6,
-      "keeps_days": 15,
+      "keeps_days": 12,
       "serving": {
         "shape": "root",
         "color": "d9c3dc"
@@ -794,7 +794,7 @@
     },
     "display_name": "Turnip",
     "plural_name": "turnips",
-    "description": "A white turnip with purple shoulders. It keeps like apples, so it is the root a colony stores for winter.",
+    "description": "A white turnip with purple shoulders. The root a colony stores for winter: in a cool cellar it lasts the cold months, in the yard it does not.",
     "model": "res://assets/models/items/crates/turnip_low.glb",
     "crate_capacity": 24,
     "crate_models": [
@@ -1598,7 +1598,7 @@
       "stockpile_furniture"
     ]
   },
-  "__comment_furniture": "Furniture items - the carryable forms of placeable furniture. Fetched by FETCH_BUILD leases and restocked on uninstall. All packed furniture shares packed_furniture.glb, an 8x8x8-voxel wooden shipping crate (one world block); the ghost says which piece it becomes. The log torch alone is kept as fruit is, 24 to a crate of its own (crate_capacity, owner 2026-11-15): a plan takes one torch out of a crate, and its sticks show their wood (material_palette). Nine pieces carry quality (`quality`, doc 318): the Carpenter's dining table, plank bench, board-game table, tool rack, raw materials crate, finished goods pallet and food shelf, and the Stonemason's stone stool and hearth. A Worker's camp goods, work stations, fences and gates carry none.",
+  "__comment_furniture": "Furniture items - the carryable forms of placeable furniture. Fetched by FETCH_BUILD leases and restocked on uninstall. All packed furniture shares packed_furniture.glb, an 8x8x8-voxel wooden shipping crate (one world block); the ghost says which piece it becomes. The log torch alone is kept as fruit is, 24 to a crate of its own (crate_capacity, owner 2026-11-15): a plan takes one torch out of a crate, and its sticks show their wood (material_palette). Ten pieces carry quality (`quality`, doc 318): the Carpenter's dining table, plank bench, board-game table, tool rack, raw materials crate, finished goods pallet and food shelf, and the Stonemason's stone stool, fire stone and hearth. A Worker's camp goods, work stations, fences and gates carry none.",
   "base:item:bench": {
     "quality": true,
     "display_name": "Plank bench (packed)",
@@ -1615,8 +1615,21 @@
   },
   "base:item:hearth": {
     "quality": true,
-    "display_name": "Rudimentary hearth (packed)",
-    "description": "Fieldstones and logs packed for a compact stone room heater with an open firebox.",
+    "display_name": "Hearth (packed)",
+    "description": "Great stones for a hearth: two jambs, a lintel and a hearthstone, to stand against a wall or in a recess dug for them.",
+    "model": "res://assets/models/furniture/packed_furniture.glb",
+    "carry_cost": 4,
+    "weight_class": "heavy",
+    "material_tags": [
+      "stone",
+      "furniture",
+      "stockpile_furniture"
+    ]
+  },
+  "base:item:fire_stone": {
+    "quality": true,
+    "display_name": "Fire stone (packed)",
+    "description": "A split boulder and the slab that came away from it, packed for a small room's fire.",
     "model": "res://assets/models/furniture/packed_furniture.glb",
     "carry_cost": 4,
     "weight_class": "heavy",

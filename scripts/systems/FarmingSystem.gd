@@ -287,6 +287,11 @@ func is_zone_cell(cell: Vector3i) -> bool:
 	return _cell_to_zone.has(cell)
 
 
+## The ground of every field, for whoever asks where the colony has laid out land (doc 41, "Going home").
+func field_cells() -> Array:
+	return _cell_to_zone.keys()
+
+
 func zone_ids() -> Array:
 	var ids := _zones.keys()
 	ids.sort()

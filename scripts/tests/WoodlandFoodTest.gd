@@ -1,7 +1,8 @@
 extends "res://scripts/tests/ShrubMoveHandoffTest.gd"
 
 ## Woodland food (doc 42): morels, penny buns and wild garlic come up near old trees by the
-## season and the rain, are picked once and are gone, and a save keeps what stands.
+## season and the rain, are picked once and are gone, and a save keeps what stands. A
+## settlement's founding brings the season's plants up once.
 const MORELS := "base:flora:morels"
 const BUNS := "base:flora:penny_buns"
 const GARLIC := "base:flora:wild_garlic"
@@ -9,6 +10,9 @@ const OAK := Vector2i(44, 50)        # a wild mature oak, 3 x 3
 const PINE := Vector2i(56, 56)       # a wild ancient pine, 3 x 3
 const FELLED := Vector2i(36, 36)     # a wild oak the colony felled
 const SEEDED := Vector2i(50, 36)     # an oak grown from a seed sown this year
+const FLAG := "base:furniture:settlement_flag"
+const CAMP := Vector3i(34, 20, 46)   # open grass out of every old tree's reach: where the flag is planted
+const MOVED := Vector3i(34, 20, 44)  # where the flag is set up again
 
 
 ## The forest the crops read: the generator's trees by scatter cell, the colony's changes and
@@ -137,9 +141,90 @@ func _run() -> void:
 	crops._on_season("summer")
 	_expect(_standing().is_empty() and crops.born.is_empty(), "summer leaves nothing standing")
 
+	_test_founding()
+	_test_neighbour_trunk()
+
 	for message: String in failures: push_error(message)
 	print("WOODLAND_FOOD_OK" if failures.is_empty() else "WOODLAND_FOOD_FAIL: %s" % str(failures))
 	quit(0 if failures.is_empty() else 1)
+
+
+## A settlement's founding (owner, 2026-11-26). A new world begins on spring's first day, which
+## no season turns into, so the founding brings the season's plants up: once, heard from the
+## Events line that announces it. A flag packed and set up again is no second founding, and
+## neither is a load.
+func _test_founding() -> void:
+	var events: Node = root.get_node("EventLog")
+	var flag = load("res://scripts/systems/FlagPlacementController.gd").new()
+	scene.add_child(flag)
+	_clock("spring", 1, 3)
+	_expect(_standing().is_empty(), "a clock set to spring's first day turns no season, so nothing is up: a new world's start")
+	var last: int = 0 if events.entries().is_empty() else int(events.entries()[0].id)
+	flag._place_flag(CAMP)
+	var up := _standing()
+	_expect(flag.is_founded() and _near(up, MORELS, OAK) and _near(up, MORELS, PINE) and _near(up, GARLIC, OAK) and not _near(up, GARLIC, PINE),
+		"the founding brings up spring's morels and wild garlic: %s" % [up.keys()])
+	var told := _since(events, last)
+	_expect(_lines(told) == ["wild_garlic_season", "morels_season", "founded"], "Events says each crop once, after the founding: %s" % [_lines(told)])
+	_expect(told.size() == 3 and told[0].has("place") and Vector3i(told[0].place[0], told[0].place[1], told[0].place[2]) in _places(up).values(),
+		"and Locate goes to a plant that came up")
+	var first := _places(up)
+
+	# The flag packed and set up again, on a later day: its place moves, and nothing comes up.
+	_clock("spring", 2, 3)
+	flag._place_flag(MOVED)   # the founding is closed: one flag a world
+	for piece in furniture.get_installed_pieces():
+		if piece.furniture_key == FLAG: furniture.dev_remove_installed(piece.installed_id)
+	for item: Node3D in drops.loose_items():   # the packed flag: the test stands in for the dwarf who carries it
+		if drops.item_key_of(item) == "base:item:settlement_flag": drops.discard(item)
+	furniture.install_now(FLAG, MOVED, 0)
+	_expect(flag.flag_cell() == MOVED and _places(_standing()) == first and _lines(_since(events, last)).size() == 3,
+		"a flag packed and set up again is no second founding: no plant more, and no word in Events: %s" % [_lines(_since(events, last))])
+
+	# A load: the settlement and its plants come back as the save has them, and nothing comes up.
+	var saved_flag: Dictionary = JSON.parse_string(JSON.stringify(flag.serialize_state()))
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(details.serialize_state()))
+	flag.restore_state(saved_flag)
+	details.restore_state(saved)
+	_expect(flag.is_founded() and _places(_standing()) == first and _lines(_since(events, last)).size() == 3,
+		"a load brings back what stood and brings up nothing: %s" % [_lines(_since(events, last))])
+
+
+## A plant never comes up in another old tree's trunk, drawn or not. A trunk takes its tiles only
+## once it is drawn, and then takes what stands on them, so the camera would decide what came up:
+## the founding's plants showed it in the save round trip, where a morel of one oak stood in the
+## corner of its neighbour's trunk and was gone when that oak was drawn (2026-11-26).
+func _test_neighbour_trunk() -> void:
+	for id: String in _standing().keys(): details.forget(id)
+	# An ancient oak whose 5 x 5 trunk reaches into the mature oak's ground. Nothing here is drawn.
+	var neighbour := Vector2i(37, 47)
+	forest.wild[Vector2i(floori(neighbour.x / 14.0), floori(neighbour.y / 14.0))] = {"species": {"name": "oak"}, "stage": "ancient",
+		"origin": Vector3i(neighbour.x, 20, neighbour.y), "footprint": 5}
+	crops._wild_seed = -1   # the forest is read again
+	var trunks := [Rect2i(neighbour, Vector2i(5, 5)), Rect2i(OAK, Vector2i(3, 3))]
+	var inside: Array = []
+	var came := 0
+	for day in range(1, 21):
+		_clock("spring", day, 4)
+		came += crops.come_up(MORELS) + crops.come_up(GARLIC)
+		for id: String in _standing().keys():
+			var at: Vector3i = details.get_record(id).origin
+			for trunk: Rect2i in trunks:
+				if trunk.has_point(Vector2i(at.x, at.z)): inside.append([day, id, at])
+			details.forget(id)
+	_expect(came >= 100 and inside.is_empty(), "of %d plants in twenty days, none stands in a neighbouring tree's trunk: %s" % [came, inside])
+	_expect(crops.in_trunk(Vector3i(39, 20, 49)) and not crops.in_trunk(Vector3i(42, 20, 49)), "a standing tree's trunk is told from the ground beside it")
+	forest.changes[neighbour] = {"felled": true}
+	_expect(not crops.in_trunk(Vector3i(39, 20, 49)), "and a felled tree's ground is open again")
+
+
+## The Events entries added after the entry `last`, newest first.
+func _since(events: Node, last: int) -> Array:
+	return events.entries().filter(func(entry: Dictionary) -> bool: return int(entry.id) > last)
+
+
+func _lines(entries: Array) -> Array:
+	return entries.map(func(entry: Dictionary) -> String: return String(entry.line))
 
 
 func _clock(season: String, day: int, year := 1) -> void:

@@ -35,7 +35,7 @@ func _run() -> void:
 
 	# Drive a real route in fractions of a stride, including the wrap contact.
 	worker.walk_nearby(Vector3i(52,20,39))
-	var step_seconds: float = worker.stride_length/worker.walk_speed
+	var step_seconds: float = worker._movement.stride()/worker.travel_speed()
 	worker._follow_path(step_seconds*.49)
 	_expect(sounds.is_empty(),"less than one stride has no landing sound")
 	worker._follow_path(step_seconds*.49)
@@ -50,11 +50,11 @@ func _run() -> void:
 	worker._follow_path(step_seconds*3.1)
 	_expect(sounds.size()==3,"stalled frame coalesces skipped footfalls")
 	worker._rig.climbing = true
-	worker._movement.walk_bob(worker.stride_length)
+	worker._movement.walk_bob(worker._movement.stride())
 	_expect(sounds.size()==3,"climbing does not emit walking footsteps")
 	worker._rig.climbing = false
 	worker.stop_walking()
-	worker._movement.walk_bob(worker.stride_length)
+	worker._movement.walk_bob(worker._movement.stride())
 	_expect(sounds.size()==3,"stationary posing cannot create footsteps")
 
 	# Reaching a waypoint still counts the travelled distance before resetting.

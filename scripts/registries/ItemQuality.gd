@@ -93,7 +93,7 @@ func counted(tier: String, count: int) -> String:
 	return Wording.of(_data.get("lines", {}), "counted", {"quality": word(tier), "count": count})
 
 
-## The colour a tier's picture tile takes in a window (the owner's pick, doc 318 "The mark");
+## The colour a tier's picture tile takes in a window (the owner's pick, doc 23, "A tier's tile");
 ## transparent for a tier that keeps the window's own, as Standard does.
 func tile(tier: String) -> Color:
 	var colour := String(_tiers.get(tier, {}).get("tile", ""))
@@ -101,7 +101,7 @@ func tile(tier: String) -> Color:
 
 
 ## What a piece of furniture of a tier adds to its appeal, beside its design and its wood (doc
-## 318, "What it does to furniture"): a point off for Poor, up to four for Legendary.
+## 44, "Quality"): a point off for Poor, up to four for Legendary.
 func appeal(tier: String) -> float:
 	return float(_tiers.get(tier, {}).get("appeal", 0.0))
 
@@ -113,7 +113,7 @@ func carries(item_key: String) -> bool:
 
 
 ## The tier of work at a level (1 to 5) by a dwarf of a fit (Poor 1 to Excellent 5): the two
-## added together pick it, with no dice (doc 318, "What decides it").
+## added together pick it, with no dice (doc 44, "Quality").
 func tier_for(level: int, fit: int) -> String:
 	var sum := clampi(level, 1, TOP_LEVEL) + clampi(fit, 1, maxi(1, DwarfAssets.stat_steps()))
 	var found := _codes[0]
@@ -171,7 +171,7 @@ func work_line(profession: String, stats: Dictionary, experience: Dictionary, cu
 
 
 ## The Equipment tab's word that a better tool of the dwarf's kind lies free, and the line
-## while the dwarf fetches it (doc 318, "Tools find better hands"). `name` is the tool's.
+## while the dwarf fetches it (doc 41, "Swapping up"). `name` is the tool's.
 func better_free_line(name: String) -> String:
 	return Wording.of(_data.get("lines", {}), "better_free", {"name": name})
 
@@ -192,7 +192,7 @@ func waiting_for(names: Array) -> String:
 
 
 ## The share of its work's time a tool's make adds or takes off: 5% less for each tier above
-## Standard, 5% more for one below (doc 318, "What it does to a tool").
+## Standard, 5% more for one below (doc 44, "Quality").
 func time_shift(id: String) -> float:
 	return -step(tier_of(id)) * float(_data.get("time_per_tier", 0.0))
 

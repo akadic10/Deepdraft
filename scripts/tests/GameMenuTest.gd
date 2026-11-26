@@ -654,15 +654,16 @@ func _check_interface(page, frame_size: Vector2) -> void:
 
 
 ## Settings' Controls tab (doc 23 "Keys"): the key list in two columns, each row's keys on
-## keycaps at its right, the input actions' keys read from the input map; nothing to restore,
-## and the window keeps its size.
+## keycaps at its right, the input actions' keys read from the input map; the right drag's
+## two settings among its groups, with Restore defaults for them; and the window keeps its size.
 func _check_key_list(page, frame_size: Vector2) -> void:
 	_click(page.tabs.controls.get_global_rect().get_center())
 	await _settle()
 	_expect(page.section == "controls" and page._sections.controls.visible and not page._sections.video.visible
-		and page.tabs.controls.theme_type_variation == &"FamilyBlock" and not page.restore_button.visible
-		and page._intro.text.contains("Choosing your own keys comes later"), "the Controls tab shows the key list, with nothing to restore")
+		and page.tabs.controls.theme_type_variation == &"FamilyBlock" and page.restore_button.visible
+		and page._intro.text.contains("Choosing your own keys comes later"), "the Controls tab shows the key list, with Restore defaults for its settings")
 	_expect(menu._frame.size.is_equal_approx(frame_size), "the window keeps its size on all three tabs")
+	await _check_right_drag(page)
 	var shown := {"Pause or resume": "Space", "Normal speed": "1", "Fast speed": "2", "Appeal": "V", "Temperature": "T", "X-ray": "X",
 		"Slice": "\\", "Raise / lower 4 levels": "] / [", "Raise / lower 1 level": "Ctrl + ] / Ctrl + [",
 		"Over the tower: 1 / 4 levels": "Wheel / Ctrl + Wheel", "Move": "W A S D or Arrow keys",
@@ -684,14 +685,14 @@ func _check_key_list(page, frame_size: Vector2) -> void:
 	page._scroll.scroll_vertical = 100000
 	await _settle()
 	var first := 0   # the first column's rows
-	for group: Dictionary in root.get_node("UIRegistry").get_controls().columns[0]: first += group.entries.size()
+	for group: Dictionary in root.get_node("UIRegistry").get_controls().columns[0]: first += group.get("entries", []).size()
 	for row: Dictionary in [page._key_rows[first - 1], page._key_rows[page._key_rows.size() - 1]]:
 		_expect(inset.encloses((row.keys as Control).get_global_rect()), "scrolling brings %s into view" % row.text)
 	page._scroll.scroll_vertical = 0
 	var listed := {}   # every input action the key list names: one alone, or several in a list
 	for group: Array in root.get_node("UIRegistry").get_controls().columns:
 		for block: Dictionary in group:
-			for entry: Dictionary in block.entries:
+			for entry: Dictionary in block.get("entries", []):
 				for named: Variant in entry.get("actions", []):
 					for action: String in (named if named is Array else [named]):
 						listed[action] = true
@@ -709,6 +710,54 @@ func _check_key_list(page, frame_size: Vector2) -> void:
 	if "--capture" in OS.get_cmdline_user_args():
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("res://tmp/controls_20261025/test_%d.png" % root.size.x)
+
+
+## The right drag's settings (doc 21, "Controls") among the key list's groups, under Camera in
+## the first column: Invert right drag's choices as blocks across the column, then Right drag
+## speed's slider with its percentage. A block sets the one and shows it chosen, the slider
+## sets the other and shows it, focus starts on the chosen block, and Restore defaults puts Off
+## and 100% back and leaves the other tabs' settings.
+func _check_right_drag(page) -> void:
+	var video = root.get_node("VideoSettings")
+	var blocks: Dictionary = page.controls.invert_orbit
+	_expect(blocks.keys() == ["off", "turn", "tilt", "both"] and video.value("invert_orbit") == "off"
+		and blocks.off.theme_type_variation == &"FamilyBlock" and blocks.both.theme_type_variation == &"",
+		"Invert right drag offers Off, Turn, Tilt and Both, with Off chosen (got %s)" % [blocks.keys()])
+	var column: Rect2 = (page._key_columns.get_child(0) as Control).get_global_rect()
+	var inset: Rect2 = page._scroll.get_global_rect()
+	var above: Rect2 = (page._key_rows[4].row as Control).get_global_rect()   # Camera's last row
+	var below: Rect2 = (page._key_rows[5].row as Control).get_global_rect()   # Time's first
+	_expect(page._key_rows[4].text == "Zoom to the pointer" and page._key_rows[5].text == "Pause or resume", "Camera's rows end at Zoom, and Time follows")
+	for choice: String in blocks:
+		var rect: Rect2 = (blocks[choice] as Control).get_global_rect()
+		_expect(rect.position.x >= column.position.x - .5 and rect.end.x <= column.end.x + .5 and inset.encloses(rect)
+			and rect.position.y >= above.end.y and rect.end.y <= below.position.y,
+			"the %s block stands in the first column, between Camera and Time: %s" % [choice, rect])
+	_expect(is_equal_approx((blocks.off as Control).size.x, (blocks.both as Control).size.x)
+		and (blocks.both as Control).get_global_rect().end.x > column.end.x - 8.0, "the four blocks share the column's width")
+	var speed: Dictionary = page.controls.orbit_speed
+	var slider: HSlider = speed.slider
+	var track: Rect2 = slider.get_global_rect().merge((speed.value as Control).get_global_rect())
+	_expect(is_equal_approx(slider.min_value, 10.0) and is_equal_approx(slider.max_value, 200.0) and is_equal_approx(slider.step, 5.0)
+		and is_equal_approx(slider.value, 100.0) and speed.value.text == "100%",
+		"Right drag speed is a slider from 10%% to 200%% in steps of 5, at 100%% (got %s, \"%s\")" % [slider.value, speed.value.text])
+	_expect(track.position.x >= column.position.x - .5 and track.end.x <= column.end.x + .5 and inset.encloses(track)
+		and track.position.y >= (blocks.off as Control).get_global_rect().end.y and track.end.y <= below.position.y,
+		"the slider and its percentage stand in the first column, under Invert right drag's blocks and over Time: %s" % track)
+	slider.value = 50
+	_expect(is_equal_approx(video.value("orbit_speed"), .5) and speed.value.text == "50%", "the slider sets Right drag speed and shows it (got %s)" % [video.value("orbit_speed")])
+	video.set_value("shadows", "medium")
+	_click((blocks.turn as Control).get_global_rect().get_center())
+	await _settle()
+	_expect(video.value("invert_orbit") == "turn" and blocks.turn.theme_type_variation == &"FamilyBlock" and blocks.off.theme_type_variation == &"",
+		"a block sets Invert right drag and shows it chosen (got %s)" % [video.value("invert_orbit")])
+	_expect(page.first_focus() == blocks.turn, "focus starts on the chosen block")
+	_click(page.restore_button.get_global_rect().get_center())
+	await _settle()
+	_expect(video.value("invert_orbit") == "off" and blocks.off.theme_type_variation == &"FamilyBlock" and video.value("shadows") == "medium"
+		and is_equal_approx(video.value("orbit_speed"), 1.0) and is_equal_approx(slider.value, 100.0) and speed.value.text == "100%",
+		"Restore defaults on Controls puts Off and 100% back and leaves the video settings")
+	video.set_value("shadows", "high")
 
 
 func _test_save_slots() -> void:

@@ -64,6 +64,7 @@ func _run() -> void:
 		for z in range(30, 33): cells.append(Vector3i(x, 20, z))
 	var field: int = farming.create_zone(cells)
 	_expect(field == 1 and farming.is_zone_cell(cells[0]) and not farming.create_zone(cells) > 0, "a field, and no tile in two fields")
+	_expect(farming.field_cells().size() == cells.size() and farming.field_cells().has(cells[0]), "the fields' ground can be asked for")
 	_expect(farming.zone_data(field).plan.map(func(row): return row.crop) == [RADISH, CARROT, TURNIP, ""], "a new field plans radish, carrot and turnip, and rests in winter")
 	_expect(farming.tile_reason(cells[0]) == "Already a field", "a tile of a field is refused to another")
 	_check_wet_ground(field, cells)

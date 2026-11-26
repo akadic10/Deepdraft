@@ -71,7 +71,7 @@ Both work families share the same attenuation and voice budget. Tuning lives in
 | WASD / arrows | Pan (screen-relative, rotated by orbit) |
 | Shift (held) | Precision/slow modifier while panning |
 | Middle-mouse drag | Grab-the-ground pan — the grabbed point stays locked under the cursor |
-| Right-mouse drag | Orbit (yaw + pitch); engages after a small dead zone |
+| Right-mouse drag | Orbit (yaw + pitch); engages after a small dead zone. Which way it goes and how fast are the player's ("Invert right drag", "Right drag speed") |
 | Mouse wheel | Zoom toward the point under the cursor |
 | Screen edge | Optional edge-scroll (off by default) |
 
@@ -80,6 +80,45 @@ The move keys and Shift are input actions in `project.godot`'s `[input]`: `camer
 `camera_slow` (Shift). `Camera._handle_pan` asks `Input.is_action_pressed` for them, and
 Settings' Controls tab shows their keys from the input map (doc 23 "Keys"). The mouse
 buttons stay in `camera_settings.json`.
+
+### Invert right drag (2026-11-24)
+
+Which way the right drag turns and tilts the view is the player's choice: Settings →
+Controls → **Invert right drag**, Off (the default), Turn, Tilt or Both. A friend of the
+owner's expected the drag the other way round on his first play.
+- **Off is the game's own way.** Dragging right turns the view clockwise: the camera swings
+  left round the look point, so the ground in front follows the pointer. Dragging down
+  lowers the camera toward the horizon, and dragging up lifts it to look more steeply down.
+- **Turn, Tilt and Both** send that part of the drag the other way, and only that part.
+  They are separate because habits differ for each: the sideways drag moves the ground with
+  the pointer and the up and down drag moves the camera with it, so a player used to either
+  one way of thinking finds one of the two backwards.
+- **It is `invert_orbit`** in `data/video/video_settings.json`, kept by `VideoSettings` in
+  `user://video.cfg` for every colony (doc 13). `Camera._handle_orbit_motion` reads it on
+  every drag, so a choice applies at once, to a drag in hand too. `camera_settings.json` has
+  no invert keys: the fact is typed once.
+- **Nothing else turns round:** middle-drag pan, the wheel and the move keys are as before.
+- `CameraRightDragTest` checks the four choices with real input, that the choice is kept, and
+  that a malformed one falls back to Off. Where the setting stands on the page is in doc 23
+  (the Settings page, Controls).
+
+### Right drag speed (2026-11-24)
+
+How fast the right drag turns and tilts is the player's choice too: Settings → Controls →
+**Right drag speed**, a slider from 10% to 200% in steps of 5, 100% by default. The same
+friend found the camera too fast, and the owner asked for a mouse sensitivity slider.
+- **It is a share of the game's own speed,** `rotation_speed` in `camera_settings.json`
+  (0.6° for each pixel the mouse moves): at 50% the same drag turns and tilts half as far.
+  100% is the game as it was, so nothing changes until the player moves the slider.
+- **Only the right drag has a speed to set.** The middle drag keeps the grabbed ground under
+  the pointer, so it has none; the wheel moves a share of the distance for each notch
+  (`zoom_step_fraction`); the move keys have their own speed and Shift to slow them
+  (`move_speed`, `shift_multiplier`), which this slider does not change.
+- **It is `orbit_speed`** in `data/video/video_settings.json`, kept and read as Invert right
+  drag is. A setting with a `step` there is a slider's: `VideoSettings` keeps it as a number
+  between its `min` and `max`, as it does the render scale.
+- `CameraRightDragTest` checks it with real input, with each way the drag can go, that it
+  stops at 10% and 200%, is kept, and falls back to 100% when malformed.
 
 While dragging, a glyph cursor shows the mode (✋ grab-pan, 🗘 orbit) and the OS cursor hides. It is only hidden, never warped or captured: Wayland refuses both. The glyphs come from the symbol font shipped with the game, in light ink with a dark outline (doc 23, "Type").
 
@@ -222,6 +261,8 @@ WorldRenderer (group `terrain_overview_renderer`); without one nothing is sliced
 
 - **Orbit** is right-mouse drag, snap (un-smoothed) in this rig, clamped to the pitch range. A
   movement **dead zone** (`dead_zone_pixels`) means a quick right-click doesn't spin the view.
+  Its directions and its speed follow the player's Invert right drag and Right drag speed
+  (see Controls).
 - **Dynamic orbit pivot** (`dynamic_pivot`): when orbit engages, the pivot re-anchors to the ground
   point (the camera's ground, so the cut floor under a slice) straight ahead of the camera
   (recomputing spring length so the camera doesn't jump), so
@@ -253,9 +294,10 @@ Right-mouse and the wheel are shared with tools; the resolved contract (see `Min
 
 **2026-10-06 fix:** removed the old tool-wide zoom-suppression flag/API. Mining
 was setting it throughout activation even though brush resizing already required
-Shift/Alt, which unintentionally blocked plain-wheel zoom. `OrdersShelfTest`
-reproduces the original failure and verifies both zoom directions, modifier
-resizing, UI isolation, zoom during a drag and after exit, in both node input orders.
+Shift/Alt, which unintentionally blocked plain-wheel zoom. No test covers wheel zoom
+under the mining tool today: the one that reproduced the failure (both zoom directions,
+modifier resizing, UI isolation, zoom during a drag and after exit) was deleted in a later
+cleanup.
 
 ## Horizontal Layer Slicing
 

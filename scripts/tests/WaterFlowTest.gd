@@ -92,6 +92,7 @@ func _run() -> void:
 	settle(f,10)
 	settle(restored,10)
 	check(f.serialize()==restored.serialize(),"JSON restore diverges from uninterrupted flow")
+	_test_deck()
 	var soil := preload("res://scripts/components/SoilMoisture.gd").new()
 	var cell := Vector3i(1,4,1)
 	soil.set_source(Vector3i(0,4,1),{cell:1000000},0)
@@ -108,3 +109,44 @@ func _run() -> void:
 	check(soil_copy.value_units(cell,840000000)==500000,"moisture changed after JSON restore")
 	print("WaterFlowTest: %s" % ("PASS" if errors.is_empty() else str(errors)))
 	quit(0 if errors.is_empty() else 1)
+
+
+## A channel of 24 columns on one floor, with or without a roof over columns 11 and 12 whose
+## underside is `deck` (0: none), holding `high` deep in its first eight columns and `low` in
+## the rest.
+func _channel(deck: int, high: float, low: float) -> RefCounted:
+	# Its own columns: solver() reads the test's shared `geometry` each time it is asked, and
+	# two channels are compared here side by side.
+	var columns := {}
+	for x in 24:
+		columns[Vector2i(x,0)] = [Vector2i(4,deck),Vector2i(deck+1,20)] if deck > 0 and (x == 11 or x == 12) else [Vector2i(4,20)]
+	var f := Solver.new()
+	f.spans_at = func(col: Vector2i): return columns.get(col,[])
+	for x in 24: f.seed_column(Vector3i(x,4,0),high if x < 8 else low)
+	return f
+
+
+## A river under a deck (doc 33, "Under a deck"). While the water runs free beneath it, the
+## deck changes nothing: a crossing of logs does not hold a river back. Water cannot rise
+## through a deck, so one that stands in the water's way still does.
+func _test_deck() -> void:
+	var open := _channel(0,1.5,0.5)
+	var decked := _channel(6,1.5,0.5)
+	var apart := 0.0
+	for _i in 6:
+		open.step(0.1,10000)
+		decked.step(0.1,10000)
+		for x in 24: apart = maxf(apart,absf(open.level(Vector3i(x,4,0))-decked.level(Vector3i(x,4,0))))
+	check(apart < 1e-6,"a deck over free water held the river back: its levels stood up to %.4f from the open channel's" % apart)
+	check(open.level(Vector3i(0,4,0))-open.level(Vector3i(23,4,0)) > 0.05,"the open channel had already settled, so the deck's case proved nothing")
+	check(absf(decked.total_volume()-(8*1.5+16*0.5))<1e-9,"a deck over free water lost or made water")
+	# A deck one block over the floor with more water behind it than fits beneath.
+	var low := _channel(5,3.0,0.6)
+	var over := 0.0
+	for _i in 200:
+		low.step(0.1,10000)
+		for x in [11,12]: over = maxf(over,low.volume(Vector3i(x,4,0)))
+	check(over <= 1.0+1e-9,"water rose through a deck: %.4f deep under an opening of one block" % over)
+	check(low.level(Vector3i(23,4,0)) > 4.8,"no water passed under a low deck: %.3f beyond it" % low.level(Vector3i(23,4,0)))
+	check(low.level(Vector3i(0,4,0))-low.level(Vector3i(23,4,0)) > 0.2,"a deck standing in the water's way did not hold it back: %.3f against %.3f" % [low.level(Vector3i(0,4,0)),low.level(Vector3i(23,4,0))])
+	check(absf(low.total_volume()-(8*3.0+16*0.6))<1e-9,"a low deck lost or made water")

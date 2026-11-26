@@ -7,8 +7,8 @@ extends "res://scripts/tests/WorkerCraftingTest.gd"
 ## lifts the last log and finishes the hearth with exactly those goods while hauling runs.
 ## The hearth is the Stonemason's (doc 44), so both dwarves are Stonemasons and a stone stool is
 ## the order that takes the mason's bench in turn.
-const HEARTH_RECIPE := "base:recipe:hearth"
-const HEARTH_ITEM := "base:item:hearth"
+const HEARTH_RECIPE := "base:recipe:fire_stone"
+const HEARTH_ITEM := "base:item:fire_stone"
 const STOOL_RECIPE := "base:recipe:stone_stool"
 const STOOL_ITEM := "base:item:stone_stool"
 const STONEMASON := "base:profession:stonemason"

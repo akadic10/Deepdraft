@@ -65,7 +65,7 @@ func _test_data() -> void:
 	var mouse_words := {}
 	for column: Array in registry.get_controls().columns:
 		for group: Dictionary in column:
-			for entry: Dictionary in group.entries:
+			for entry: Dictionary in group.get("entries", []):   # a group may be a setting instead
 				for word: String in entry.get("keys", []): mouse_words[word] = true
 	var seen := {}
 	for topic: Dictionary in topics:

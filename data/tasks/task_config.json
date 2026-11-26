@@ -35,9 +35,11 @@
     "retry_hours": 0.25,
     "pickup_seconds": 0.75,
     "eat_seconds": 5.0,
-    "search_seconds": 12.0,
+    "__comment_search": "The meal search (doc 41, 'Search and claims'), read by DwarfFoodBehavior. It works search_budget_usec of each frame, search_nodes of ground at a slice, until it has found food with a way to it or has opened search_cells of ground over its routes, which ends it as a failed search. No clock bounds it: game speed must not shorten it. forage_search_seconds bounds only the famished dwarf's look for ripe berries within forage_distance.",
+    "search_cells": 30000,
     "search_budget_usec": 250,
     "search_nodes": 64,
+    "forage_search_seconds": 12.0,
     "forage_distance": 24,
     "dining_distance": 32,
     "dining_walk_distance": 64,
@@ -176,7 +178,7 @@
     "uninstall_time_seconds": 2.0,
     "wall_reach_up_blocks": 5
   },
-  "__comment_idle": "Interruptible leisure while available for work. Seconds follow simulation speed. Walks stay on clear same-level ground near the last work/spawn position; no ladders or long-distance roaming. Chairs remain separately built furniture.",
+  "__comment_idle": "Interruptible leisure while available for work. Seconds follow simulation speed. Walks stay on clear same-level ground near the last work/spawn position; no ladders or long-distance roaming. Chairs remain separately built furniture. Going home (doc 41): a dwarf standing about beyond the settlement looks for the way to the flag, home_budget_usec of each frame and home_nodes of ground at a slice, and walks it. Beyond the settlement: nothing the colony has built or laid out (the flag, a piece of furniture, a storage zone, a field) can be walked to in settlement_walk blocks or less. The look for it is a walk's own search, sliced like the look for the way. It first asks home_delay_seconds after its leisure begins, then every home_check_seconds, and after a way not found or lost again in home_retry_seconds.",
   "idle": {
     "start_delay_min_seconds": 2.5,
     "start_delay_max_seconds": 5.0,
@@ -191,12 +193,18 @@
     "sit_max_seconds": 35.0,
     "seat_transition_seconds": 0.9,
     "spacing": 2.4,
-    "candidate_attempts": 12
+    "candidate_attempts": 12,
+    "settlement_walk": 64,
+    "home_delay_seconds": 20.0,
+    "home_check_seconds": 10.0,
+    "home_retry_seconds": 240.0,
+    "home_budget_usec": 250,
+    "home_nodes": 64
   },
+  "__comment_movement": "How dwarves cover ground (doc 41, \"Pace\"), read by DwarfMovement. Two gaits. `hurry` is the standard pace: a job, a meal, a bed, a tool, an order, a newcomer's road. `walk` is for a dwarf passing the time: a stroll, a visit, a seat, the cat, a game. speed: blocks a second at normal clock speed; a heavy load (hauling.carry_speed_mult_heavy) and a ladder (its climb_speed_multiplier) multiply the pace in hand. The drawn stride follows the ground covered each second: the walk's at the walk's speed or slower, the hurry's at the hurry's, a blend between, so a load that slows a hurrying dwarf shortens its steps. stride_length: blocks to a step. stance: the share of a stride a foot is on the ground; under 0.5 both feet are in the air between steps. foot_lift, bounce, arm_swing, hand_lift: blocks (how high a foot swings, how far the body rises and falls, how far a hand swings each way, how far the hands are held up). rise_at: where in a step the body is highest, 0 at a footfall and 1 at the next (0.5 is over the planted foot, as a walk; near 1 is in the air, as a run). lean_deg: forward lean.",
   "movement": {
-    "walk_speed": 3.4,
-    "stride_length": 1.05,
-    "foot_lift": 0.22
+    "walk": {"speed": 3.4, "stride_length": 1.05, "stance": 0.5, "foot_lift": 0.22, "bounce": 0.05, "rise_at": 0.5, "lean_deg": 2.5, "arm_swing": 0.39375, "hand_lift": 0.025},
+    "hurry": {"speed": 5.5, "stride_length": 1.5, "stance": 0.42, "foot_lift": 0.28, "bounce": 0.09, "rise_at": 0.92, "lean_deg": 7.0, "arm_swing": 0.5, "hand_lift": 0.16}
   },
   "health": {
     "__comment": "Dwarf health (doc 41), read by DwarfHealth. Whole hit points: base_hit_points at Average in `stat`, per_step more or less for each step above or below. Healing is a share of the maximum each game hour, asleep or awake. Levels by the share left, each with its word in `words`: healthy at hurt_below and above, hurt down to badly_hurt_below, badly_hurt under it, which also brings the Injured thought (injured_mood_penalty). Nothing hurts a dwarf yet, and health never drops below `minimum` points; dev_hurt is what DEV: hurt a dwarf takes.",
@@ -213,12 +221,17 @@
     "words": {"healthy": "Healthy", "hurt": "Hurt", "badly_hurt": "Badly hurt"}
   },
   "rest": {
+    "__comment": "Sleep, read by DwarfRestBehavior and DwarfBedRest (doc 41). A dwarf's own bed is tried from anywhere and a free one within bed_search_radius blocks, each by an ordinary walk search; with none found, the first of them is searched for the long way, bed_way_budget_usec of each frame and bed_way_nodes of ground at a slice (doc 41, 'The long way to bed'). Only then does the dwarf look for a spot on the ground within search_radius, candidates_per_tick at a time. A tired dwarf lights its cold bedroom's fire before bed (doc 34, 'Bedtime fires') for bedtime_fire_hours game hours at most, and only when the nearest fuel lies within bedtime_fire_walk blocks of the fire on foot, measured by one search of bedtime_fire_cells cells at most.",
     "search_radius": 8,
     "candidates_per_tick": 12,
     "transition_seconds": 1.1,
     "snore_interval_seconds": 7.0,
     "bed_search_radius": 48,
-    "bedtime_fire_hours": 2.0
+    "bed_way_budget_usec": 250,
+    "bed_way_nodes": 64,
+    "bedtime_fire_hours": 2.0,
+    "bedtime_fire_walk": 64,
+    "bedtime_fire_cells": 1500
   },
   "mood": {
     "baseline": 0.5,
@@ -302,6 +315,29 @@
     "max_cover_depth": 2.5,
     "refresh_seconds": 0.2
   },
+  "__comment_ways": "Known ways (doc 32), read by NavGrid. A way of min_steps steps or more that a search finds is kept (no more than long_search_far, so the way to every far place is): `limit` of them, the least lately ridden dropped first; one that adds fewer than new_cells cells to a kept way renews that one. A job's search, a walk of full allowance and a dwarf's own long walks (to a meal, to bed, home) ride a kept way when both ends lie near it: within join_reach blocks, by the estimate, of one of its stations (every station_step-th cell), with at least min_ride of the way between the two. Each end is joined by a search of join_cells cells at most to the cells round a station, trying up to join_tries stations; an end that could not be joined is not tried again for join_retry_seconds. A search whose goal is `far` blocks or more off looks at the ways first; a nearer one after it has opened try_after_cells cells. A way is kept keep_seconds (real seconds), so a shorter way opened since is found by the next search; ground that changes under it drops it only if one of its steps is broken. Long searches: a job's search that has opened long_search_cells cells, or whose goal is long_search_far blocks or more off, is a long search. One long search advances at a time and the others give it their turns; after long_turn_cells cells the turn goes to the next that asks, and one that nobody has advanced for long_search_idle_seconds gives up its turn. No way found: a job's search of no_way_cells cells or more that ends without a way is remembered for no_way_seconds (no_way_limit of them); meanwhile it answers a search from the ground it covered to the same goal, or to a goal within no_way_reach blocks that it did not reach either.",
+  "ways": {
+    "min_steps": 48,
+    "new_cells": 24,
+    "limit": 16,
+    "station_step": 8,
+    "join_cells": 600,
+    "join_reach": 48,
+    "join_tries": 3,
+    "join_retry_seconds": 30.0,
+    "min_ride": 24,
+    "far": 32,
+    "try_after_cells": 300,
+    "keep_seconds": 300.0,
+    "long_search_cells": 400,
+    "long_search_far": 48,
+    "long_turn_cells": 6000,
+    "long_search_idle_seconds": 2.0,
+    "no_way_cells": 400,
+    "no_way_seconds": 60.0,
+    "no_way_reach": 32,
+    "no_way_limit": 8
+  },
   "hauling": {
     "__comment_route_cache": "Bounded shared pickup/delivery searches. Identical geometry resumes across leases and stock changes; navigation changes invalidate proofs. Evicted leases retain their own unfinished frontier. pickup_search_cells: one pickup search ends at whichever of this many nearest loads lying the same way it reaches first (StorageComponent.pickup_group).",
     "route_cache_entries": 64,
@@ -316,7 +352,10 @@
     "fruit_route_cells": 512,
     "fruit_candidate_limit": 16,
     "pickup_time_seconds": 0.75,
-    "deposit_time_seconds": 0.65
+    "deposit_time_seconds": 0.65,
+    "__comment_proven_routes": "Proven routes (doc 31): a haul whose way to its first load, or from there to the store, is proven_route_steps steps or more walks that way as the scheduler proved it, not a way searched afresh (which opens 6,000 cells at most and loses a long way round). A dwarf that lifted its load from another side joins the proven way by a search of proven_join_nodes cells at most.",
+    "proven_route_steps": 64,
+    "proven_join_nodes": 400
   },
   "recreation": {
     "search_radius": 24.0,

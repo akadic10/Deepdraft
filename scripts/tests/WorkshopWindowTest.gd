@@ -9,6 +9,8 @@ extends "res://scripts/tests/WorkerCraftingTest.gd"
 ## - its line says who crafts there, from the careers of all those recipes: one career by name, and
 ##   the crude workbench's five as Workers and four trades, each named in its Crafter row and after
 ##   its description, which the panel shows on hover;
+## - its action lists only what is made at it, with a line saying so and Show all (the owner,
+##   2026-11-24: "Dried mushrooms show up on the fishing rack as a recipe, that is wrong");
 ## - a piece nothing is made at has no such action.
 const RECIPE := "base:recipe:"
 const FURNITURE := "base:furniture:"
@@ -62,8 +64,49 @@ func _run() -> void:
 		await _frames(5)
 		_expect(manager.is_open("craft") and panel.section_id == String(row[3]) and panel.selected == RECIPE + String(row[2]),
 			"its action opens the %s page at the %s: %s, %s" % [row[3], String(row[2]).replace("_", " "), panel.section_id, panel.selected])
+		# The list holds only what is made at this workshop, and says so; Show all gives the page back.
+		var page: Array = content.recipes.values().filter(func(recipe: Dictionary) -> bool: return String(recipe.get("section", "rudimentary")) == String(row[3])) \
+			.map(func(recipe: Dictionary) -> String: return String(recipe.id))
+		var here: Array = content.recipes_at(key).map(func(recipe: Dictionary) -> String: return String(recipe.id)).filter(func(recipe_id: String) -> bool: return recipe_id in page)
+		var listed: Array = panel._recipes._tiles.keys()
+		_expect(panel.made_at == key and listed.size() == here.size() and here.all(func(recipe_id: String) -> bool: return recipe_id in listed),
+			"its list holds only what is made at the %s: %s" % [String(row[0]).replace("_", " "), listed])
+		_expect(panel._made_at_row.visible and panel._made_at_label.text == "MADE AT THE " + String(defs[key].display_name).to_upper(),
+			"and says where: %s" % panel._made_at_label.text)
+		(panel._made_at_row.get_meta("button") as Button).pressed.emit()
+		await _frames(2)
+		listed = panel._recipes._tiles.keys()
+		_expect(panel.made_at.is_empty() and not panel._made_at_row.visible and listed.size() == page.size() and panel.selected == RECIPE + String(row[2]),
+			"Show all lists the whole %s page again, the recipe still picked: %d of %d" % [row[3], listed.size(), page.size()])
 		manager.close("craft")
 		await _frames(2)
+	# The owner, 2026-11-24: "Dried mushrooms show up on the fishing rack as a recipe, that is wrong".
+	# The fish rack lists dried fish alone and the mushroom rack dried mushrooms alone; the page
+	# they share lists both, and another career's page or the dock's Craft button ends the hold.
+	var racks := {}
+	for piece in furniture._installed.values(): racks[piece.furniture_key] = "installed:%d" % piece.installed_id
+	furniture.perform_explorer_action(racks[FURNITURE + "drying_rack"], "craft")
+	await _frames(3)
+	_expect(panel._recipes._tiles.keys() == [RECIPE + "dried_fish"], "the fish rack lists dried fish and nothing else: %s" % [panel._recipes._tiles.keys()])
+	furniture.perform_explorer_action(racks[FURNITURE + "mushroom_rack"], "craft")
+	await _frames(3)
+	_expect(panel._recipes._tiles.keys() == [RECIPE + "dried_mushrooms"], "the mushroom rack lists dried mushrooms and nothing else: %s" % [panel._recipes._tiles.keys()])
+	panel.select_section("carpenter")
+	await _frames(2)
+	_expect(panel.made_at.is_empty() and panel._recipes._tiles.size() > 3, "another career's page is listed whole")
+	furniture.perform_explorer_action(racks[FURNITURE + "drying_rack"], "craft")
+	await _frames(3)
+	dock.open_crafting("", "ranger")
+	await _frames(3)
+	_expect(panel.made_at.is_empty() and panel._recipes._tiles.has(RECIPE + "dried_fish") and panel._recipes._tiles.has(RECIPE + "dried_mushrooms"),
+		"opened from the dock, the Ranger's page lists both again: %s" % [panel._recipes._tiles.keys()])
+	furniture.perform_explorer_action(racks[FURNITURE + "drying_rack"], "craft")
+	await _frames(3)
+	panel.select_recipe(RECIPE + "dried_mushrooms")
+	await _frames(2)
+	_expect(panel.made_at.is_empty() and panel.selected == RECIPE + "dried_mushrooms", "a recipe made elsewhere, picked from outside the list, shows the whole page")
+	manager.close("craft")
+	await _frames(2)
 	# The line fits the compact panel's tag on a small screen too (CompactObjectPanel.METRICS[false]:
 	# 260 wide less the tag's own edges, at size 15).
 	var tag: StyleBox = UITheme.cell_style("tag_fine", 2)
@@ -84,5 +127,5 @@ func _run() -> void:
 	var leaving: Dictionary = furniture.get_explorer_data("installed:%d" % bench.installed_id)
 	_expect(not leaving.actions.any(func(action: Dictionary) -> bool: return action.id == "craft"), "a workbench marked for uninstall offers no crafting")
 	for failure in failures: push_error(failure)
-	if failures.is_empty(): print("WORKSHOP_WINDOW_OK: no piece names a recipe; seven workshops by their recipes; each action opens at the first recipe made there; who crafts there, five at the workbench; a stool is no workshop")
+	if failures.is_empty(): print("WORKSHOP_WINDOW_OK: no piece names a recipe; seven workshops by their recipes; each action opens at the first recipe made there and lists only what is made there; who crafts there, five at the workbench; a stool is no workshop")
 	quit(0 if failures.is_empty() else 1)

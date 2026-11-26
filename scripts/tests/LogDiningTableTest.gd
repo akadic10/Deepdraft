@@ -3,7 +3,7 @@ extends "res://scripts/tests/DwarfDiningTest.gd"
 const LOG_TABLE := "base:furniture:dining_table"
 const LOG_TABLE_ITEM := "base:item:dining_table"
 const LOG_TABLE_RECIPE := "base:recipe:dining_table"
-const PINE_PLANK := "base:item:pine_plank"   # the table is a plank piece since doc 308; its key is unchanged
+const PINE_PLANK := "base:item:pine_plank"   # the table is a plank piece since doc 308
 
 func _run() -> void:
 	create_timer(150).timeout.connect(func(): push_error("Log dining table test timed out"); quit(1))

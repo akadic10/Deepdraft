@@ -71,8 +71,10 @@ Roles are semantic names (`wood`, `bark`, `grain`, `rope`, `hay`, `stone`, `iron
 Keep wood swatches for wood only, or hay and stone would recolour with the wood. Stone
 furniture uses the worked-stone roles (`stone_skin`, `stone_skin_top`, `stone_skin_dark`,
 `stone_fresh`, `stone_fresh_dark` and `stone_cleft`; doc 301): the mason's bench, the stone
-stool and the basic smelter. The stone heads of the dwarves' hand tools use them too (doc
-301), and the starter tools on the ground carry the same colours (`hearthblock_goods.STONE`).
+stool, the basic smelter, the fire stone, the campfire, the anvil stone and the hearth (the
+list is doc 64's, "Stone is drawn as wood is"). The stone heads of the dwarves' hand tools
+use them too (doc 301), and the starter tools on the ground carry the same colours
+(`hearthblock_goods.STONE`).
 
 The log stool is two models. `log_stool` (`tier1.mjs`) is the furniture and what the Place,
 Move and Pack up icons replay. `stool` (`proposal.mjs`) builds no piece: stored logs replay it
@@ -225,7 +227,7 @@ python3 tools/run_offscreen.py [--save] res://tools/<Script>.gd [the script's ar
   `ImageChops.difference(a, b).getbbox()` looks only at alpha when a picture has it, so it
   calls a recoloured picture unchanged.
 - **A fresh render of an unchanged picture** can differ from the installed file in a few
-  pixels by a few colour steps: files rendered long ago, and the hearth, whose flame's foot
+  pixels by a few colour steps: files rendered long ago, and the fire stone, whose flame's foot
   moves by two pixels with which pieces share the run. Put such files back, and keep a fresh
   file only when its design or its colours changed.
 

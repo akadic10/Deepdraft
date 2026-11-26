@@ -1,5 +1,5 @@
 {
-  "__note": "Permanent time and view controls. Hearthblock icons (assets/ui/icons, doc 259) on the system family tile; labels appear on hover/focus. key_action names the input action whose key the hover card shows (doc 260). A view's view_name and view_line are its banner at the top centre while it is on (doc 23, \"Views\"): what it is and what it shows.",
+  "__note": "Permanent time and view controls. Hearthblock icons (assets/ui/icons, doc 259) on the system family tile; labels appear on hover or focus, and under the pictures while the First steps card shows. key_action names the input action whose key the hover card shows (doc 260). A view's view_name and view_line are its banner at the top centre while it is on (doc 23, \"Views\"): what it is and what it shows.",
   "xray": {
     "readability_floor": 0.22,
     "background_color": "#19252b",

@@ -14,7 +14,7 @@ under `assets/models/characters/dwarves/` plus the two work tools. The parts are
 - a cuffed square boot;
 - all 14 hairstyles, 7 beards, 8 brow styles and 4 portrait scars.
 
-A dwarf with a trade also wears its hat: five hat GLBs, and each of the 14 hairstyles
+A dwarf with a trade also wears its hat: six hat GLBs, and each of the 14 hairstyles
 once more as it lies under a hat (see [Trade hats](#trade-hats)).
 
 All appearance IDs, pools and save fields are kept. Parts share one frame in world
@@ -546,13 +546,16 @@ item a dwarf collects on promotion (`starter()` in `tools/voxel_assets/hearthblo
   kit is 39 cells long, which is the hook's height, so a longer tool would reach into the floor;
   the copper tools are 27 to 37 (`test_items.py` pins it).
 - **In the hands.** The dwarves still hold the stone tools, but for the Farmer's copper hoe
-  (above): the copper pick, the saw and the chisel in hand are doc 306's step 2. The nine icons that show a hand tool
+  (above): the copper pick in the mining pose, the pull saw with a sawing motion at the
+  carpenter's bench, the chisel under the Stonemason's maul and the careers' icons in copper
+  are still to draw (`00_todo.md`, "The profession path left for later", "Step 2, the tools
+  in hand"). The nine icons that show a hand tool
 (Orders, Mine, Chop, Clear stones, Clear plants, Miner, Carpenter, Stonemason and Blacksmith in
 `icons.mjs`) draw it in worked stone and rope too, each in its own picture: the pickaxe, the
 axe, a hammerstone maul, a stone sickle, the adze biting a split log, a stone point and the
 maul at a Rough Stone knocked square, and the smelter's hollowed boulder with its fire and its
 pot. None of them draws an iron tool before the Blacksmith makes one; the Miner's, the
-Carpenter's and the Stonemason's still show stone tools, which doc 306's step 2 redraws in copper. The Worker's icon replays
+Carpenter's and the Stonemason's still show stone tools, which that same step redraws in copper. The Worker's icon replays
 the axe and the pickaxe themselves.
 
 Both impact points are vertices in the meshes. The contract: the lower grip is the
@@ -581,7 +584,7 @@ To have a fully working male dwarf with all options:
 - **4** scar overlays
 - **Total for males: 27 GLBs**
 
-Add female hair styles (+10 GLBs) and female eyebrows (+4 GLBs) for full gender coverage: **41 GLBs total**, plus the work tools, the five trade hats and the 14 hairstyles as they lie under a hat.
+Add female hair styles (+10 GLBs) and female eyebrows (+4 GLBs) for full gender coverage: **41 GLBs total**, plus the work tools, the six trade hats and the 14 hairstyles as they lie under a hat.
 
 Colours need no extra files: 8 hair and 4 skin colours are runtime tints, 6 eye colours
 show on the portrait glint, and 6 tunic colours are shared recoloured meshes.

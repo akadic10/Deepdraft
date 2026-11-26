@@ -119,11 +119,8 @@ var _health: RefCounted   # DwarfHealth: hit points from Toughness (doc 41 "Heal
 ## Fired when a walk order finishes (arrived) or fails (no path / cleared).
 signal walk_finished(success: bool)
 
-## Movement (step 3b) runs in DwarfMovement. Walk speed and stride stay here
-## as tunable exports; the path state is forwarded for the other components.
-@export var walk_speed: float = 3.4      # defaults overridden by TaskManager movement tuning
-@export var stride_length: float = 1.05  # blocks per step; longer stride keeps a natural cadence
-@export var walk_lean_deg: float = 2.5   # forward body pitch while walking (0 = off)
+## Movement (step 3b) runs in DwarfMovement, which holds the two gaits (task_config.json `movement`);
+## the path state is forwarded for the other components.
 # Used only by the components, which the unused-variable check cannot see.
 @warning_ignore_start("unused_private_class_variable")
 var _move_path: Array[Vector3i]:
@@ -213,10 +210,7 @@ func setup(p_dwarf_id: int, data: Dictionary) -> void:
 	_tastes.setup(data.get("tastes", {}), data.get("found_tastes", []))
 	_mood.tastes = _tastes
 	preload("res://scripts/components/DwarfReadability.gd").attach(self)
-	var movement := TaskManager.get_config_section("movement")
-	walk_speed = float(movement.get("walk_speed",walk_speed))
-	stride_length = float(movement.get("stride_length",stride_length))
-	_movement.foot_lift = float(movement.get("foot_lift",_movement.foot_lift))
+	_movement.configure(TaskManager.get_config_section("movement"))
 
 
 func _process(delta: float) -> void:
@@ -263,7 +257,7 @@ func _tick(delta: float) -> void:
 		_recreation.tick_actor(self,delta * WorldClock.speed)
 		return
 	# With nothing to do, nothing in hand and nowhere to be, a dwarf fetches a better tool of its own
-	# kind when one lies free (doc 318, "Tools find better hands"). It does not break off a walk, a
+	# kind when one lies free (doc 41, "Swapping up"). It does not break off a walk, a
 	# seat or a chat for it: only standing about between them.
 	if current_task_id < 0 and _task_phase == TaskPhase.NONE and _carried_entries.is_empty() and _movement.move_path.is_empty() \
 			and (_idle_behavior == null or String(_idle_behavior.state) == "waiting") and _equipment.begin_swap_if_due(): return
@@ -289,8 +283,8 @@ func receive_task(task_id: int, target_pos: Vector3i, carried_item: Node3D = nul
 	var assignment := TaskManager.get_task(task_id)
 	if assignment == null or assignment.attempt == null: return
 	_work_execution.bind(assignment)
-	# Between jobs is when a dwarf fetches a better tool of its own kind (doc 318, "Tools find
-	# better hands"): a dwarf with work queued is never idle, so it looks as the next job arrives,
+	# Between jobs is when a dwarf fetches a better tool of its own kind (doc 41, "Swapping up"):
+	# a dwarf with work queued is never idle, so it looks as the next job arrives,
 	# and gives that job back when it sets out for the tool.
 	var swapping: bool = not _sleeping and not promotion_pending() and not is_eating() and not is_recreating() \
 		and carried_item == null and _carried_entries.is_empty() and _equipment.begin_swap_if_due()
@@ -796,7 +790,7 @@ func _process_ladder_exit(delta: float) -> void:
 	TaskManager.notify_dwarf_unavailable(dwarf_id)
 	if _movement.ladder_fall_target.x >= 0:
 		var target := Vector3(_movement.ladder_fall_target) + Vector3(.5, 1, .5)
-		global_position = global_position.move_toward(target, walk_speed * delta)
+		global_position = global_position.move_toward(target, travel_speed() * delta)
 		if global_position.is_equal_approx(target):
 			_movement.ladder_fall_target = Vector3i(-1,-1,-1)
 			_movement.clear_path()
@@ -861,6 +855,29 @@ func stop_short_of(contact: Vector3, reach: float) -> void:
 
 func is_walking() -> bool:
 	return _movement.is_walking()
+
+
+## Whether the walk in hand is for its own sake (doc 41, "Pace"): a stroll, a visit, a seat, the cat, a
+## game. Such a walk goes at the walking pace. Every other one hurries: a job, a meal, a bed, an order.
+func strolling() -> bool:
+	if is_recreating(): return true
+	if current_task_id >= 0 or _sleeping or is_eating() or promotion_pending(): return false
+	return _idle_behavior != null and _idle_behavior.owns_walk() and not _idle_behavior.routed_walk()
+
+
+## Looking for its way back to the settlement, or walking it (DwarfIdleBehavior; doc 41, "Going home").
+func heading_home() -> bool:
+	return _idle_behavior != null and _idle_behavior.heading_home()
+
+
+## A meal search found nothing from here: leisure looks for the way home at once, if home is far.
+func ask_home() -> void:
+	if _idle_behavior != null: _idle_behavior.ask_home()
+
+
+## Blocks a second this dwarf covers on open ground now: its pace under its load.
+func travel_speed() -> float:
+	return _movement.travel_speed()
 
 
 # Thin forwarders for the other dwarf components (DwarfMovement / DwarfBodyRig).

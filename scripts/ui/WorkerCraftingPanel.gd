@@ -43,6 +43,7 @@ var controller: Node
 var window: UIWindow
 var selected := ""
 var section_id := "rudimentary"
+var made_at := ""       # a workshop's key while the list holds only what is made there; "" for the whole page
 var maintain := false   # Keep in stock rather than Make now
 var make_count := 1
 var keep_count := 1
@@ -67,6 +68,8 @@ var _columns: HBoxContainer
 var _left: PanelContainer
 var _left_box: VBoxContainer
 var _search: LineEdit
+var _made_at_row: HBoxContainer   # says the list is one workshop's, with Show all
+var _made_at_label: Label
 var _recipe_scroll: ScrollContainer
 var _recipes
 var _no_results: Label
@@ -178,6 +181,23 @@ func _build_recipes() -> Control:
 		_recipe_scroll.scroll_vertical = 0
 		refresh())
 	_left_box.add_child(_search)
+	# Opened from a workshop, the list holds only what is made there, and says so (owner,
+	# 2026-11-24: "Dried mushrooms show up on the fishing rack as a recipe, that is wrong").
+	_made_at_row = HBoxContainer.new()
+	_made_at_row.add_theme_constant_override("separation", 8)
+	_made_at_label = _text("", MEDIUM.small, UITheme.HEARTH_MUTED)
+	UITheme.format_label(_made_at_label, true, MEDIUM.small, UITheme.HAY)
+	_made_at_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_made_at_label.clip_text = true
+	_made_at_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_made_at_row.add_child(_made_at_label)
+	var whole_page := UITheme.make_button("Show all", "", Vector2(86, 28))
+	whole_page.focus_mode = Control.FOCUS_ALL
+	whole_page.pressed.connect(show_made_at.bind(""))
+	_made_at_row.add_child(whole_page)
+	_made_at_row.set_meta("button", whole_page)
+	_made_at_row.visible = false
+	_left_box.add_child(_made_at_row)
 	_recipe_scroll = _scroll()
 	_left_box.add_child(_recipe_scroll)
 	var list := VBoxContainer.new()
@@ -351,6 +371,7 @@ func select_section(key: String) -> void:
 	if controller == null or not controller.sections.has(key): return
 	if not selected.is_empty(): _last_recipe[section_id] = selected
 	section_id = key
+	made_at = ""
 	_search.text = ""
 	_show_orders = false
 	selected = ""
@@ -371,6 +392,7 @@ func select_recipe(key: String) -> void:
 	var recipe_section := String(controller.recipes[key].get("section", "rudimentary"))
 	if section_id != recipe_section: select_section(recipe_section)
 	if not _matches_search(controller.recipes[key]): _search.text = ""
+	if not _made_here(controller.recipes[key]): made_at = ""
 	selected = key
 	_last_recipe[section_id] = key
 	_show_orders = false
@@ -378,6 +400,21 @@ func select_recipe(key: String) -> void:
 	_draft(key)
 	refresh()
 	_reveal_selected()
+
+
+## Holds the list to the recipes made at one workshop, or shows the whole page again for "".
+## A workshop's window opens crafting this way (doc 44, "Its window's action"), so the fish
+## rack lists dried fish and not the page's other goods. Show all, another career's page or a
+## recipe made elsewhere ends it.
+func show_made_at(workshop_key: String) -> void:
+	made_at = workshop_key
+	_recipe_scroll.scroll_vertical = 0
+	refresh()
+	_reveal_selected()
+
+
+func _made_here(recipe: Dictionary) -> bool:
+	return made_at.is_empty() or String(recipe.get("workshop", "")) == made_at
 
 
 func _reveal_selected() -> void:
@@ -447,6 +484,12 @@ func refresh() -> void:
 	_show_recipes(planned, totals)
 	var showing_orders := _folded and _show_orders and not planned
 	_search.visible = not planned and not showing_orders
+	_made_at_row.visible = _search.visible and not made_at.is_empty()
+	if _made_at_row.visible:
+		var bench: String = controller.bench_name(made_at)
+		_made_at_label.text = ("Made at the %s" % bench).to_upper()
+		_made_at_label.tooltip_text = "Only what is made at the %s is listed." % bench
+		(_made_at_row.get_meta("button") as Button).tooltip_text = "List every recipe on the %s page" % String(section.display_name)
 	_recipe_scroll.visible = not showing_orders
 	_queue_heading.visible = not _folded or showing_orders
 	_queue_scroll.visible = not _folded or showing_orders
@@ -498,7 +541,7 @@ func _show_recipes(planned: bool, totals: Dictionary) -> void:
 	var matches: Array[String] = []
 	if not planned:
 		for recipe: Dictionary in controller.recipes.values():
-			if String(recipe.get("section", "rudimentary")) == section_id and _matches_search(recipe): matches.append(String(recipe.id))
+			if String(recipe.get("section", "rudimentary")) == section_id and _matches_search(recipe) and _made_here(recipe): matches.append(String(recipe.id))
 	_has_matches = not matches.is_empty()
 	if _has_matches and selected not in matches:
 		selected = matches.front()
@@ -611,7 +654,7 @@ func _show_recipe(recipe: Dictionary, totals: Dictionary) -> void:
 		var crafters: Array[DwarfAgent] = controller.crafters(recipe)
 		var career: String = controller.crafter_name(recipe)
 		# A good that carries quality is made by the best of its trade: the tag names them and
-		# how well they would make it (doc 318, "Who makes it").
+		# how well they would make it (doc 31, "The best crafter").
 		var makers: Array[DwarfAgent] = controller.makers(recipe) if ItemQuality.carries(String(recipe.output)) else ([] as Array[DwarfAgent])
 		if not makers.is_empty():
 			tags.append(["✓ %s · %s" % [makers[0].dwarf_name if makers.size() == 1 else "%d %ss" % [makers.size(), career],
@@ -890,7 +933,7 @@ func _apply_size() -> void:
 	_picture.custom_minimum_size = Vector2(float(s.picture), float(s.picture) * 0.9)
 	_title.add_theme_font_size_override("font_size", s.title)
 	for label: Label in [_description, _requirements, _no_results, _planned, _empty]: label.add_theme_font_size_override("font_size", s.body)
-	for label: Label in [_later_heading, _later_words, _hanging_heading, _hanging_words]: label.add_theme_font_size_override("font_size", s.label)
+	for label: Label in [_later_heading, _later_words, _hanging_heading, _hanging_words, _made_at_label]: label.add_theme_font_size_override("font_size", s.label)
 	_flavour.add_theme_font_size_override("font_size", int(s.body))
 	_ingredients_heading.add_theme_font_size_override("font_size", s.label)
 	_queue_heading.add_theme_font_size_override("font_size", s.label)

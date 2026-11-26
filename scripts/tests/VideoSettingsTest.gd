@@ -27,7 +27,7 @@ func _run() -> void:
 	video.preferences_changed.connect(func(): changes[0] += 1)
 	# The defaults are what the game does unaided.
 	for entry: Array in [["display", "borderless"], ["render_scale", 1.0], ["frame_rate", 75], ["vsync", "on"], ["shadows", "high"],
-			["anti_aliasing", "off"], ["ui_scale", "auto"]]:
+			["anti_aliasing", "off"], ["ui_scale", "auto"], ["invert_orbit", "off"], ["orbit_speed", 1.0]]:
 		_expect(_same(video.value(entry[0]), entry[1]), "the default %s is %s (got %s)" % [entry[0], entry[1], video.value(entry[0])])
 	_expect(root.scaling_3d_scale == 1.0 and root.scaling_3d_mode == Viewport.SCALING_3D_MODE_BILINEAR and root.msaa_3d == Viewport.MSAA_DISABLED
 		and root.screen_space_aa == Viewport.SCREEN_SPACE_AA_DISABLED and root.positional_shadow_atlas_size == 4096,
@@ -92,12 +92,12 @@ func _run() -> void:
 	# Malformed choices fall back to the defaults.
 	var bad := ConfigFile.new()
 	for entry: Array in [["display", "sideways"], ["render_scale", "big"], ["frame_rate", -5], ["vsync", true], ["shadows", 3],
-			["anti_aliasing", "msaa_16x"], ["ui_scale", "huge"]]:
+			["anti_aliasing", "msaa_16x"], ["ui_scale", "huge"], ["invert_orbit", "sideways"], ["orbit_speed", "fast"]]:
 		bad.set_value("video", entry[0], entry[1])
 	bad.set_value("window", "size", "large")
 	bad.save(PREFS)
 	video.reload_preferences()
-	for id: String in ["display", "render_scale", "frame_rate", "vsync", "shadows", "anti_aliasing", "ui_scale"]:
+	for id: String in ["display", "render_scale", "frame_rate", "vsync", "shadows", "anti_aliasing", "ui_scale", "invert_orbit", "orbit_speed"]:
 		_expect(_same(video.value(id), video.default_value(id)), "a malformed %s falls back to its default" % id)
 	_expect(root.msaa_3d == Viewport.MSAA_DISABLED and root.scaling_3d_scale == 1.0, "the defaults apply after a malformed file")
 	_check_ui_scale(video)

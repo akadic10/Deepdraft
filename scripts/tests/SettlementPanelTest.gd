@@ -141,7 +141,7 @@ func _test_founded() -> void:
 	_expect(live.dwarves == 3 and live.professions == {"base:profession:worker": 2, "base:profession:miner": 1}
 		and (live.groups.idle as Array).size() == 3, "the page reads the real dwarves, their work and professions: %s" % live)
 	_expect(live.complaint.get("text", "") == "Chilly sleep" and live.complaint.get("count", 0) == 2
-		and live.complaint.get("help", "") == "Warm the sleeping room with a hearth.", "the main complaint, how many share it and what helps: %s" % live.complaint)
+		and live.complaint.get("help", "") == "Warm the sleeping room with a fire stone.", "the main complaint, how many share it and what helps: %s" % live.complaint)
 	var points: Array = dwarves.map(func(dwarf: Node) -> int: return dwarf.get_mood().points())
 	_expect(live.points == roundi((points[0] + points[1] + points[2]) / 3.0), "happiness is the dwarves' average: %s of %s" % [live.points, points])
 	_expect(live.capacity == 0 and _row_text("storage") == "No storage yet", "without storage the row says so")
@@ -153,7 +153,7 @@ func _test_rows() -> void:
 	panel.set_process(false)
 	var colony := {"dwarves": 5, "groups": {"working": ["Guntris"], "resting": ["Ildgra"], "idle": ["Brokk", "Hilde", "Ulfa"]},
 		"professions": {"base:profession:worker": 3, "base:profession:miner": 1, "base:profession:carpenter": 1}, "points": 58,
-		"complaint": {"text": "Chilly sleep", "count": 4, "help": "Warm the sleeping room with a hearth."},
+		"complaint": {"text": "Chilly sleep", "count": 4, "help": "Warm the sleeping room with a fire stone."},
 		"food_days": 6.4, "beds": 5, "used": 105, "capacity": 242, "items": 380}
 	panel.show_colony(colony)
 	_expect(_row_text("dwarves") == "5 dwarves" and _tags("dwarves") == [["1 working", "fine"], ["1 resting", "waiting"], ["3 idle", "waiting"]],
@@ -167,7 +167,7 @@ func _test_rows() -> void:
 		"Storage: cells used, the items stored and room to spare")
 	var happiness: Dictionary = panel._rows.happiness
 	_expect(_row_text("happiness") == "Happy · 58" and happiness.meter.tone == "fine" and happiness.meter.ticks == [0.25, 0.4, 0.54, 0.64]
-		and happiness.note.text == "Main complaint: chilly sleep, 4 dwarves. Warm the sleeping room with a hearth.",
+		and happiness.note.text == "Main complaint: chilly sleep, 4 dwarves. Warm the sleeping room with a fire stone.",
 		"Happiness: the step and points, the steps marked, the main complaint and what helps")
 	_expect(happiness.art.texture.resource_path == "res://assets/ui/icons/mood_happy.png", "the Happiness row wears the colony's face")
 	var badges: Array = panel._badges.get_children().map(func(badge: Node) -> String: return badge.tooltip_text)

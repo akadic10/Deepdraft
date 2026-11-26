@@ -41,6 +41,10 @@ flag. It is a species like the others, but it is not wild.
   cat it has; `pet()` is the cat, or null before the founding; `pets()` is every pet the colony has, in the
   order they came (one today; what Colony dwarves' Pets section lists); `WildlifeManager.find(tree)` finds the
   owner (its group is `WILDLIFE_GROUP`).
+- **By design** (the plan the owner agreed, 2026-11-22): the cat gives happiness only, through the play thought
+  and the night thought (doc 41, "Company"), and never changes work, so it cannot become a chore or an exploit.
+  It never dies, leaves or breeds and its bond never falls, so there is nothing to neglect. Pet furniture and
+  livestock are not opened by it (doc 62, "Pet beds").
 - **It arrives with the flag.** `FlagPlacementController._place_flag` brings it after the Workers, in the
   look the world's seed gives (`pet_look()`; the founding card shows that cat, `pet_picture()`) and under the
   name the founding card's second field holds (doc 23); Events: "3 dwarves and Biscuit the cat have arrived
@@ -71,16 +75,16 @@ flag. It is a species like the others, but it is not wild.
     `route_margin_blocks` nearer, so it finishes a fish before it rots), `StorageComponent.reserve_portion`
     under a claim id no dwarf has (`CatFromStore.CLAIM`, -321: nothing resolves it to a dwarf or lists it as a
     hauler), a withdrawal stand beside the stack, and `take_portion`, which leaves the store for good.
-    **Dwarves come first:** it does not touch the stores while the colony holds fewer days of food than the
-    Colony page calls Short (`ColonyVitals.is_short`: `short_days()`, three, typed once in `settlement_page.json`), and
-    checks again at the store before it takes the fish. It walks there on its own hops by `CatRoute`, an
-    incremental A* over AnimalNavigation (the cat's two cells of clearance, never the dwarves' NavGrid), within
-    twice the radius (`route.detour`) round walls and through doorways, leaning toward its goal (`route.greed`),
-    a trip of 60 hops in `CatFeedingTest`. A stack
-    with no stand it can reach is passed over, six at most. It eats four seconds, head down.
-  - **Fishing, from famished, with no fish it may take** (`CatFishing`). The nearest bank within 24 blocks that
-    it can stand on beside a generated water with fish left (`FishingSystem.water_of_spot`, never in a cave
-    the colony has not found: Hard Rule 11); it sits about a minute (50 to 70 seconds), then
+    **It may always take one** (the owner's choice, 2026-11-26): however little food the colony holds, down to
+    its last fish. The Colony page's Short line plays no part in it. It walks there on its own hops by
+    `CatRoute`, an incremental A* over AnimalNavigation (the cat's two cells of clearance, never the dwarves'
+    NavGrid), within twice the radius (`route.detour`) round walls and through doorways, leaning toward its
+    goal (`route.greed`), a trip of 60 hops in `CatFeedingTest`. A stack with no stand it can reach is passed
+    over, six at most. It eats four seconds, head down.
+  - **Fishing, from famished, when the store has no fish it can reach** (`CatFishing`). The nearest bank
+    within 24 blocks that it can stand on beside a generated water with fish left
+    (`FishingSystem.water_of_spot`, never in a cave the colony has not found: Hard Rule 11); it sits about a
+    minute (50 to 70 seconds), then
     `FishingSystem.draw_fish(water)` takes one fish's worth from that water's stock, saved as a catch is; a
     Fished-out water refuses and the way fails (doc 42 "Fishing"). A catch is eaten on the spot.
   - **Hunting, from famished** (`CatHunting`). A rabbit within 24 blocks or a duck on the bank, chased at a
@@ -92,11 +96,10 @@ flag. It is a species like the others, but it is not wild.
     "predation", which is never hunting pressure. The catch is eaten on the spot.
   - **Nothing works:** a hungry cat waits and sits. Famished for `hint_after_hours` (2) with no way working,
     Events says once for the spell: "Biscuit is hungry. A fish in storage would be welcome." (`cat_hungry`,
-    the cat's icon, its place). While the colony is Short of food (`ColonyVitals.is_short`, the check the store
-    way makes) it says instead: "Biscuit is hungry. Food is short, so Biscuit is leaving what there is to the
-    dwarves." (`cat_hungry_short`), so the line never asks for a fish the cat would not take; `CatFeeding`
-    picks the code, the words are in `event_log.json`. It does not play while it is hungry or a way holds it
-    (`CatAgent.wants_company()`; `is_busy` on each behaviour); nothing hurts it.
+    the cat's icon, its place; `CatFeeding` posts the code, the words are in `event_log.json`). It is the one
+    line, whatever food the colony holds, for a stored fish the cat can reach always feeds it. It does not play
+    while it is hungry or a way holds it (`CatAgent.wants_company()`; `is_busy` on each behaviour); nothing
+    hurts it.
   - **After a meal far from home** (beyond the species' `home_radius`) the cat walks back by a route, round
     walls and through doorways, until it is within `wander.stay_within`: its wander only drifts home, and a
     wall stops it (a cat that ate in a hall behind a wall would live there). It is held meanwhile (`is_busy`).
@@ -116,7 +119,7 @@ flag. It is a species like the others, but it is not wild.
   (`turn_toward`, at most `turn_rate` radians a second) for at most `wait_seconds`, then, as the dwarf comes
   (`begin_play`), holds still under the activity `being_petted` ("Being petted"), faces the dwarf and purrs in
   motion through `_pose`: a body bob, its head lifted to the dwarf above it and its tail up and curling (the
-  numbers are `company.purr`; there are no sounds until step 5). It lets go when the play ends
+  numbers are `company.purr`; there are no sounds yet, see "Not yet" below). It lets go when the play ends
   (`finish_play`, the one place a play completes, which adds the play's bond points and gives back the dwarf's
   tier after them; `release` for a play that did not complete), when the dwarf is freed, when a dwarf has kept it waiting too long, or when its own
   `wants_company()` turns false, and then `hold("sitting", 0)` leaves the wander to choose. The cat is the
@@ -171,7 +174,10 @@ flag. It is a species like the others, but it is not wild.
   `hinted` (its hunger is the shared state's `hunger`); a trip, a claim, a route and a wait after a failure are
   never saved, so a cat restored mid-trip is an ordinary cat with its hunger, and a cat a load replaces gives its
   claim back (`let_go`). Lying beside a bed is its position and `napping`, which are saved.
-- **Not yet:** sounds (doc 321, step 5).
+- **Not yet:** sounds. The cat is silent, and its `feedback` is empty. The plan's fifth step, not built: a purr,
+  and a short meow when the cat is selected or greets a dwarf, from real recordings (CLAUDE.md, "Sound
+  workflow"); it is in `00_todo.md` ("A cat for the colony"), where more cats, by trade or events, wait too.
+  Nothing else waits for the sounds.
 
 **2026-10-15 — Duck body clearance (doc 197):** duck bodies reuse inclusive
 raw-solid/placed-obstacle bounds across updates through AnimalNavigation's existing
@@ -524,6 +530,10 @@ when a hunt kills them. `hit_points` in each species file, read by WildlifeManag
 10, duck 8, deer 40, wolf 60, in the one health model dwarves and doors share (doc 41,
 "Health"). The compact panel shows them on its badge beside a red heart, with "Healthy · 40
 hit points" on hover and in a Health row. Nothing hurts an animal yet, so nothing is saved.
+The colony's cat has no `hit_points` and shows no heart and no Health row (`WildlifeManager`
+adds them only for a species that has the number). It is never hunted, hurt or removed (the
+cat's section, "Protected"); when blows arrive with the Ranger's hunting, keep the cat out of
+them.
 Planned with the Ranger's hunting:
 - a spear blow might do about 15: one for a rabbit, three for a deer;
 - blows wear hit points down, and a struck animal flees as it does today;

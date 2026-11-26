@@ -47,8 +47,6 @@ var _edge_px:     int   = 10
 var _pan_ref_height: float = 135.0   # camera world-Y at default framing; move_speed reads face value here (21_camera.md)
 
 var _rot_speed:   float = 0.5
-var _invert_x:    bool  = false
-var _invert_y:    bool  = false
 var _min_pitch:   float = -85.0
 var _max_pitch:   float = -10.0
 var _orbit_dead_zone: float = 6.0   # pixels of mouse motion before orbit engages (Stonehearth dead zone)
@@ -302,8 +300,6 @@ func _load_settings() -> void:
 	# rotation ─────────────────────────────────────────────────────────────────
 	var rot := d.get("rotation", {}) as Dictionary
 	_rot_speed  = rot.get("rotation_speed",  0.5)
-	_invert_x   = rot.get("invert_x",       false)
-	_invert_y   = rot.get("invert_y",       false)
 	_min_pitch  = rot.get("min_pitch",     -85.0)
 	_max_pitch  = rot.get("max_pitch",     -10.0)
 	_orbit_dead_zone = rot.get("dead_zone_pixels", 6.0)
@@ -590,13 +586,20 @@ func _handle_orbit_motion(mme: InputEventMouseMotion) -> void:
 		if _orbit_dynamic_pivot:
 			_reanchor_orbit_pivot()   # spin around what you're looking at
 
+	# Which way the drag goes, and how fast, are the player's (21_camera.md, Controls): on
+	# Settings' Controls tab, Invert right drag sends the turn, the tilt or both the other way,
+	# and Right drag speed is a share of rotation_speed.
+	var inverted: Variant = VideoSettings.value("invert_orbit")
+	var share: Variant = VideoSettings.value("orbit_speed")
+	var speed := _rot_speed * (float(share) if share is float else 1.0)
+
 	# Horizontal drag → orbit around Y axis (snap — rotation is not smoothed).
 	# Negative sign: dragging right rotates clockwise (natural feel).
-	var dx := mme.relative.x * _rot_speed * (1.0 if _invert_x else -1.0)
+	var dx := mme.relative.x * speed * (1.0 if inverted in ["turn", "both"] else -1.0)
 	_orbit_y += dx
 
-	# Vertical drag → pitch up/down, clamped to safe range.
-	var dy := mme.relative.y * _rot_speed * (-1.0 if _invert_y else 1.0)
+	# Vertical drag → pitch up/down, clamped to safe range: dragging down lowers the camera.
+	var dy := mme.relative.y * speed * (-1.0 if inverted in ["tilt", "both"] else 1.0)
 	_pitch  = clampf(_pitch + dy, _min_pitch, _max_pitch)
 
 

@@ -9,8 +9,10 @@ extends VBoxContainer
 ## - Interface is the UI scale (doc 23): Auto and the steps the window has room for, then,
 ##   under a rule, the scale in effect with the room it leaves and what Auto follows.
 ## - Controls is the key list (data/ui/controls.json): groups in two columns, each entry
-##   what the player does and its keys on keycaps. It has nothing to restore; choosing keys
-##   comes later.
+##   what the player does and its keys on keycaps. A group may instead be a setting: Invert
+##   right drag and Right drag speed (doc 21) stand under Camera, the one with its line and
+##   its choices as blocks across the column, the other with its slider, so the window stays
+##   the size the key list gives it. Choosing keys comes later.
 ## - AmbientAudio and VideoSettings own the values. The page shows them and follows their
 ##   preferences_changed, whoever changed them.
 ## - Every row takes the tallest row's height, and the inset keeps one size on every
@@ -50,9 +52,9 @@ const SECTIONS := ["audio", "interface", "video", "controls"]
 const INTRO := {"audio": "Your audio preferences apply to every colony.",
 	"interface": "The size of the interface, the first steps card and the tips. Changes show at once and apply to every colony.",
 	"video": "Changes show at once and apply to every colony.",
-	"controls": "Every key and mouse control. Choosing your own keys comes later."}
+	"controls": "Every key and mouse control, and the right drag's direction and speed. Choosing your own keys comes later."}
 const RESTORE_TIPS := {"audio": "Restore the original audio mix", "interface": "Restore the original interface settings",
-	"video": "Restore the original video settings"}
+	"video": "Restore the original video settings", "controls": "Restore the original camera controls"}
 const CHANNELS := [["ambience", "Ambience", "Weather, woodland, shoreline and cave sounds"],
 	["effects", "Effects", "Work, wildlife, water, fires and notifications"]]
 const RULE := UITheme.RULE
@@ -65,7 +67,7 @@ const SCROLLBAR := 14.0
 var section := "audio"
 var tabs := {}
 ## Each setting's controls by id: a channel's slider, value and mute; render scale's slider,
-## value and detail; a choice setting's buttons by choice.
+## value and detail; right drag speed's slider and value; a choice setting's buttons by choice.
 var controls := {}
 var back_button: Button
 var restore_button: Button
@@ -92,6 +94,9 @@ var _key_headings: Array[Label] = []
 ## a list of keys shown side by side) and the word between them.
 var _key_rows: Array[Dictionary] = []
 var _keys_size: Dictionary = {}   # the size the keycaps were last built at
+## Each setting among the key list's groups: its id, its block, its line (if it has one) with
+## the line's text, and the box of its choice blocks or of its slider.
+var _key_settings: Array[Dictionary] = []
 
 
 func _init() -> void:
@@ -130,7 +135,7 @@ func _init() -> void:
 	_note.text = "Ambience softens while paused."
 	_sections.audio.add_child(_note)
 	for setting: Dictionary in VideoSettings.settings():
-		_video_row(setting)
+		if VideoSettings.section_of(String(setting.id)) != "controls": _video_row(setting)   # the key list places those
 	_rule(_sections.interface)
 	_scale_note = _label(false, UITheme.HEARTH_MUTED)
 	_sections.interface.add_child(_scale_note)
@@ -164,8 +169,7 @@ func show_section(id: String) -> void:
 		_sections[key].visible = key == id
 		UITheme.show_tab(tabs[key], key == id)
 	_intro.text = INTRO[id]
-	restore_button.visible = id != "controls"
-	restore_button.tooltip_text = RESTORE_TIPS.get(id, "")
+	restore_button.tooltip_text = RESTORE_TIPS[id]
 	show_values()
 
 
@@ -188,16 +192,25 @@ func show_values() -> void:
 	(controls.render_scale.slider as HSlider).set_value_no_signal(scale * 100.0)
 	(controls.render_scale.value as Label).text = "%d%%" % roundi(scale * 100.0)
 	(controls.render_scale.detail as Label).text = "%d × %d" % [world.x, world.y]
+	for entry: Dictionary in _key_settings:
+		var parts: Dictionary = controls[entry.id]
+		if not parts.has("slider"): continue
+		var share: float = VideoSettings.value(entry.id)
+		(parts.slider as HSlider).set_value_no_signal(share * 100.0)
+		(parts.value as Label).text = "%d%%" % roundi(share * 100.0)
 	var width: float = _size.page - INSET_SIDES - 2.0 * _size.pad - SCROLLBAR
 	_scale_note.text = _wrap(_scale_text(), UITheme.body_font(), _size.note, width) + "\n" \
 		+ _wrap("Auto follows this screen's pixel density.", UITheme.body_font(), _size.note, width)
 
 
 ## Where keyboard focus lands: the open section's first control (the chosen UI scale on
-## Interface), or the Controls tab.
+## Interface; on Controls the key list's first setting, its chosen block or its slider).
 func first_focus() -> Control:
 	if section == "audio": return controls.ambience.slider
-	if section == "controls": return tabs.controls
+	if section == "controls":
+		if _key_settings.is_empty(): return tabs.controls
+		var id := String(_key_settings[0].id)
+		return controls[id].get("slider", controls[id].get(VideoSettings.value(id)))
 	if section == "interface": return controls.ui_scale.get(VideoSettings.value("ui_scale"), controls.ui_scale.auto)
 	return controls.display[VideoSettings.value("display")]
 
@@ -216,9 +229,9 @@ func shown_keys(label: String) -> String:
 
 ## Sizes the page for the screen; `height` is the room the menu's frame leaves it. The inset
 ## takes the tallest section, so switching never resizes the window. When the settings' rows
-## (Audio, Interface and Video) do not fit, they drop their lines first. The inset scrolls
-## only for a section that still does not fit, and only that section leaves room for the
-## scrollbar.
+## (Audio, Interface and Video) do not fit, they drop their lines first, and the key list's
+## settings with them. The inset scrolls only for a section that still does not fit, and only
+## that section leaves room for the scrollbar.
 func apply_size(key: String, height: float) -> void:
 	_size = SIZES[key]
 	var s := _size
@@ -341,9 +354,7 @@ func _video_row(setting: Dictionary) -> void:
 	var box := _row(_sections[VideoSettings.section_of(id)], String(setting.title), about)
 	match id:
 		"render_scale":
-			var slider := _slider("RenderScale", "Render scale", float(setting.min) * 100.0, float(setting.max) * 100.0,
-				float(setting.step) * 100.0)
-			slider.value_changed.connect(func(percent: float): VideoSettings.set_value(id, percent / 100.0))
+			var slider := _share_slider(setting)
 			box.add_child(slider)
 			var readout := VBoxContainer.new()
 			readout.add_theme_constant_override("separation", 0)
@@ -426,6 +437,16 @@ func _choice(box: HBoxContainer, id: String, choice: Variant, label: String) -> 
 	controls[id][choice] = button
 
 
+## The slider of a setting kept as a share of 1 (render scale, right drag speed), in percent.
+func _share_slider(setting: Dictionary) -> HSlider:
+	var id := String(setting.id)
+	var title := String(setting.title)
+	var slider := _slider(title.to_pascal_case(), title, float(setting.min) * 100.0, float(setting.max) * 100.0,
+		float(setting.step) * 100.0)
+	slider.value_changed.connect(func(percent: float): VideoSettings.set_value(id, percent / 100.0))
+	return slider
+
+
 func _slider(node_name: String, tip: String, lowest: float, highest: float, step: float) -> HSlider:
 	var slider := HSlider.new()
 	slider.name = node_name
@@ -453,8 +474,7 @@ func _label(display: bool, color: Color) -> Label:
 
 
 func _restore() -> void:
-	if section == "controls": return
-	if section in ["interface", "video"]:
+	if section != "audio":
 		VideoSettings.restore_defaults(section)
 		return
 	AmbientAudio.set_volume("ambience", float(AmbientAudio.config.default_volume))
@@ -465,7 +485,8 @@ func _restore() -> void:
 
 ## The key list (doc 23 "Keys"): the groups in columns, each entry what the player does with
 ## its keys at the right. An input action's keys come from the input map, so the list shows
-## the keys the game uses. The keycaps are built when the page is sized.
+## the keys the game uses. The keycaps are built when the page is sized. A group that names
+## a `setting` shows that setting in the list's place.
 func _build_keys() -> void:
 	_key_columns = HBoxContainer.new()
 	_sections.controls.add_child(_key_columns)
@@ -473,6 +494,9 @@ func _build_keys() -> void:
 		var stack := VBoxContainer.new()
 		_key_columns.add_child(stack)
 		for group: Dictionary in column:
+			if group.has("setting"):
+				_key_setting(stack, String(group.setting))
+				continue
 			var block := VBoxContainer.new()
 			stack.add_child(block)
 			var heading := _label(true, UITheme.CARD_TITLE)
@@ -499,6 +523,39 @@ func _build_keys() -> void:
 					"chords": chords, "joined": String(entry.get("joined", "or"))})
 
 
+## A setting among the key list's groups: its name as the group's heading, its line if it has
+## one, and its choices as blocks across the column, or its slider with the percentage.
+## VideoSettings holds it, as it does the settings' rows.
+func _key_setting(stack: VBoxContainer, id: String) -> void:
+	var setting := VideoSettings.setting(id)
+	var about := String(setting.get("about", ""))
+	var block := VBoxContainer.new()
+	block.mouse_filter = Control.MOUSE_FILTER_PASS   # its line is its tooltip where lines are dropped
+	stack.add_child(block)
+	var heading := _label(true, UITheme.CARD_TITLE)
+	heading.text = String(setting.title)
+	block.add_child(heading)
+	_key_headings.append(heading)
+	var line: Label = null
+	if not about.is_empty():
+		line = _label(false, UITheme.HEARTH_MUTED)
+		block.add_child(line)
+	var box := HBoxContainer.new()
+	block.add_child(box)
+	if setting.has("step"):
+		var slider := _share_slider(setting)
+		box.add_child(slider)
+		var amount := _value_label()
+		box.add_child(amount)
+		controls[id] = {"slider": slider, "value": amount}
+	else:
+		_choice_ids.append(id)
+		controls[id] = {}
+		for choice: Dictionary in setting.choices:
+			_choice(box, id, String(choice.id), String(choice.label))
+	_key_settings.append({"id": id, "block": block, "line": line, "text": about, "box": box})
+
+
 ## Each row's keys on caps of the size's type, with the word between them.
 func _show_keys() -> void:
 	var s := _size
@@ -522,11 +579,13 @@ func _show_keys() -> void:
 # ── Sizes ─────────────────────────────────────────────────────────────────────
 
 ## Choice blocks share the control column evenly. Two choices keep the width of three, so
-## the columns line up from row to row.
+## the columns line up from row to row. The key list sizes its own settings' blocks.
 func _size_blocks(scrollbar: float) -> void:
 	var s := _size
 	var width: float = s.page - INSET_SIDES - 2.0 * s.pad - s.words - s.row_gap - scrollbar
+	var listed := _key_settings.map(func(entry: Dictionary) -> String: return entry.id)
 	for id: String in _choice_ids:
+		if listed.has(id): continue
 		var buttons: Dictionary = controls[id]
 		var count := maxi(buttons.size(), 3)
 		var each := floorf((width - s.block_gap * (count - 1)) / count)
@@ -559,6 +618,23 @@ func _size_keys(scrollbar: float) -> void:
 		words.add_theme_font_size_override("font_size", s.key_text)
 		var room: float = column - keys.get_combined_minimum_size().x - s.block_gap
 		words.text = _wrap(String(row.text), UITheme.body_font(), s.key_text, room)
+	# A setting's blocks share its column, under its line; a slider fills it up to its percentage.
+	for entry: Dictionary in _key_settings:
+		if entry.line != null:
+			var line: Label = entry.line
+			line.add_theme_font_size_override("font_size", s.about)
+			line.text = _wrap(String(entry.text), UITheme.body_font(), s.about, column)
+		var box: HBoxContainer = entry.box
+		box.add_theme_constant_override("separation", s.block_gap)
+		var parts: Dictionary = controls[entry.id]
+		if parts.has("slider"):
+			_dress_slider(parts.slider)
+			_dress_value(parts.value)
+			continue
+		var each := floorf((column - s.block_gap * (parts.size() - 1)) / parts.size())
+		for button: Button in parts.values():
+			button.custom_minimum_size = Vector2(each, s.block)
+			button.add_theme_font_size_override("font_size", s.block_font)
 
 
 ## A row's line under its name, or, when there is no room for it, its tooltip.
@@ -566,6 +642,10 @@ func _show_lines(shown: bool) -> void:
 	for row: Dictionary in _rows:
 		(row.about as Label).visible = shown
 		(row.words as Control).tooltip_text = "" if shown else String(row.text)
+	for entry: Dictionary in _key_settings:
+		if entry.line == null: continue
+		(entry.line as Label).visible = shown
+		(entry.block as Control).tooltip_text = "" if shown else String(entry.text)
 
 
 ## Every row takes the tallest row's height, as in the concept; returns each section's height

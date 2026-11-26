@@ -86,7 +86,8 @@ func update_hint(_origin: Vector3i) -> void:
 		"seat_clearance":"Leave room for a seated dwarf’s head",
 		"seat_access":"Leave an open tile beside or behind the chair",
 		"seat_capacity":"Table chair limit reached — cancel or remove a chair to choose another side",
-		"cell":"This position is occupied or has no clear floor"}
+		"cell":"This position is occupied or has no clear floor",
+		"wall":"Needs solid wall behind it, as high as it is · R turns it"}
 	hint_text = String(hints.get(invalid_reason, "Point at a wall, or aim beside it and press R" if wall else ""))
 	if GridFence.applies(defs.get(key,{})) and valid:
 		hint_text = "Click a tile to place a post · Rails connect neighboring posts · Esc finishes" if GridFence.is_post(defs[key]) else "Point at the gate's opening tile · R rotates · Click to place · Esc finishes"

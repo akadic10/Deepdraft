@@ -23,6 +23,7 @@ var _flora: Node
 var _check_timer := 0.0
 var _snore_timer := 0.0
 var _eyelids: Node3D
+var _far_bed := false   # finding_bed has gone on to the long way to bed (DwarfBedRest.seek_far)
 var bed_rest: RefCounted
 
 func _init(dwarf: DwarfAgent) -> void:
@@ -86,6 +87,7 @@ func begin(restored := false) -> void:
 			if x*x+z*z <= radius*radius: _candidates.append(here+Vector3i(x,0,z))
 	_candidates.sort_custom(func(a: Vector3i,b: Vector3i): return a.distance_squared_to(here) < b.distance_squared_to(here))
 	_cursor = 0
+	_far_bed = false
 	state = "finding_bed" if not bed_rest._options.is_empty() else "searching"
 
 ## Bounded local search: a few candidates per frame, no whole-map A* burst.
@@ -104,11 +106,14 @@ func tick(delta: float) -> bool:
 		begin()
 		return false
 	if state=="finding_bed":
-		var result: int = bed_rest.seek()
+		var result: int = bed_rest.seek_far(config) if _far_bed else bed_rest.seek()
 		if result==1:
 			goal = bed_rest.goal
 			state = "travelling_bed"
-		elif result<0: state = "searching"
+		elif result<0:
+			# No bed by a short search: the long way to the dwarf's own, before the ground (doc 41).
+			if not _far_bed and bed_rest.begin_far(): _far_bed = true
+			else: state = "searching"
 		return false
 	if state=="travelling_bed":
 		if not bed_rest.valid():

@@ -25,7 +25,7 @@ func _run() -> void:
 	_put("door_2", Vector3i(63, 20, 60))
 	_put("log_bed", Vector3i(62, 20, 64))
 	_put("torch", Vector3i(68, 20, 64))
-	_put("hearth", Vector3i(67, 20, 67))
+	_put("fire_stone", Vector3i(67, 20, 67))
 	_put("bench", Vector3i(68, 20, 61), 1)
 	drops.spawn_drop(STONE, 1, Vector3i(61, 21, 62))
 	_walls(80, 89, 60, 69)

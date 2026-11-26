@@ -170,7 +170,7 @@ func _check_crafting() -> void:
 	_expect(saved.loose.any(func(entry: Dictionary) -> bool: return String(entry.get("material_id", "")) == OAK_WOOD + "#fine")
 		and validator._validate(saved, validator.SCENE.items, "items", root.get_node("SaveManager")._capture_catalogs()).is_empty(),
 		"a loose Fine pick saves with its make, and the save check takes it")
-	# How a tier shows, the owner's pick: the good's tile takes the tier's colour (doc 318, "The mark").
+	# How a tier shows, the owner's pick: the good's tile takes the tier's colour (doc 23, "A tier's tile").
 	if poor != null and fine != null:
 		_expect(drops.get_explorer_data(fine).get("tile") == quality.tile("fine") and drops.get_explorer_data(poor).get("tile") == quality.tile("poor"),
 			"the selected pick's panel takes its tier's tile colour")
@@ -277,7 +277,7 @@ func _check_travel() -> void:
 
 
 ## A dwarf with nothing to do swaps the tool in hand for a better one of its kind when one lies
-## free, and sets the old one down as a spare (doc 318, "Tools find better hands").
+## free, and sets the old one down as a spare (doc 41, "Swapping up").
 func _check_swap() -> void:
 	var gear = worker.get_equipment()
 	var inspection = load("res://scripts/components/DwarfInspection.gd")

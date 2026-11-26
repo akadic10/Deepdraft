@@ -137,7 +137,7 @@
             {
               "item": "base:item:apple_seed",
               "count": 1,
-              "chance": 0.25
+              "chance": 1.0
             }
           ]
         }
@@ -192,7 +192,7 @@
             {
               "item": "base:item:apple_seed",
               "count": 2,
-              "chance": 0.4
+              "chance": 1.0
             }
           ]
         }

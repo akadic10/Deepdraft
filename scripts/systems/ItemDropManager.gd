@@ -437,7 +437,7 @@ func snapshot_has_cell(snapshot: Dictionary, cell: Vector3i) -> bool:
 ## spoil_margin (blocks, food only): older food counts that much nearer when fully spoilt,
 ## so meals take it first (doc 41 "Eating"). quality_margin (blocks): a good counts that much
 ## nearer for each tier of quality above Standard, so a dwarf takes the best tool before the
-## nearest (doc 318, "Tools find better hands"). key_margins (blocks, by item key): a good of
+## nearest (doc 41, "Swapping up"). key_margins (blocks, by item key): a good of
 ## that key counts that much nearer, so a dwarf takes a kind of food it has gone without before
 ## the nearest (doc 41, "A balanced diet"). query.score holds the chosen item's.
 func advance_material_quote(keys: Array[String], from: Vector3i, query: Dictionary, deadline: int, excluded: Dictionary,
@@ -1007,7 +1007,7 @@ func get_explorer_data(id: Variant) -> Dictionary:
 	# on the badge, and where it stands.
 	data.family = "settlement"
 	data.picture = Pictures.of(key)   # a packed piece shows its furniture's picture
-	# A good's quality colours its picture tile (doc 318, "The mark"); Standard keeps the family's.
+	# A good's quality colours its picture tile (doc 23, "A tier's tile"); Standard keeps the family's.
 	var quality_tile := ItemQuality.tile(ItemQuality.of_item(id))
 	if quality_tile.a > 0.0: data.tile = quality_tile
 	# A crate's key number is what it holds, also for the one piece of furniture kept in crates

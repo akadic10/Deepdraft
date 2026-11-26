@@ -5,11 +5,9 @@ extends "res://scripts/components/CatMeal.gd"
 ## which ranks an older stack nearer, so the cat finishes a fish before it rots), the portion claim
 ## (StorageComponent.reserve_portion) and a withdrawal stand beside it. It walks there on its own hops
 ## (CatRoute: the cat's navigation, never the dwarves'), takes the portion, which is gone from the store
-## for good, and eats it, head down. Dwarves come first: it does not touch the stores while the colony
-## holds fewer days of food than the Colony page calls Short (ColonyVitals), and checks again at the
-## store before it takes the fish. Tuning is `feeding.store` in cat.json.
+## for good, and eats it, head down. It may always take one, however little food the colony holds (the
+## owner, 2026-11-26). Tuning is `feeding.store` in cat.json.
 
-const Vitals = preload("res://scripts/components/ColonyVitals.gd")
 const Navigation = preload("res://scripts/components/AnimalNavigation.gd")
 ## The claim the cat holds on a stored portion, where a dwarf holds one by its id. A dwarf's id is never
 ## negative, so no dwarf can ever hold this one: storage only keys the claim by it (nothing resolves it to a
@@ -37,7 +35,7 @@ func begin(cat: Node3D, feeding: Dictionary) -> Result:
 	_feeding = feeding
 	_settings = feeding.store
 	_items = ItemDropManager.find(cat.get_tree())
-	if _items == null or Vitals.is_short(cat.get_tree()): return Result.FAILED
+	if _items == null: return Result.FAILED
 	_keys = []
 	for key: String in _items.edible_keys():
 		if String(_items.food_definition(key).get("kind", "")) == String(feeding.food_kind): _keys.append(key)
@@ -119,9 +117,8 @@ func _walk(cat: Node3D) -> Result:
 	return Result.RUNNING
 
 
-## At the store: the colony must still have its days of food; then the portion leaves the store for good.
+## At the store: the portion leaves it for good, and the cat eats.
 func _take(cat: Node3D) -> Result:
-	if Vitals.is_short(cat.get_tree()): return Result.FAILED
 	var toward: Vector3 = _source.withdrawal_contact(_quote.slot)
 	var portion: Node3D = _source.take_portion(_token, CLAIM, cat.cell + Vector3i.DOWN)
 	if portion == null: return Result.FAILED

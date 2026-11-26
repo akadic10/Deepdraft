@@ -6,7 +6,7 @@ extends "res://scripts/tests/WorkerCraftingTest.gd"
 ## limit, sets them down together and keeps the batch's last log in hand to work.
 const BED_RECIPE := "base:recipe:log_bed"
 const BED_ITEM := "base:item:log_bed"
-const HEARTH_RECIPE := "base:recipe:hearth"
+const HEARTH_RECIPE := "base:recipe:fire_stone"
 var deliveries := 0
 var most_carried := 0
 var _last_phase := -1

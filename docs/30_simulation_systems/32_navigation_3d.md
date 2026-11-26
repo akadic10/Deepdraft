@@ -119,6 +119,11 @@ where a river is level with its banks the deck goes one block higher, with a log
 each bank as a one-block step (`LogCrossingTest`). The log bridge furniture, which
 registered deck supports over the water, was retired on 2026-10-27.
 
+A crossing does not hold the river back while the water runs free under it (doc 33,
+"Under a deck"). The starter settlement has one: two logs wide, where the river is five
+blocks across beside the camp (doc 13, "The starter settlement"). A job across water with
+no crossing reads "No way found" (doc 31).
+
 ## Entity Obstacles
 
 Placed entities (trees, workshops, boulders, furniture — see `12_world_grid.md`) are **not** stored in the terrain grid. The A* walkability check must therefore query two sources:
@@ -199,7 +204,9 @@ in NavGrid. They are scene-owned structures, not terrain block types.
 clear installed rungs. Only completed height is registered, so builders extend
 tall routes from below without granting early access to the top. Vertical
 movement costs reflect the slower climbing speed; ordinary floor smoothing
-cannot skip over air. Hauling uses these same paths.
+cannot skip over air. Hauling uses these same paths. A ladder's
+`climb_speed_multiplier` is a share of the pace in hand (doc 41, "Pace"), so a
+hurrying dwarf climbs faster too and the cost stays true at either gait.
 
 Closing routes allow occupants to leave and workers to dismantle from the top,
 while rejecting new through traffic. Interruptions/sleep return an actor to a
@@ -276,10 +283,33 @@ uses the nearest goal height.
 - Active dwarf walks also revalidate their current segment when navigation or
   the target waypoint changes. Flat shortcuts check every sampled floor along
   the segment; steps and ladders retain exact waypoints. A blocked segment
-  replans to the same destination, or reports failure through the normal task
-  cleanup. Failure clears the old walk before callbacks run, preserving any
+  is walked round (next point), else replans to the same destination, or reports
+  failure through the normal task cleanup. Failure clears the old walk before callbacks run, preserving any
   replacement route assigned by a callback. Unrelated changes do not start a
   fresh A* search when the current segment remains clear.
+- **A walk keeps its way** (2026-11-25, doc 325; `DwarfMovement._rejoin_route`). A replan
+  is a search begun afresh, and `find_path` opens 6,000 cells at most. A way proven by a
+  longer search (a meal's, a haul's, the walk home) was lost that way at the first changed
+  cell, or at a corner cut too fine: string-pulling approves a straight line by samples a
+  quarter block apart, the same line is sampled again from wherever the dwarf stands when
+  anything on the map changes, and beside running water something changes every frame.
+  In the season run of 2026-11-25 a dwarf found its 215-step way to a meal three times
+  and lost it at once each time. A blocked segment is now walked round and the rest of the
+  way kept:
+  - The walk looks at its own way's cells, from the last waypoint it stood on to
+    `REJOIN_PAST` (8) past the one it was walking to, nearest first, and searches to each of
+    the nearest `REJOIN_CELLS` (3) that can be stood on, opening `REJOIN_NODES` (600) cells
+    at most. The first it reaches is joined to the rest of the way as it was proved. Where a
+    cell of the way is itself blocked, the walk rejoins past it, never before.
+  - It keeps the walk's leisure rooms (`_floor_filter`) and its owner: a meal, a haul or a
+    game hears nothing. It keeps the stop-short spot unless the way round now ends in a step
+    up or down, which a dwarf may not stop short of.
+  - It gives way to the replan when the walk's end is itself blocked (a walk with no way to
+    keep stops at once, as before), when no way cell is reached, or when the walk has gone
+    round `REJOIN_TRIES` (2) times without reaching a waypoint.
+  - The walk home (doc 41, "Going home") has no replan: leisure hears that it failed and
+    asks again later.
+  `DwarfLongWayTest` puts a rock on a dwarf's line 200 steps from its meal.
 - A ladder change clears the path cache, but a walk replans only if its remaining route
   crosses a rung that changed (`NavGrid.ladder_change_touches`). Adding or removing a section
   changes only those rungs, so a new ladder reroutes only a walk through them. The ladder's
@@ -301,8 +331,10 @@ uses the nearest goal height.
   destination pocket. That check is skipped while any ladder is closing,
   because a closing route is one-way (`NavGrid._new_approach_probe`). Reaching the
   forward limit means reachability unknown (`ProbeResult.BUDGET_EXHAUSTED`), not a proven
-  missing route; how scheduler searches widen the allowance before backing off is in
-  doc 31 ("Search fairness"). A search records
+  missing route. A search whose caller names a ceiling (`search_ceiling`, set by
+  `WorkRouteProbe` from `supervision.maximum_search_nodes`, 24,000) widens instead: the grid
+  doubles its limit each time it is reached, keeping the frontier, and only at the ceiling
+  is it unknown (doc 31, "Search fairness"). A search records
   every chunk it examines, rejected neighbours and clearance cells included, so
   relevant chunk/occupancy edits (even one that opens an approach it rejected) and
   ladder changes invalidate it; unrelated terrain changes preserve progress
@@ -327,6 +359,108 @@ both directions and on ordinary/faster ladders. This coverage did not establish
 the cause of the original mining-face visual-overlap report (issue 002, its write-up now in
 git history). Alen provisionally closed that report on 2026-10-12; reopen only if the player
 reports it again.
+
+## Known ways (2026-11-26, doc 326)
+
+A long way that a search has found is kept, and later searches between places near its two
+ends ride it instead of crossing the same ground again. Before, every search began from
+nothing: in the starter settlement, with wood felled 200 steps from the store, each free
+dwarf searched 6,000 to 10,000 cells to each group of logs and as many again back to the
+store, for every trip, and up to 24 such searches shared the scheduler's one millisecond a
+frame. None ended, and no log was carried in (doc 31, "Far hauls").
+
+- **Which ways are kept** (`NavGrid.remember_way`). Any way of `ways.min_steps` (48) steps or
+  more that a search finds: a job's, a dwarf's own, or a walk's. Sixteen at most
+  (`limit`), the least lately ridden dropped first. A way that adds fewer than `new_cells`
+  (24) cells to one already kept renews that one. Only searched ways are kept, never one
+  put together from a ride, so every stretch of a kept way was the shortest there was when
+  it was found.
+- **Who rides.** The caller says so (`WorkRouteProbe.advance_job`, `advance_walk`):
+  - a job's search: the scheduler's probes and the fetch, craft and construction planners;
+  - a dwarf's own long walk: to a meal, to bed, home (doc 41);
+  - a walk of full allowance (`find_path` with 6,000 cells), far goals first and near ones
+    after the plain search has failed, so a walk back along a known way costs a few hundred
+    cells where it used to open 6,000 and find nothing.
+  A search that measures a distance does not ride: a meal's seat, home ground, foraging, a
+  game, a fruit spur, a promotion's tool, a newcomer's road. Neither does a search with a
+  small allowance of its own (a join, a way round).
+- **How.** Every `station_step`-th (8th) cell of a way, and each end, is a station.
+  - A way is taken when the search's start and its goals each lie within `join_reach` (48)
+    blocks, by the estimate, of one of its stations, with `min_ride` (24) or more of the way
+    between the two. Of several ways the shortest by the estimate is taken.
+  - Each end is joined by a small search to the cells within eight of one station: forwards
+    from the start, backwards from every goal at once. Its size follows the distance (12
+    cells a block and 64 more, `join_cells` 600 at most).
+  - The nearest station by the estimate may lie across a cliff, so up to `join_tries` (3)
+    are tried, nearest first, none beside one already taken.
+  - The answer is the join from the start, the stretch of the way between, and the goal's
+    join walked backwards, with any loop cut out. It ends at a goal that still stands: a
+    hauler's search loses the stands of loads claimed while it runs.
+  - A way that cannot be joined is left and the search goes on as if it were not there. An
+    end that could not be joined is not tried again for `join_retry_seconds` (30).
+- **When a search looks at the ways.** At once when its goal lies `far` (32) blocks or more
+  off; after it has opened `try_after_cells` (300) when the goal is nearer; and again
+  whenever a way is kept or dropped.
+- **A ride is a walk, not the shortest walk.** It is longer by its two joins at most. In the
+  test's pocket a ride of 180 steps is within 30 of the shortest. A caller that needs the
+  shortest does not ask for ways.
+- **How long a way is kept.**
+  - `keep_seconds` (300 real seconds), so that a shorter way opened since is found by the
+    next search. A way renewed by a fresh search starts its time again.
+  - A ladder added or removed drops them all, and none is kept while a ladder is closing,
+    since a kept way is walked both ways.
+  - Ground that changes in a chunk the way crosses only marks it. Before its next use each
+    of its steps is checked again by the search's own rules (`_step_ok`), and it is dropped
+    only if one is broken. A tree felled beside it or water rising and falling in a river
+    nearby leaves it.
+- **A search that rode** depends on the way's chunks as on its own, so a proof made by a
+  ride falls out of date like any other.
+
+### Long searches take turns
+
+- A job's search is long once it has opened `long_search_cells` (400), or from the start
+  when its goal lies `long_search_far` (48) blocks or more off (`NavGrid.is_long_search`).
+- **One long search advances at a time.** Another that asks gives the holder its slice
+  instead and waits for what it finds. Before, the scheduler's turns went round every
+  search equally, so twenty searches each took twenty times as long and the dwarf each
+  was begun for had moved on before any ended.
+- **The turn passes on** when the holder ends or falls out of date. To a search it would
+  not answer, it also passes after `long_turn_cells` (6,000) cells or when nobody has
+  advanced the holder for `long_search_idle_seconds` (2). So a search for a place out of
+  reach, which runs to 24,000 cells, cannot keep a search for wood waiting for long.
+- **A long search is the grid's.** One set aside unfinished is kept (four of them) and taken
+  up again by a search it would answer: one that starts on ground it has covered, for the
+  same goal or one within `no_way_reach`. So the ground a long search has covered is not
+  lost when the dwarf it was begun for walks on or takes other work, and what it finds
+  serves whoever asks next.
+- A dwarf's own search (a meal, a bed, the way home) takes no turns. A need never waits
+  behind the scheduler's work.
+
+### No way found, remembered
+
+- A job's search of `no_way_cells` (400) or more that ends without a way is remembered for
+  `no_way_seconds` (60 real seconds), eight of them at most (`NavGrid._remember_no_way`).
+- **What it answers.** A job's search that starts on ground the remembered one covered, for
+  the same goal or for a goal within `no_way_reach` (32) blocks that it did not reach
+  either, has the same answer at once and opens nothing.
+  - A search that ran out of ground altogether (a sealed place) answers for every goal it
+    did not reach.
+  - A goal it did reach is searched as ever.
+- **Why.** In the starter settlement six bushes were marked across the river. Each free
+  dwarf, from each cell it stood on, searched to the limit of 24,000 cells for each of
+  them, again after every backoff. That took most of the scheduler's search time and held
+  every free dwarf for planning at 269 of 275 looks.
+- **What it does not know.** A search stopped at its limit proved only that the goal is not
+  within the ground it covered. A goal beside it could be reached by a search of its own
+  that goes a little further. The answer is given all the same and lasts a minute; the
+  goals of a group then take turns at being the one searched for.
+- **Ground that changes does not drop it.** Only its time and a ladder do. A crossing built
+  to a marked tree is noticed within the minute and the job's own backoff.
+
+`KnownWaysTest` (navigation area) covers the ride and its walk, changed ground, the turns,
+the remembered answers and a search taken up again, in the long-way fixture's walled
+pocket and a sealed yard. Settings: `ways` in `task_config.json`, handed to the grid by
+`TaskManager`.
 
 ---
 

@@ -112,7 +112,7 @@ Blocks are declared inside a structured data file using a nested **Namespaced St
 
 ### Registry JSON Format (`res://data/terrain/terrain_blocks.json`)
 
-Keys use the `base:terrain:` namespace. Each definition carries `kind`, `hex_color`, and `hardness`. The file has a single top-level `block_types` object (41 blocks: `void`, `bedrock`, `rock:rock01`–`rock11`, `surface:grass`, `surface:dirt`, `soil:cave`, `ore:*`, `gem:*`, `water:source`, and the twelve built logs `base:construction:log:<wood>:<up|x|z>` for oak, pine, juniper and apple).
+Keys use the `base:terrain:` namespace. Each definition carries `kind`, `hex_color`, and `hardness`. The file has a single top-level `block_types` object (42 blocks: `void`, `bedrock`, `rock:rock01`–`rock11`, `surface:grass`, `surface:dirt`, `soil:cave`, `soil:tilled` (ground a Farmer has hoed for a field, of the `dirt` kind; doc 42, "Fields"), `ore:*`, `gem:*`, `water:source`, and the twelve built logs `base:construction:log:<wood>:<up|x|z>` for oak, pine, juniper and apple).
 
 ```json
 {
@@ -129,7 +129,7 @@ Keys use the `base:terrain:` namespace. Each definition carries `kind`, `hex_col
     },
     "base:terrain:rock:rock06": {
       "kind": "rock",
-      "hex_color": "#424F5A",
+      "hex_color": "#727C82",
       "hardness": 3
     },
     "base:terrain:ore:iron": {
@@ -174,7 +174,7 @@ Runtime integer IDs must never cross the save boundary. Saves are not migrated d
 development: a save whose `schema_version` differs from the game's is rejected, and so
 is one whose shape doesn't match the current validator. A save that names content the
 game no longer defines (an unknown block, material, furniture piece, item, worker recipe,
-tree species or stage, planted bush, a dwarf's profession, trait or tool, a crafting order's
+tree species or stage, planted bush, field crop, a dwarf's profession, trait or tool, a crafting order's
 ingredient or a batch's material) is rejected too, before the scene exists: the validator
 checks those keys against `BlockRegistry`, `CraftMaterials`, `SurfaceDetailRegistry`,
 `ContentRegistry` and `DwarfAssets`, and restore code never skips unknown ids. The dwarf and
@@ -249,7 +249,7 @@ Entity meshes use world units, **1 unit = 1 block**, with root scale 1. A tree 4
 - **Damage**: `entity.take_damage(amount)` — reduces the entity's health value.
 - **Death**: When health reaches 0: (1) loot items spawn at the entity's grid position, (2) the node is freed, (3) PlacedEntityRegistry removes the entry. **Nothing in the terrain grid is modified.**
 
-### Save Format (schema version 3)
+### Save Format (schema version 4)
 
 `SaveManager` owns the manual JSON at `user://saves/quicksave.json`, the independent
 five-minute JSON at `user://saves/autosave.json`, and the player's named saves in
@@ -263,7 +263,7 @@ state. An abridged example: a real save carries every owner's section, and the v
 
 ```json
 {
-  "schema_version": 3,
+  "schema_version": 4,
   "project": "Deepdraft",
   "saved_at_utc": "2026-07-18T12:00:00Z",
   "world_seed": 123456789,

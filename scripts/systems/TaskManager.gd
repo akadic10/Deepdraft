@@ -437,7 +437,7 @@ func backoff_max_seconds() -> float:
 
 ## Exponential retry backoff; fires task_unreachable at the configured threshold.
 func apply_backoff(task: Task, now: int) -> void:
-	if task.wait_reason.is_empty() or task.wait_reason == Task.NOT_ASSESSED: task.wait_reason = "No proven route for eligible workers"
+	if task.wait_reason.is_empty() or task.wait_reason == Task.NOT_ASSESSED: task.wait_reason = Task.NO_WAY
 	journal.transition(task.order_locator,"waiting",task.wait_reason)
 	task.blocked_count += 1
 	var delay_s: float = minf(pow(_backoff_base_seconds, float(task.blocked_count)), _backoff_max_seconds)
@@ -573,6 +573,7 @@ func _load_config() -> void:
 	_backoff_max_seconds = float(s.get("backoff_max_seconds", _backoff_max_seconds))
 	_unreachable_threshold = int(s.get("unreachable_signal_threshold", _unreachable_threshold))
 	_static_priorities = d.get("static_priorities", {})
+	NavGrid.configure_ways(d.get("ways", {}))
 
 
 # Shared execution contract. Optional expected IDs are retained for external
@@ -609,7 +610,7 @@ static func release_reason(reason: int) -> String:
 		Task.ReleaseReason.NO_PROGRESS: return "Worker stopped making progress; replanning"
 		Task.ReleaseReason.MATERIAL_UNAVAILABLE: return "Waiting for matching supplies"
 		Task.ReleaseReason.PLAN_CHANGED: return "Work plan changed; reassessing"
-		Task.ReleaseReason.SEARCH_BUDGET_EXHAUSTED: return "Route search budget exhausted; reachability unknown"
+		Task.ReleaseReason.SEARCH_BUDGET_EXHAUSTED: return Task.NO_WAY
 	return "Waiting for reassessment"
 
 ## No-progress grace for attempt supervision and the initial assignment sample.

@@ -688,7 +688,7 @@ func _missing_reason(order, totals: Dictionary) -> String:
 func crafters(recipe: Dictionary) -> Array[DwarfAgent]:
 	return section_crafters(String(recipe.get("section", "rudimentary")))
 
-## The dwarves who make a recipe's good, busy or not (doc 318, "Who makes it"). A good that
+## The dwarves who make a recipe's good, busy or not (doc 31, "The best crafter"). A good that
 ## carries quality is made by the best of its trade: the crafters with Craft ticked whose work
 ## is of the best tier any of them gives. Every dwarf of the trade makes any other good.
 func makers(recipe: Dictionary) -> Array[DwarfAgent]:
@@ -761,7 +761,7 @@ func status_line(order, totals: Dictionary) -> Dictionary:
 	var task := TaskManager.get_task(order.lease_id)
 	if task != null and task.blocked_count > 0: return {"text": "Waiting for a reachable route", "tone": "waiting"}
 	# A good that carries quality waits for the best of its trade, by name, when another of the
-	# trade stands by (doc 318, "Who makes it").
+	# trade stands by (doc 31, "The best crafter").
 	var best := makers(order.recipe)
 	if not best.is_empty() and best.size() <= 2 and best.size() < crafters(order.recipe).size():
 		return {"text": ItemQuality.waiting_for(best.map(func(agent: DwarfAgent) -> String: return agent.dwarf_name)), "tone": "waiting"}

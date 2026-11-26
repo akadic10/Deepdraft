@@ -100,6 +100,7 @@ func _run() -> void:
 		if not await _wait_for_world_ready(WORLD_TIMEOUT_MSEC): _finish("new world timed out"); return
 		actual = _save_manager._build_snapshot()
 		_expect(_save_manager._file_store()._validate_snapshot(actual).is_empty(), "fresh world can be saved")
+		_expect(actual.scene.first_steps == {"done": [], "closed": false} and actual.scene.tips == {"seen": []}, "New Game starts the guide again: %s, %s" % [actual.scene.first_steps, actual.scene.tips])
 		_expect(not actual.scene.settlement_flag.founded and actual.scene.dwarves.roster.is_empty(), "old settlement and dwarves are gone")
 		_expect(actual.scene.furniture.installed.is_empty() and actual.scene.furniture.ghosts.is_empty(), "old furniture and plans are gone")
 		_expect(actual.scene.terrain.edits.is_empty(), "terrain edits are reset")

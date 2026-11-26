@@ -309,6 +309,7 @@
     ],
     "furniture": [
       "assets/models/furniture/animations/campfire_flame.glb",
+      "assets/models/furniture/animations/fire_stone_flame.glb",
       "assets/models/furniture/animations/hearth_flame.glb",
       "assets/models/furniture/animations/torch_flame.glb",
       "assets/models/furniture/bench.glb",
@@ -331,6 +332,7 @@
       "assets/models/furniture/door_2.glb",
       "assets/models/furniture/dry_stone.glb",
       "assets/models/furniture/drying_rack.glb",
+      "assets/models/furniture/fire_stone.glb",
       "assets/models/furniture/hearth.glb",
       "assets/models/furniture/ladder_kit.glb",
       "assets/models/furniture/log_bed.glb",

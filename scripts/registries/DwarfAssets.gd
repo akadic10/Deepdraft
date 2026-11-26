@@ -384,7 +384,7 @@ func tool_maker(item_key: String) -> String:
 	return section_profession(String(recipe.get("section", "rudimentary"))) if not recipe.is_empty() else ""
 
 
-## How a tool is come by, for a card or a refusal: "A Blacksmith makes it at the basic smelter."
+## How a tool is come by, for a card or a refusal: "A Blacksmith makes it at the anvil stone."
 func tool_source_text(item_key: String) -> String:
 	var recipe := ContentRegistry.recipe_for(item_key)
 	if recipe.is_empty(): return ""
@@ -577,7 +577,7 @@ func mining_duration_multiplier(key: String, experience: Dictionary, tool := "",
 
 
 ## The work time a crafting career's level leaves at its own crafts (doc 293): 5% less a level for
-## the Carpenter and the Stonemason; 1 for careers that earn nothing by crafting. The career's own
+## the Carpenter, the Stonemason and the Blacksmith; 1 for careers that earn nothing by crafting. The career's own
 ## tool takes its share too: the saw's and the chisel's quality (doc 318).
 func craft_duration_multiplier(key: String, experience: Dictionary, tool := "", make := "") -> float:
 	if not earns_by(key, "CRAFT"): return 1.0

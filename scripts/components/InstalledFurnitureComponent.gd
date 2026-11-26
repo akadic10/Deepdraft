@@ -38,9 +38,15 @@ var idle_seat_yaw_steps := -1 # A round stool's occupant can face independently.
 var dining_claims: Dictionary = {} # Transient table access positions, worker IDs.
 var sleep_owner := -1 # Transient bed use; released on wake/removal and rebuilt on load.
 var assigned_dwarf_id := -1 # Persistent ownership, separate from the current sleeper.
-var fire_log := "" # A nightly fire's burning log (doc 279): its item key, "" while cold. Saved.
+var fire_log := "" # A fed fire's burning piece (docs 279, 34): its item key, "" while cold. Saved.
 var storage: StorageComponent = null # A container's store (doc 294, FurnitureStorage), else null.
 var fire_log_material := ""
+# A kept fire (the hearth, doc 34), all three saved: the clock (WorldClock.elapsed_days) at which
+# its burning piece is spent; the pieces that wait, next to burn first, each {item, material_id};
+# and whether the player lets it burn its fuel by choice (coal).
+var fire_until := 0.0
+var fire_fuel: Array = []
+var fire_choice := false
 
 var _lease_id: int = -1              # the ONE UNINSTALL lease, -1 = none
 

@@ -13,7 +13,7 @@ func _run() -> void:
 	door = _put("door_2",Vector3i(63,20,60))
 	bed = _put("log_bed",Vector3i(62,20,64))
 	lamp = _put("torch",Vector3i(68,20,64))
-	_put("hearth",Vector3i(66,20,66)) # Isolate ownership from cold-sleep penalties.
+	_put("fire_stone",Vector3i(66,20,66)) # Isolate ownership from cold-sleep penalties.
 	_expect(_room_data().room_type=="bedroom","unassigned single bed is a bedroom")
 	var factory = load("res://scripts/entities/DwarfFactory.gd").new()
 	extra_worker = factory.spawn(factory.generate(142,{}),142)
@@ -110,7 +110,7 @@ func _run() -> void:
 	furniture.assign_bed(bed.installed_id,worker.dwarf_id)
 	furniture._teardown_installed(lamp.installed_id,false)
 	for piece in furniture._installed.values():
-		if piece.furniture_key=="base:furniture:hearth": furniture._teardown_installed(piece.installed_id,false)
+		if piece.furniture_key=="base:furniture:fire_stone": furniture._teardown_installed(piece.installed_id,false)
 	_expect(_room_data().room_type=="room","unlit assigned bed has no personal-room qualification")
 	_expect(not furniture.assign_bed(bed.installed_id,99999),"unknown colonist cannot own a bed")
 	for failure in failures: push_error(failure)

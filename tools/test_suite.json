@@ -7,18 +7,18 @@
     "CraftingSelectionTest", "WorkerCraftingTest", "WorkerCraftingWoodTest", "RudimentaryRecreationTest", "RecreationSoloTest",
     "HaulingSelectionTest", "HaulingAnimationTest", "HaulingCapacityTest", "FruitHaulingTest", "SurfaceWorkSelectionTest",
     "TreeFellingTest", "AppleHarvestTest", "JuniperHarvestTest", "MinerProfessionTest", "MiningHiddenAirTest", "MiningDragLimitTest", "PlacementHaulPriorityTest",
-    "ShrubMoveHandoffTest", "DwarfSupportTest", "DwarfIdleBehaviorTest", "DwarfIdlePlanningTest", "DwarfFoodTest", "DwarfDiningTest", "ShrubRegrowthTest",
+    "ShrubMoveHandoffTest", "DwarfSupportTest", "DwarfIdleBehaviorTest", "DwarfIdlePlanningTest", "DwarfFoodTest", "DwarfDiningTest", "DwarfLongWayTest", "ShrubRegrowthTest",
     "BridgeCornerWalkingTest", "NavigationRegressionTest", "ConstructionTest", "ConstructionStagingTest", "ConstructionContinuityTest", "ConstructionDevTest", "ConstructionInputTest", "SaveManagerRoundTripTest",
     "LadderReleaseTest", "DevInstantBuildTest", "PackedAppealTest", "DataEncodingTest", "WorldGenerationFailureTest", "DevToolsSwitchTest", "ContentRegistryTest",
     "WorkSourceTableTest", "TerrainPickingTest", "CompactPanelTest", "JsonDataTest"
   ],
   "areas": {
     "jobs": ["Job*", "FurnitureAssignmentTest", "PlacementHaulPriorityTest", "WorkSourceTableTest"],
-    "hauling": ["Hauling*", "FruitHaulingTest", "LedgePickupTest", "LooseItemSupportTest", "PlacementHaulPriorityTest", "ProduceCrateTest"],
+    "hauling": ["Hauling*", "FruitHaulingTest", "DwarfLongWayTest", "LedgePickupTest", "LooseItemSupportTest", "PlacementHaulPriorityTest", "ProduceCrateTest"],
     "mining": ["Mining*", "TerrainPickingTest", "MinerProfessionTest", "LadderMiningTest", "TerrainEditBatchTest", "FinalTerrainStateTest", "GemDropArtTest"],
-    "navigation": ["Ladder*", "NavigationRegressionTest", "BridgeCornerWalkingTest", "AnimalNavigationCacheTest", "DwarfSupportTest"],
+    "navigation": ["Ladder*", "NavigationRegressionTest", "KnownWaysTest", "BridgeCornerWalkingTest", "AnimalNavigationCacheTest", "DwarfSupportTest"],
     "construction": ["Construction*", "BuildMaterialsTest", "ReplaceBlocksTest", "LogJointsTest", "ShapeToolTest", "BlueprintTest", "HiddenCavePlacementTest", "LogCrossingTest", "GridFenceTest", "DryStoneTest", "WallMountHeightTest", "TimberBatchTest"],
-    "furniture": ["Furniture*", "FireLightingTest", "DevInstantBuildTest", "PackedAppealTest", "LogDiningTableTest", "LogFurnitureTest", "LogStoolTest", "SettlementFlagMoveTest", "CampfirePlacementTest", "MiningFurnitureAccessTest", "SlicedTorchLightTest", "DoorHitPointsTest", "StoneStoolTest", "ToolRackTest", "CrateTest", "FinishedGoodsPalletTest", "FoodShelfTest", "TorchCrateTest", "WorkshopWindowTest"],
+    "furniture": ["Furniture*", "FireLightingTest", "HearthFuelTest", "DevInstantBuildTest", "PackedAppealTest", "LogDiningTableTest", "LogFurnitureTest", "LogStoolTest", "SettlementFlagMoveTest", "CampfirePlacementTest", "MiningFurnitureAccessTest", "SlicedTorchLightTest", "DoorHitPointsTest", "StoneStoolTest", "ToolRackTest", "CrateTest", "FinishedGoodsPalletTest", "FoodShelfTest", "TorchCrateTest", "WorkshopWindowTest"],
     "rooms": ["Bed*", "HearthRoomTest", "RoomRebuildSchedulingTest", "ZoneWindowTest", "RoomAppealTest", "RoomTypesTest", "AppealViewTest", "ClimateTest", "TemperatureViewTest"],
     "crafting": ["Craft*", "WorkerCrafting*", "ProfessionCraftingTest", "ToolPromotionTest", "EquipmentFeedbackTest", "CarpenterTest", "StonemasonTest", "StoneStoolTest", "ToolRackTest", "CrateTest", "FinishedGoodsPalletTest", "FoodShelfTest", "BasicSmelterTest", "AnvilStoneTest", "ItemQualityTest", "FurnitureQualityTest", "CopperNailTest", "ProfessionPathTest", "PlankTest", "WorkshopWindowTest"],
     "dwarves": ["Dwarf*", "RudimentaryRecreationTest", "RecreationSoloTest", "TastesTest", "FoodSpoilageTest", "NewcomerArrivalTest", "CatBondTest"],
@@ -28,9 +28,9 @@
     "fishing": ["Fishing*", "FishDryingTest", "MushroomRackTest", "CampfireGrillTest", "RangerTest"],
     "farming": ["Farming*"],
     "world": ["World*", "PassLayoutTest", "TerrainPickingTest", "CameraDeepSliceTest", "CaveGenerationTest", "ResourceProgressionTest", "TerrainEditBatchTest", "FinalTerrainStateTest", "VoxelPresentationTest", "EnvironmentDetailsTest", "SurfaceDetailLayoutTest"],
-    "saves": ["SaveManagerRoundTripTest", "ContentRegistryTest", "StartupSaveTest", "WeatherPersistenceTest", "SkySceneLifecycleTest", "WorldTerrainStartupTest", "GameMenuTest", "EventLogTest", "ColonyJournalTest", "TitleScreenTest"],
+    "saves": ["SaveManagerRoundTripTest", "ContentRegistryTest", "StartupSaveTest", "WeatherPersistenceTest", "SkySceneLifecycleTest", "WorldTerrainStartupTest", "GameMenuTest", "EventLogTest", "ColonyJournalTest", "TitleScreenTest", "StarterSettlementTest"],
     "storage": ["StorageFilterTest", "ItemPermissionTest", "ProduceCrateTest", "ColonyInventoryTest", "FoodSpoilageTest", "StoragePriorityTest", "ToolRackTest", "CrateTest", "FinishedGoodsPalletTest", "FoodShelfTest", "TorchCrateTest"],
-    "ui": ["WordingTest", "CameraDeepSliceTest", "CompactPanelTest", "CraftingBrowserTest", "ColonyInventoryTest", "DwarfInspectorTest", "DwarfRosterTest", "PetRosterTest", "ObjectExplorerTest", "RemainingMenusTest", "TimeSliceHUDTest", "StorageFilterTest", "ItemPermissionTest", "ZoneWindowTest", "OverviewSnapshotTest", "WorldLoadingScreenTest", "SkyDialTest", "DevToolsSwitchTest", "UiIconDataTest", "WindowStyleTest", "GameMenuTest", "VideoSettingsTest", "EventLogTest", "EventsPanelTest", "SettlementPanelTest", "SettlementNamingTest", "FoundingCountTest", "CatTest", "ColonyJournalTest", "AppealViewTest", "TemperatureViewTest", "TastesTest", "TitleScreenTest", "ItemStamperTest", "DevRemoveObjectsTest", "ToolBarTest", "FirstStepsTest", "GuideTipsTest", "HowToPlayTest", "TypeTest", "XrayToolVolumeTest"],
+    "ui": ["WordingTest", "CameraDeepSliceTest", "CameraRightDragTest", "CompactPanelTest", "CraftingBrowserTest", "ColonyInventoryTest", "DwarfInspectorTest", "DwarfRosterTest", "PetRosterTest", "ObjectExplorerTest", "RemainingMenusTest", "TimeSliceHUDTest", "StorageFilterTest", "ItemPermissionTest", "ZoneWindowTest", "OverviewSnapshotTest", "WorldLoadingScreenTest", "SkyDialTest", "DevToolsSwitchTest", "UiIconDataTest", "WindowStyleTest", "GameMenuTest", "VideoSettingsTest", "EventLogTest", "EventsPanelTest", "SettlementPanelTest", "SettlementNamingTest", "FoundingCountTest", "CatTest", "ColonyJournalTest", "AppealViewTest", "TemperatureViewTest", "TastesTest", "TitleScreenTest", "ItemStamperTest", "DevRemoveObjectsTest", "ToolBarTest", "FirstStepsTest", "GuideTipsTest", "HowToPlayTest", "TypeTest", "XrayToolVolumeTest", "FpsReadoutTest"],
     "audio": ["*Audio*"],
     "sky": ["Sky*", "DioramaSkyTest", "LightingBufferDisposalTest", "WeatherPersistenceTest", "WeatherPrecipitationTest", "StormLightningTest"],
     "art": ["*ArtTest", "VoxelPresentationTest"]
@@ -38,6 +38,7 @@
   "timeouts": {
     "PassLayoutTest": 300,
     "SaveManagerRoundTripTest": 360,
+    "StarterSettlementTest": 300,
     "StartupSaveTest": 300,
     "TitleScreenTest": 300,
     "WorldResourceDiagnosticsTest": 300
@@ -48,6 +49,7 @@
     "JsonDataTest": ["JSON data: missing file user://json_data_test/", "JSON data: parse error in user://json_data_test/", "JSON data: user://json_data_test/"]
   },
   "phases": {
+    "StarterSettlementTest": [[], ["--check"]],
     "StartupSaveTest": [["--prepare"], []]
   },
   "profile_roots": {

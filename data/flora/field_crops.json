@@ -62,10 +62,10 @@
     "sow_seasons": ["autumn"],
     "plan_seasons": 1,
     "grow_days": 8,
-    "tile_yield": 4,
+    "tile_yield": 6,
     "needs_damp": false,
     "regrow_days": 0,
-    "idea": "An autumn crop. Two rounds a season, and it keeps like apples: the winter root.",
+    "idea": "An autumn crop. Two full rounds a season: the winter root, for a cool cellar.",
     "models": {
       "sprout": "res://assets/models/flora/crops/turnip/turnip_sprout.glb",
       "growing": "res://assets/models/flora/crops/turnip/turnip_growing.glb",

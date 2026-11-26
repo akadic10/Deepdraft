@@ -41,12 +41,13 @@ func _run() -> void:
 func _pieces() -> void:
 	var defs: Dictionary = furniture.get_defs()
 	var counted := {}
-	for key: String in ["dining_table", "log_stool", "stone_stool", "bench", "hearth", "campfire", "torch", "food_shelf",
+	for key: String in ["dining_table", "log_stool", "stone_stool", "bench", "fire_stone", "hearth", "campfire", "torch", "food_shelf",
 			"raw_materials_crate", "board_game_table", "log_bed"]:
 		counted[key] = Kinds.piece_things(defs["base:furniture:" + key])
 	_expect(counted.dining_table == ["tables"] and counted.board_game_table.is_empty(), "a dining table is a table; the board-game table is not")
 	_expect(counted.log_stool == ["seats"] and counted.stone_stool == ["seats"] and counted.bench == ["seats"], "stools and the bench are seats")
-	_expect(counted.hearth == ["fires"] and counted.campfire == ["fires"] and counted.torch.is_empty(), "the hearth and the campfire are fires; a torch is a light only")
+	_expect(counted.fire_stone == ["fires"] and counted.hearth == ["fires"] and counted.campfire == ["fires"] and counted.torch.is_empty(),
+		"the fire stone, the hearth and the campfire are fires; a torch is a light only")
 	_expect(counted.food_shelf == ["food_stores"] and counted.raw_materials_crate.is_empty() and counted.log_bed.is_empty(),
 		"only storage that takes food is a food store")
 
@@ -58,7 +59,7 @@ func _words() -> void:
 	for kind: Dictionary in kinds.listed(): said[String(kind.id)] = kinds.needs_sentence(kind)
 	_expect(said.keys() == ["bedroom", "barracks", "dining_room", "pantry", "freezer"], "the window lists five types, a personal bedroom under the bedroom: %s" % [said.keys()])
 	_expect(said.bedroom == "One bed, a light and a door." and said.barracks == "2 or more beds, a light and a door.", "beds: %s / %s" % [said.bedroom, said.barracks])
-	_expect(said.dining_room == "A dining table, a stool or bench, a hearth or campfire, a light and a door.", "dining room: %s" % said.dining_room)
+	_expect(said.dining_room == "A dining table, a stool or bench, a fire (a hearth, a fire stone or a campfire), a light and a door.", "dining room: %s" % said.dining_room)
 	_expect(said.pantry == "A food shelf and a door, between 0 and 16 °C." and said.freezer == "A food shelf and a door, at 0 °C or below.",
 		"pantry and freezer: %s / %s" % [said.pantry, said.freezer])
 	_expect(kinds.temperature_met({"above": "frozen_at_c", "below": "comfortable_min_c"}, 15.9) and not kinds.temperature_met({"above": "frozen_at_c", "below": "comfortable_min_c"}, 16.0)
@@ -163,7 +164,7 @@ func _dining_room() -> void:
 	var room := _room_data()
 	_expect(room.room_type == "pantry" and int(room.things.tables) == 1, "a table alone leaves the pantry a pantry")
 	var stool = _put("log_stool", Vector3i(66, 20, 64), 2)
-	var hearth = _put("hearth", Vector3i(67, 20, 67))
+	var hearth = _put("fire_stone", Vector3i(67, 20, 67))
 	room = _room_data()
 	_expect(room.room_type == "dining_room" and int(room.things.seats) == 1 and int(room.things.fires) == 1 and int(room.light_count) == 2,
 		"a table, a stool and a hearth make a dining room; the hearth is a light as well: %s" % room.room_type)

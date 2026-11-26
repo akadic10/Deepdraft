@@ -12,6 +12,7 @@ const MEDIUM := UITheme.TYPE_MEDIUM
 const WallMount = preload("res://scripts/components/WallFurnitureMount.gd")
 const Pictures = preload("res://scripts/components/Pictures.gd")
 const GridFence = preload("res://scripts/components/GridFence.gd")
+const FedFire = preload("res://scripts/components/FedFire.gd")
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
 
 var controller
@@ -283,24 +284,27 @@ func get_explorer_data(object_id: Variant) -> Dictionary:
 		# damages one yet, so it is always intact.
 		if piece.def.has("hit_points"):
 			in_use = {"text": "Intact · %d hit points" % CraftMaterials.hit_points(piece.def, piece.material_id), "tone": "fine"}
-		# A nightly fire (doc 279) is lit with a log at dusk, or at bedtime (doc 34).
-		var fire: Dictionary = controller.fire_status(piece) if piece.def.has("nightly_fire") else {}
+		# A fed fire (FedFire): a nightly one is lit with a log at dusk, or at bedtime (doc 279); a
+		# kept one burns its own fuel, and the panel's line is how long that lasts (doc 34).
+		var fire: Dictionary = controller.fire_status(piece) if FedFire.applies(piece.def) else {}
+		var fuel_line := bool(fire.get("panel_line", false))
 		if not fire.is_empty():
 			rows.append(["Fire", String(fire.text)])
 			if not String(fire.get("log", "")).is_empty(): rows.append(["Burning", String(fire.log)])
+			rows.append_array(fire.get("rows", []))
 			in_use = {"text": String(fire.text), "tone": String(fire.tone)}
 		if bool(piece.def.get("room_heater", false)):
 			var lit: bool = preload("res://scripts/components/FurnitureFires.gd").burning(piece)
 			var heating := RoomManager.heat_source_status(piece.origin_cell + Vector3i.UP, int(piece.def.heat_source.heat_units), lit)
 			if heating.is_empty():
 				rows.append(["Heating", "No enclosed room"])
-				details += "\n\nNot inside an enclosed room. Walls, a roof and a door let this hearth heat a room."
-				in_use = {"text": "No enclosed room to heat", "tone": "blocked"}
+				details += "\n\nNot inside an enclosed room. Walls, a roof and a door let this fire heat a room."
+				if not fuel_line: in_use = {"text": "No enclosed room to heat", "tone": "blocked"}
 			else:
 				rows.append(["Heating room", "%s · #%d" % [heating.room_label, heating.room_id]])
 				rows.append(["Temperature", "%.1f°C · %s" % [heating.temperature_c, heating.comfort]])
-				rows.append(["This hearth", ("+%.1f°C" if lit else "+%.1f°C while lit") % heating.contribution_c])
-				if lit: in_use = {"text": "Heating the %s · %.1f°C" % [String(heating.room_label).to_lower(), heating.temperature_c], "tone": "fine"}
+				rows.append(["This fire", ("+%.1f°C" if lit else "+%.1f°C while lit") % heating.contribution_c])
+				if lit and not fuel_line: in_use = {"text": "Heating the %s · %.1f°C" % [String(heating.room_label).to_lower(), heating.temperature_c], "tone": "fine"}
 		if piece.def.get("recreation","") == "board_game":
 			var seat_count: int = controller.get_dining_seats(piece.installed_id).filter(func(slot): return not controller.get_installed(slot.chair_id).flagged_uninstall).size()
 			var game = controller.get_board_games().games.get(piece.installed_id)
@@ -334,6 +338,9 @@ func get_explorer_data(object_id: Variant) -> Dictionary:
 		elif not piece.flagged_uninstall:
 			actions.push_front({"id":"move","text":"Move"})
 		if piece.storage != null: actions.push_front({"id": "storage", "text": "Storage"})
+		# A kept fire's fuel by choice (the hearth's coal, doc 34).
+		var fuel_choice: Dictionary = controller.get_fires().choice_action(piece) if FedFire.keeps_fuel(piece.def) else {}
+		if not fuel_choice.is_empty(): actions.push_front(fuel_choice)
 	if piece.def.has("placement_label"):
 		rows.append(["Footprint", String(piece.def.placement_label)])
 	if piece is FurnitureGhostComponent and moves.records.has(piece.required_instance_id):
@@ -406,7 +413,7 @@ func _compact(data: Dictionary, piece, in_use: Dictionary, tone: String) -> Dict
 		var material: String = piece.material_id
 		if piece is FurnitureGhostComponent and not piece.required_material_id.is_empty(): material = piece.required_material_id
 		data.badge = CraftMaterials.appeal_badge(piece.def, material)
-	# A piece's quality colours its picture tile, as it does everywhere (doc 318, "The mark").
+	# A piece's quality colours its picture tile, as it does everywhere (doc 23, "A tier's tile").
 	var quality_tile := ItemQuality.tile(ItemQuality.tier_of(String(piece.material_id)))
 	if quality_tile.a > 0.0: data.tile = quality_tile
 	if not tone.is_empty(): data.status = {"text": String(data.rows[0][1]), "tone": tone}
@@ -424,12 +431,15 @@ func perform_explorer_action(object_id: Variant, action_id: String) -> void:
 		elif action_id == "build":
 			controller.dev_instant_build(piece.ghost_id)
 	elif action_id == "craft" and not piece.flagged_uninstall:
-		# Crafting opens at the first recipe made here, on its career's page.
+		# Crafting opens at the first recipe made here, on its career's page, listing only what is
+		# made here: the fish rack shows dried fish, not the page's dried mushrooms (owner, 2026-11-24).
 		var made_here: Array = ContentRegistry.recipes_at(piece.furniture_key)
 		var dock_ui: Node = controller.get_dock_ui()
-		if dock_ui != null and not made_here.is_empty(): dock_ui.open_crafting(String(made_here[0].id))
+		if dock_ui != null and not made_here.is_empty(): dock_ui.open_crafting(String(made_here[0].id), "", piece.furniture_key)
 	elif action_id == "storage" and piece.storage != null:
 		controller.get_furniture_storage().open_window(piece)
+	elif action_id == "fire_choice":
+		controller.get_fires().set_choice(piece, not piece.fire_choice)
 	elif action_id.begins_with("assign_bed:"):
 		controller.assign_bed(piece.installed_id,int(action_id.get_slice(":",1)))
 	elif action_id == "move":

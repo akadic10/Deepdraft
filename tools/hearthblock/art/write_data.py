@@ -217,7 +217,9 @@ def models(dwarf_parts, wildlife_parts, icons, sky):
     rows += [
         ('ladder_kit', 'furniture', 'oak', dict(piece='ladder_kit', occlusion=GROUND)),
         ('packed_crate', 'furniture', 'oak', dict(piece='packed_furniture', occlusion=GROUND)),
-        # The hearth is worked stone since 2026-11-11 (a split boulder), so it takes the hewn palette too.
+        # The fire stone (the hearth until 2026-11-24) is worked stone since 2026-11-11, a split boulder, so it takes the hewn palette too.
+        ('fire_stone', 'furniture', 'hewn', dict(piece='fire_stone', part='fire_stone_body', occlusion=GROUND)),
+        # The Hearth (doc 324): the fuelled fire that stands against a wall or in a recess, great stones in worked stone.
         ('hearth', 'furniture', 'hewn', dict(piece='hearth', part='hearth_body', occlusion=GROUND)),
         ('settlement_flag', 'furniture', 'oak', dict(piece='settlement_flag', occlusion=GROUND)),
     ]

@@ -822,6 +822,12 @@ all four placement rotations, and is recreated through normal furniture restore.
 The skylight flood, room seal, local omni lights and other world materials retain
 their existing rules. No lighting data is saved.
 
+The records below are of October 2026. Four of the tests they name have been deleted
+since (`DoorLightingTest`, `UndergroundLightingTest`, `RoomLightingTest` and
+`TunnelEntranceTest`), so they are what was measured then, not checks that still run;
+`FireLightingTest` and `LightingBufferDisposalTest` are the lighting tests in the suite
+today.
+
 `DoorLightingTest` reproduces the black outdoor pine door with the actual models
 and lighting field. Native pixel checks cover both faces of all three widths in
 four rotations, leaves at 45/90 degrees opening both ways, restored furniture and

@@ -32,6 +32,10 @@ var _links: Dictionary = {}
 ## Disposable topology only. Water amounts and wet/dry boundaries stay live.
 var _ceilings: Dictionary = {}
 var _reaches: Dictionary = {}
+## Beside each cached reach: how many of its first columns stand under the root's own ceiling,
+## the most the root may hold, then the most each column may hold, in UNITS (doc 33, "Under a
+## deck").
+var _reach_rooms: Dictionary = {}
 var _cached_level_reach := -1
 const MAX_CACHED_REACHES := 8192
 var _queue: Array[Vector3i] = []
@@ -204,10 +208,13 @@ func _level_wet_reach(key: Vector3i, dir: Vector2i) -> void:
 	# Iterate the cached topology directly. Only the wet prefix participates;
 	# amounts and its length are read again for every equalization operation.
 	var geometry := _reach_geometry(key,dir)
+	var rooms: PackedInt64Array = _reach_rooms[Vector4i(key.x,key.y,key.z,dir.x+dir.y*2)]
+	var tightest := rooms[1]
 	var count := 1
 	for next: Vector3i in geometry:
 		var stored := int(mass.get(next,0))
 		if stored<=threshold: break
+		tightest = mini(tightest,rooms[count+1])
 		count += 1
 		total += stored
 		smallest = mini(smallest,stored)
@@ -216,6 +223,23 @@ func _level_wet_reach(key: Vector3i, dir: Vector2i) -> void:
 	@warning_ignore("integer_division")
 	var mean := total/count
 	var remainder := total%count
+	if mean+(1 if remainder>0 else 0) > tightest:
+		# The level these columns would share stands above a lower roof among them (a deck,
+		# an overhang). Water under a roof cannot rise through it, so only the stretch under
+		# the root's own ceiling shares its level; the rest is left to the ordinary transfers.
+		count = mini(count,1+int(rooms[0]))
+		total = int(mass.get(key,0))
+		smallest = total
+		largest = total
+		for i in count-1:
+			var stored := int(mass.get(geometry[i],0))
+			total += stored
+			smallest = mini(smallest,stored)
+			largest = maxi(largest,stored)
+		if count<3 or largest-smallest<=threshold: return
+		@warning_ignore("integer_division")
+		mean = total/count
+		remainder = total%count
 	var crossing := 0
 	for i in count:
 		var current := key if i==0 else geometry[i-1]
@@ -227,33 +251,49 @@ func _level_wet_reach(key: Vector3i, dir: Vector2i) -> void:
 		if i+1 < count: _record_surface_transfer(current,geometry[i],crossing)
 		if stored!=value: _set_mass(current,value)
 
+## The columns that can share the root's level, going by `dir`: each one's water space stands on
+## the root's own floor, whatever its ceiling. A deck over a river is such a column: the water
+## runs on under it with a free surface, so the reach goes on beneath it (doc 33, "Under a
+## deck"). How much each column may hold is kept beside the reach (_reach_rooms), and
+## _level_wet_reach falls back to the columns under the root's own ceiling when the shared level
+## would stand above a lower one.
 func _reach_geometry(key: Vector3i, dir: Vector2i) -> Array[Vector3i]:
 	if _cached_level_reach != level_reach:
-		_reaches.clear()
+		_forget_reaches()
 		_cached_level_reach = level_reach
 	var cache_key := Vector4i(key.x,key.y,key.z,dir.x+dir.y*2)
 	if _reaches.has(cache_key): return _reaches[cache_key]
 	var result: Array[Vector3i] = []
 	var top := ceiling(key)
+	var rooms := PackedInt64Array([0,(top-key.y)*UNITS])
+	var under_own := true
 	for distance in range(1,level_reach+1):
 		var col := Vector2i(key.x,key.z)+dir*distance
-		var same_space := false
+		var roof := -1
 		for span: Vector2i in spans(col):
-			if span.x==key.y and span.y==top:
-				same_space = true
+			if span.x==key.y:
+				roof = span.y
 				break
-		if not same_space: break
+		if roof < 0: break
+		if roof != top: under_own = false
+		if under_own: rooms[0] += 1
+		rooms.append((roof-key.y)*UNITS)
 		result.append(Vector3i(col.x,key.y,col.y))
-	if _reaches.size() >= MAX_CACHED_REACHES: _reaches.clear()
+	if _reaches.size() >= MAX_CACHED_REACHES: _forget_reaches()
 	_reaches[cache_key] = result
+	_reach_rooms[cache_key] = rooms
 	return result
+
+func _forget_reaches() -> void:
+	_reaches.clear()
+	_reach_rooms.clear()
 
 ## Rebuild only the edited column and its interfaces. Preserve water intersected
 ## by new solid blocks as explicit displaced volume; never silently delete it.
 func terrain_changed(column: Vector2i) -> void:
 	# An edit can split a reach rooted up to level_reach columns away. Terrain
 	# edits are rare; a conservative reset avoids missing a remote dependency.
-	_reaches.clear()
+	_forget_reaches()
 	var old: Array = []
 	for span: Vector2i in spans(column):
 		var key := Vector3i(column.x, span.x, column.y)
@@ -331,7 +371,7 @@ func restore(state: Dictionary) -> void:
 	_links.clear()
 	_spans.clear()
 	_ceilings.clear()
-	_reaches.clear()
+	_forget_reaches()
 	for entry: Dictionary in state.cells:
 		var p: Array = entry.cell
 		var key := Vector3i(int(p[0]), int(p[1]), int(p[2]))

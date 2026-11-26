@@ -95,6 +95,34 @@ review (§4.2) and by the 2026-10-22 code review (doc 258), and were re-checked 
 
 ---
 
+### The starter settlement left for later
+
+The starter settlement (doc 323; doc 13, "The starter settlement") is one small colony. Found while
+building it, and not asked for:
+- **Bigger colonies from the same builder.** The performance checks want 5, 20 and 30 dwarves
+  (CLAUDE.md). The builder reads one plan (`PLAN_PATH`); a `--plan=` argument and a plan per size
+  would make those colonies the same way, each under its own save name.
+- **A later colony.** The plan holds what the game has today. As brewing, trade and the military
+  arrive, a second plan could stand for a colony some years on, so those are tested in a base that
+  already has the first year behind it.
+- **The First steps card** shows in the built colony with "Dig into the rock" left, since the rooms were
+  dug as DEV Mine digs and no dwarf has mined. A step could count dug rooms, or the builder could have
+  the Miner dig one block; the second chapter ("Room for a newcomer") would then show instead.
+- **Continue opens it after a rebuild,** being the newest save. A rebuild that keeps the colony's
+  other saves loading could stamp the starter with its old time, so Continue still opens what the
+  owner played last. The title's "DEV: Starter settlement" opens it at any time, so this only
+  matters for Continue.
+- **The DEV entry on a 720-high title** leaves no room for a notice under the buttons when a save's
+  board shows too (the column is 712 of 720). It could share New game's row, as How to play… and
+  Settings… share one.
+- **Camp pieces take the nearest ground,** so a tree may stand between them: at the first place the
+  campfire sits under a pine. The builder could fell what stands in the camp.
+- **The yard fills.** Its 70 cells take one log or one stone each. In the eight days played by script
+  on 2026-11-26 the rough stone of one dug bedroom took 32 of them, and from day 2 logs came in only
+  as the fires burnt room: nine lay out at the end for want of room, not of a way. A bigger yard, or a
+  second zone for stone, is one line of the plan (`camp` in `tools/starter_settlement.json`), then a
+  rebuild.
+
 ## Dwarves
 
 Found by the 2026-10-20 project review (doc 254) and re-checked against the code on
@@ -102,19 +130,27 @@ Found by the 2026-10-20 project review (doc 254) and re-checked against the code
 
 ### Proven routes a worker cannot walk
 
-- **What happens.** Traced in the code, not yet seen in play: work the scheduler proved
-  reachable can fail once the worker sets off, because the walk searches less far than
-  the proof did. A failed delivery drops the cargo; a haul is released after three failed
-  pulls and assigned again.
-- **Why.** Scheduler searches (`WorkRouteProbe`) grow to
-  `supervision.maximum_search_nodes` (24,000). Executors walk with `NavGrid.find_path`
-  and its 6,000-node limit (`DEFAULT_MAX_NODES`), which
-  `DwarfCarryWork._walk_to_handling_stand` also uses for each candidate stand. Only the
-  5-second path cache (`NavGrid.remember_reachable_path`) carries a longer proof across.
-- **Fix direction.** Hand the proven route to the executor for every task family, or let
-  executors search to the bound the proof used.
-- **Done when** a haul whose delivery route needs more than 6,000 search nodes completes
-  even when its pickup leg takes longer than five seconds.
+- **What is left** (hauls, and fetches for placements and fires, were fixed 2026-11-25, doc 325;
+  doc 31, "Proven routes"). Work the scheduler proved reachable can still fail once the worker
+  sets off, for a craft's or a building site's fetch: the proof may open
+  `supervision.maximum_search_nodes` (24,000) cells, the walk searches 6,000
+  (`NavGrid.DEFAULT_MAX_NODES`), and only the five-second path cache
+  (`NavGrid.remember_reachable_path`) carries the longer proof across. Such a fetch
+  (`CraftIngredientPlanner`, `ConstructionWork`) walks to its load within those five seconds, but
+  its second leg, from the load to the bench or the site, is searched afresh when it sets out.
+  Where that leg is a long way round, the fetch is released (`_fetch_fail_release`). Not seen in
+  play for these two.
+- **Probably gone since 2026-11-26** (doc 326; doc 32, "Known ways"), and not tested for these two
+  fetches. A proof of 48 steps or more is now kept as a way for five minutes, and a walk of full
+  allowance rides a kept way, so the second leg is found by the ride where the fresh search used
+  to fail.
+- **Fix direction.** Hand the fetch its proven second leg as a placement's now gets it
+  (`FurnitureGhostComponent.delivery_route`, `DwarfCarryWork._walk_proven_fetch`): a craft order
+  holds the plan (`WorkerCraftOrder._preferred_fetch`), and a building site passes on only the
+  stand (`ConstructionWork.prefer_fetch_plan`), so its plan must carry the way as well.
+- **Done when** a craft's fetch and a building site's whose way from the load to its place needs
+  more than 6,000 search cells complete when the walk to the load takes longer than five seconds.
+  A test of that as the code now stands may be all that is left.
 
 ### A dwarf leaving the scene mid-walk runs job code
 
@@ -137,6 +173,52 @@ Found by the 2026-10-20 project review (doc 254) and re-checked against the code
 - **Done when** a test frees a world with dwarves walking to haul and to deliver, and the
   log shows no errors and no new drops, skips or task events.
 
+### A dwarf that goes to rest and does not sleep
+
+- **Seen once** (2026-11-24): on the starter settlement's second night, in one of four two-day runs at
+  triple speed after the hearth went in, the Farmer went to rest at 22:00 with his sleep at the
+  threshold (0.25) and four game hours later was still not asleep, his sleep still 0.25 and no bed
+  chosen (`DwarfRestBehavior.bed_rest.bed` empty). The run ended there. The hour before he was
+  carrying a log to a fire.
+- **Not seen again** in the season runs of 2026-11-25. In the first, 552 game hours at double speed
+  (a spring, and two days after a load), no dwarf was gone to rest and not asleep at two hourly
+  looks running. In the last (504 hours, doc 325) nine were, and each was walking the long way home
+  to its bed from the low ground, which takes over two game hours with the search (doc 41, "The
+  long way to bed"); all nine then slept in their beds. A watch for this fault should leave out a
+  dwarf on its way to a bed and moving.
+- **Not reproduced** in the three other runs. Two of them watched for it:
+  `tmp/starter_settlement_20261124/soak.py <hours>` prints `SOAK RESTLESS` for a dwarf gone to rest
+  and not asleep two hours on, with its rest state, cell, room and that room's owner, task and
+  bedtime fire.
+- **Where to look.** `DwarfRestBehavior.begin` goes to `leaving_room` where the dwarf may not sleep
+  (`Privacy.allowed`: another dwarf's bedroom, which workers enter at dusk to light its fire) and
+  begins again when the way out fails; `finding_bed` and `searching` end only by a bed, a spot or
+  `_fallback`. Whether the hearth's fuel job has a part is not known: logs were carried into
+  bedrooms at dusk before it too. Since doc 325 a walk to a far bed that stops short begins again
+  with the short search and then the long one (`travelling_bed` to `begin`), and nothing bounds how
+  often; not seen in 91 such walks.
+- **Done when** a run that shows it names the state, or ten watched two-day runs stay silent.
+
+### Long hauls are given to dwarves about to eat or sleep
+
+- **What happens.** Seen on a day-11 save of the starter settlement's spring (2026-11-26, doc 326;
+  `tmp/far_hauls_20261126/watch1.log`). With far hauls now given out, a trip for a log on the low
+  ground takes about three game hours there and back. Of 23 hauls given out in twenty game hours,
+  12 were finished and 9 were let go because the dwarf turned hungry or sleepy on the way. A load
+  already lifted is dropped where the dwarf stands (Hard Rule 12), so it ends up nearer the store
+  and the next haul for it is shorter; nothing is lost, but the walk out was.
+  In eight game days of the same settlement by script (2026-11-26, doc 326), 62 of the 246 hauls
+  begun were let go for a meal or sleep, against 25 of 162 in the same eight days before far
+  hauls were given out ("Far hauls still wait on searches", under Performance, has the other
+  figures and the script that prints both runs).
+- **Why.** The scheduler gives a haul to any free dwarf, whatever its meters say and however long
+  the proven way is (`haul_pickup_path`, `haul_delivery_path`).
+- **Fix direction.** When the proven way there and back is long, pass over a dwarf whose food or
+  sleep will run out before it could be walked (the way's steps, the pace and the meters' rates
+  give the time), as long as another free dwarf can take it. A dwarf passed over eats or sleeps
+  first and is free again after.
+- **Done when** the same watch shows no long haul let go for a need within its first walk out.
+
 ### Small dwarf defects
 
 - **A promotion treats an exhausted route search as reachable.** `DwarfEquipment._find_tool`
@@ -147,6 +229,9 @@ Found by the 2026-10-20 project review (doc 254) and re-checked against the code
 - **Founding dwarves can start in a river.** `DwarfDirector._standable_ground_y` skips
   lake, tarn and occupied cells but never asks `NavGrid.is_walkable`, so a river column
   passes.
+- **A dwarf with no bed of its own, far from every free bed, sleeps where it stands.** The long way
+  to bed (doc 41, 2026-11-25) goes to the dwarf's own bed from anywhere, and to a free one only
+  within `rest.bed_search_radius` (48). Not seen: every dwarf of the starter settlement has a bed.
 
 ---
 
@@ -197,6 +282,11 @@ Left open when doc 297 (the basic smelter) was retired (2026-11-02); the rules a
   (the smelter's sounds are doc 307; see "The smelter's sounds left for later").
 - **Tune in play:** the melt's 4 hours, the smelter's 2,400 heat, the anvil stone's cost (three
   Rough Stones) and where a bar lies on it while it is hammered (the middle of its left cell).
+- **The basic smelter's recipe still takes a Soil:** a log, four Rough Stones and a Soil
+  (`base:recipe:basic_smelter`). The Soil paid for the first smelter's daub; the boulder shows
+  none, and dropping it was left to the owner (open since 2026-11-09). Dropping it is one entry
+  in `recipes.json`, with the words in `basic_smelter.json`'s comment, doc 44 ("The basic
+  smelter") and doc 62 (the smelter's row).
 - **The anvil stone left for later (doc 310):** the casting stone still shows the peck marks of
   the days when tools were hammered on it; the bar always lies along the world's X, so on a
   stone turned a quarter it lies across the face; no binding motion shows the haft going on.
@@ -211,10 +301,11 @@ the top, and "Specialist workbenches"), doc 43 ("Pickaxe upgrades") and doc 23 (
   adze stroke (`craft_tool` and `craft_motion` in `professions.json` still name the stone adze),
   the chisel in the Stonemason's off hand under the maul, and the careers' icons, which still
   show stone tools.
-- **Step 3, what copper tools make.** The copper Carpenter and Stonemason make the goods they
-  made with stone kits. Planks and dressed stone were held "until iron tools" (2026-11-01); a
-  saw and a chisel in hand make that worth a second look, and the owner left it for later
-  (2026-11-13). See "The Stonemason and the Carpenter left for later" below.
+- **Step 3, what copper tools make.** Planks and dressed stone were held "until iron tools"
+  (2026-11-01). Planks came with the copper saw on 2026-11-13, and the Carpenter's plank pieces
+  with them (doc 44, "Specialist workbenches", Planks). Dressed stone is still held (owner,
+  2026-11-13: "Stonemason later"), so the copper Stonemason makes the goods it made with a stone
+  kit. See "The Stonemason and the Carpenter left for later" below.
 - **Choosing the fuel and the haft.** A batch takes the first choice in stock: a coal before
   logs, pine before the finer woods. When iron needs coal, a colony will want to keep its coal
   from the copper: a switch on the order, or logs first, would do it.
@@ -225,6 +316,22 @@ the top, and "Specialist workbenches"), doc 43 ("Pickaxe upgrades") and doc 23 (
 - **More than one tool a bar.** Each tool costs a whole bar; tune in play.
 - **A Miner loaded without a pick** keeps the trade and digs at a Worker's pace. Nothing sends
   it for a pick.
+
+### The copper tools on the rack and in the arms were not checked
+
+- **What is not known.** The four copper tool goods were drawn for the owner's pick on a sheet
+  (2026-11-13, `tmp/profession_path_20261113/tools_sheet.png`). How each sits in a dwarf's arms
+  when carried was not checked. On a tool rack, tools on neighbouring hooks can touch by a few
+  cells: at most 7 among the sheet's first options, which the owner picked for the pick, the saw
+  and the chisel (two of the old masonry kits met in 29). The hoe the owner picked, the
+  bent-knee hoe on its side, is broader and taller than the flat blade it was picked over (15 by
+  7 cells against 12 by 3), and how far it meets a neighbour on the rack was not measured.
+- **Also seen on the sheet.** From above the hoe shows little copper and can read as a hatchet
+  from some sides; the owner picked it over the flat blade, which read as a spade.
+- **Fix direction.** Look at a rack holding three copper tools, and at a dwarf carrying each,
+  in play. If they clash, turn the hoe on its hook or move the hooks (`storage.anchors` in
+  `data/furniture/tool_rack.json`); the tool goods are `starter()` in
+  `tools/voxel_assets/hearthblock_goods.py`.
 
 ### Trade hats left for later
 
@@ -266,6 +373,81 @@ workbenches", with the ladder), doc 41 (Profession System) and doc 64 ("Furnitur
   `professions.json`) and the adze the axe's chop. Record an adze on wood and stone struck with
   stone, by the sound workflow; the Worker's chop stays for Rudimentary.
 
+### Copper nails left for later
+
+Left open by doc 313 (2026-11-16); the rules are in doc 44 ("Copper nails" at its top, and
+"Trips"), doc 62 ("Copper nails are kept 24 to a crate") and doc 64 ("A nail's head is one
+copper cell").
+
+- **Not looked at in play:** a dwarf carrying a crate of nails, nails on the pallet's deck, a
+  piece's crate of two or four beside a bench, and the copper heads on plank furniture in a
+  colony (they were photographed in the world only).
+- **Fish for the drying rack still travel as two small crates.** A recipe's own ingredient is
+  never joined into one crate, because its last unit is worked in the Worker's hands; only the
+  rack's two fish show it. Joining them needs a crate split at the rack.
+- **Iron nails.** Doc 44's Forge table still plans one, six from an ingot, for Build's wooden
+  blocks. When iron arrives, decide whether it replaces the copper nail or stands beside it.
+- **Build takes no nails:** wooden blocks and walls cost what they did.
+- **Tune in play:** a nail to each plank, twelve from a bar.
+
+### Item quality left for later
+
+Left open by doc 318 (2026-11-22); the rules are in doc 44 ("Quality"), doc 41 ("Swapping up"),
+doc 31 ("The best crafter"), doc 13 ("`ItemQuality`") and doc 23 ("A tier's tile").
+
+- **With later features:**
+  - weapons and armour with the Forge, where a tier moves damage and protection (docs 44 and
+    52);
+  - prices with the merchants, where a tier multiplies a good's base value (doc 51);
+  - drinks with brewing, where the question is whether a batch carries a tier beside its recipe
+    and its aging (doc 42);
+  - a maker's name on a Legendary piece, and a crafter's pride in one (the make has room for
+    it: doc 13, "A good's make").
+- **Left out by choice:** quality on food, materials or anything dug, cut or picked; quality
+  passed from an ingredient or a tool to the work; dice and lucky strikes (the owner passed over
+  both); wear and repair; storage filters and orders by tier ("keep two Fine picks"); a look of
+  its own for a tier.
+- **Melting a tool back into its bar.** Nothing melts or buys a tool, a tool rack holds three,
+  and a colony that forges again twice has two spare sets. It is the first thing to add if old
+  tools pile up.
+
+### Item quality: what to watch in play
+
+- **The first work is Poor.** Three dwarves in four make a Poor pick as a new Blacksmith (15% off
+  the digging time, where every pick took 20%), and a new Carpenter of Average fit makes Poor
+  pieces until level 2: a dining room of a Poor table and two Poor benches is 3 points of appeal
+  down. If it reads as a loss, Poor can be made the old figure and the tiers above moved up (a
+  tier's `appeal` in `data/items/quality.json`, the pick's `dig_time` in `items.json`).
+- **The top is far.** A copper colony gives its Blacksmith about 60 batches, and levels 4 and 5
+  take 150 and 400, so Masterwork and Legendary tools wait for iron's work. A Carpenter gets
+  there sooner: a table is three batches with its planks.
+- **One master.** A lesser crafter never makes a good that carries quality while a better one is
+  in the trade. Watch that an order does not seem stuck while the master sleeps or cannot reach
+  the bench; unticking the master's Craft hands it on.
+- **A Keep order is blind to tiers:** it makes no better pick while a worse spare is in stock. A
+  switch on the order, to count only the best work, is the answer if it shows.
+- **Furniture does not swap as tools do:** nothing replaces an installed Poor table when a Fine
+  one is made. A storage piece counts too: a Legendary crate adds 4 to its room's appeal.
+- **Swaps.** A dwarf walks any distance for a better tool, once for each better tier; one Fine
+  pick among three Miners can move two or three tools before all rest; a better tool nobody can
+  reach is tried by every dwarf of the trade every two game minutes, each giving a job back. If
+  it costs too much work, keep the swap to dwarves within some distance of the tool (`swap` in
+  `quality.json`, `ItemQuality.BEST_FIRST`).
+
+### Item quality: looks to check
+
+- **Small screens.** The longest name, "Masterwork applewood plank dining table (packed)", fits
+  the selected good's band at 1920 × 1080 (the panel grows from 584 to 836 px) and was not
+  checked smaller. Under 650 px of height the dining table's board in Place was 5 px too tall
+  before quality came.
+- **Colours.** The dwarf sheet's own tile and a Fine tool's tile are the two nearest greens in
+  the game, and the room's Appeal tab carries two sets of colours (doc 23, "A tier's tile"). The
+  owner's look decides both.
+- **Place's quality row counts spare pieces,** so it can read higher than "ready to place" by
+  the pieces waiting plans have claimed.
+- **Two woods of one good look alike in the storage window:** a pine and an oak stool are two
+  like pictures, and only the hover names them. A tile shows its tier and not its wood.
+
 ### Company left for later
 
 Left open by doc 315 (2026-11-21); the rules are in doc 41 ("Company").
@@ -284,9 +466,61 @@ Left open by doc 315 (2026-11-21); the rules are in doc 41 ("Company").
   words ("A good natter with Birna. Nothing was decided.").
 - **Bubbles far out.** A bubble keeps its size on screen, as a badge does, so at a far zoom
   bubbles three blocks apart touch. A fade by camera distance for bubbles alone would thin them.
+- **A felled tree's bubble shows the Chop picture,** not that wood's log. The place that knows
+  the wood is `SurfaceFloraSpawner.gd`, at the lint's 1,500 lines (the same reason fruit picked
+  is not told of). Split that file first; then note the wood on the `felled` deed and give the
+  topic `"picture": "thing"` in `data/dwarves/social.json`.
+- **Words in bubbles.** A bubble shows a picture only; words were left out of the plan.
+- **Lossless originals.** The four voice masters (`tools/audio_sources/dwarf_voices/`) are
+  decoded HQ MP3 previews, as the other recorded sounds are; the original uploads need a
+  Freesound login.
+- **Two sight tests.** The plan was to move the candle's line check
+  (`DwarfHatLight._clear_line`) to a place company's sight test would share. Company uses the
+  picking ray instead (`ObjectPicking.terrain_hit`, in `DwarfSocial.in_sight`), and the candle's
+  check was left as it is (doc 13, "One job, one way").
 - **Friends and grudges** (who likes whom), **loneliness** for a dwarf long without company,
   **talk in threes** and stories at the fire, **a break from work to talk**, laughing and
   singing as sounds, and talk with visitors and in the tavern (doc 51).
+
+### Dwarf animation left for later
+
+Left open when doc 298 (the animation pass, 2026-11-03 to 11-06) was retired; the rules are in
+doc 41 ("Part Hierarchy in Godot", "Idle and step motion"), doc 44 ("Bench motions") and doc 43
+(`visible_swing_seconds`).
+
+- **The owner's look.** Seen and liked: felling's arrival ("he did not glide"), the hammer
+  swing, eating, blinking and the ladder ("looked better"); then "So far the animations look
+  good, I'll let you know if I spot something unusual." (2026-11-06). Not yet looked at: arrival
+  at mining, boulders, building (on a raised floor above all) and bench work; the step back and
+  its speed; a sitter called away, whose feet now step while the body rises. The work of
+  2026-11-05 (idle gestures, steps, carrying, sitting, lying down, gathering, the fishing wait,
+  the crafters' own motions) was checked on sampled frames of staged clips only, never in motion
+  on real jobs.
+- **Motions that do not exist:** dropping off a ladder (rare), rolling out of bed, taking
+  furniture down (`UNINSTALL_WORKING` poses only sources with `advance_removal`), turning to
+  face work (a dwarf snaps round), being hurt, drinking, cheering.
+- **Scored low on 2026-11-03 and not reworked:** the board game repeats exactly every 2 s, and
+  hanging fish on the rack lifts empty hands. Never scored: lighting the bedtime fire. (As doc
+  298 had them; not checked against the code since.)
+- **Still a glide or an overlap:** a body gap left as a walk starts in a tight spot; a head at a
+  wall beside the dwarf, or in a tunnel with no room behind.
+- **The scores are old.** `tmp/anim_review_20261103/index.html` predates the pass (34 motions,
+  average 5.7 of 10); score again before relying on it. The method: frames from three cameras
+  and measurements of every part, weighted reading at game zoom 25%, motion 25%, blending 20%,
+  body use 15% and contact 15%; fix priority is (10 − score) × how often the player sees it (1
+  to 5). The table of scores went with doc 298 into git history.
+
+### Home ground left for later
+
+Left as built when the owner changed "far" to home ground (2026-11-25; doc 41, "Going home").
+Three points, put to the owner as D4 on the decisions page of 2026-11-26
+(`tmp/decisions_20261126/decisions.md`), stand as built until play shows a case:
+
+- **The 64-block walk** (`idle.settlement_walk` in `task_config.json`), to be judged in play.
+- **Bare walls and floors do not count as built,** so an empty tower is home only once a door, a
+  torch or a bed stands in or near it. Counting built blocks themselves needs an index of them.
+- **The area is not drawn and cannot be painted,** unlike RimWorld's home area. It waits until
+  something else needs it.
 
 ## Furniture
 
@@ -319,7 +553,29 @@ review (doc 254), and re-checked against the code on 2026-10-26.
   - **torches** stay lit day and night and take no fuel; feeding them too is the owner's
     call;
   - **`FireLightingTest` in the job gate:** it runs only in the furniture area. Adding it
-    makes the gate 56 tests, the count CLAUDE.md gives.
+    makes the gate 57 tests, and the count CLAUDE.md gives changes with it.
+
+### The hearth left for later
+
+The hearth (doc 34, "The hearth"; doc 324) keeps its own fuel and burns by day. Not asked for, or
+left out on purpose:
+- **Dwarves gathering at it.** Stools already turn to a fire nearby; a hearth could draw idle
+  dwarves in the evening, as the campfire does outdoors (doc 62 lists the firepit as Stonehearth's
+  social anchor, for the tavern milestone).
+- **A thought for where a meal is eaten.** Only sleep has warmth thoughts (doc 34, "Comfort and
+  sleep thoughts"). The owner's remark was about eating at 7°C; a hall is warm now, but a cold one
+  costs a diner nothing.
+- **Charcoal,** and wood by kind: every log burns 12 hours, oak and pine alike.
+- **A choice of fuel beyond the coal switch,** such as wood only from one store, or a least count
+  of logs the colony keeps back before any go to a hearth.
+- **Looks B and C** (`tmp/wall_hearth_20261124/looks.mjs`): the split boulder and the fire with a
+  wood nook, drawn and not built.
+- **A two-tall hearth.** The owner asked for two or three; three was built, since a recess two tall
+  is no floor to the game (three clear blocks) and hides the fire from the play camera.
+- **Its own sound.** It crackles with the campfire's loop, as the fire stone does.
+- **Tuning:** 19,200 heat units, eight rough stones, 12 and 24 hours, four pieces and appeal 4 are
+  first figures, unplayed.
+- **`HearthFuelTest` in the job gate:** it runs only in the furniture area, like `FireLightingTest`.
 
 ---
 
@@ -403,6 +659,28 @@ types").
   2026-10-15 runs, 30-second frame means rose after a season change (13.8 → 15.0 ms at 5
   dwarves, 17.9 → 19.7 ms at 30) and engine memory grew a few MiB; runs that short can't
   tell a leak from world growth or noise.
+- **A season at seven dwarves, twice** (2026-11-25, headless at double speed, 126 minutes each;
+  `tmp/season_run_20261125/result.md` and `result_after.md`). Nothing was drawn, so these are the
+  simulation's own.
+  - *Memory.* In the first season the process grew from 0.9 GB after ten minutes to 3.1 GB at the
+    end, 15 to 40 MB a minute for most of the run, while `MEMORY_STATIC` rose from 483 to 634 MB and
+    objects from 50,600 to 56,300. The two days after a load grew the same way (0.76 to 1.15 GB in
+    12 minutes). The second season, with no dwarf stranded (doc 325), grew alike: 0.9 GB after nine
+    minutes and 3.0 GB at the end, `MEMORY_STATIC` from 484 to 604 MB with 658 at its most. So the
+    strandings were not the cause. Cause not found; whether a drawn game grows so is not known.
+    A lead from the eight days of 2026-11-26 (`tmp/season_run_20261125/machine_farhauls8.jsonl`):
+    the process grew from 0.7 to 1.8 GB in steps of 40 to 200 MB at the autosave's five-minute
+    beat (`SaveManager.AUTOSAVE_INTERVAL_SECONDS`), at seven of the nine autosaves and at the
+    script's own save, while `MEMORY_STATIC` rose 81 MB over the whole run. Not followed.
+  - *Slow frames.* In the first season 501 of 449,851 frames took over 100 ms, the worst 678 ms: one
+    on day 1, 32 to 42 a day on days 16 to 21. Day by day the count followed the dwarf-hours spent
+    stranded a long walk from the hall (correlation 0.92). One `NavGrid.find_path` from there to the
+    hall takes 77 to 80 ms in a frame. The 25 autosaves are among them. In the second season 476
+    frames did, the worst 242 ms, and they followed the bedtime fetches given up: a tired dwarf
+    walked a long way for its fire's log and gave it up. That fault was fixed on 2026-11-26 (a
+    tired dwarf whose fire has no fuel within a 64-block walk goes to bed with the fire cold; doc
+    34, "Bedtime fires"), and the eight days played after it had 21 frames over 100 ms, the
+    worst 187 ms, against 66 in that season's first eight days.
 - **Fix direction.** Run 30–60 minutes at normal speed on a copied mature save with 30
   dwarves, through autosaves, arrivals and a season change, recording frame times, engine
   memory, node and resource counts and job progress. Start from
@@ -417,20 +695,53 @@ types").
 
 ### Far hauls still wait on searches
 
-- **What happens.** Since 2026-10-30 one pickup search covers the loads lying the same way
-  (doc 31, "Pickup searches by direction"). In the owner's save, with logs on a shelf reached by
-  a long detour, the first load is now assigned after about 13–15 s at 60 fps instead of 75 s.
-  What is left of the wait:
-  - the route back to storage is still searched once per pickup stand; once the first dwarf is
-    on its way, most of the rest of the wait is these delivery searches;
-  - a crowd at the stockpile still searches one route per dwarf, so with 20 or more idle dwarves
-    heading for the same far loads the wait grows with the crowd;
-  - resuming a very long finished search (towards the 24,000-node limit) copies it whole, about
-    8 ms once, when its load is claimed first (`NavGrid.reopen_search`).
-- **Fix direction.** Only if play shows idle dwarves on Ready for work beside far loads: group
-  delivery searches the way pickups are grouped (`StorageComponent.pickup_group`), and share one
-  search among dwarves setting out from the same place. `HaulingFarLoadsTest` (hauling area)
-  counts the wait in scheduler wakes.
+- **What was fixed** (2026-11-26, doc 326). In a scripted spring at the starter settlement, wood
+  felled 160 to 212 steps from the store was not carried in and every free dwarf stood held for
+  planning. A long way is now kept and ridden, long searches take turns, and "no way" is
+  remembered (doc 32, "Known ways"; doc 31, "Far hauls"). In the same eight days played again, 95
+  logs reached the stores against 30, 9 lay out at the end against 74, the nightly fires were
+  alight at 96% of the night looks against 53%, the hall ended at 17.8°C against 9.8°C, and no
+  fetch was given up for want of a way against 14. The two runs print side by side with
+  `python3 tmp/season_run_20261125/compare.py season3 farhauls8 --hours=192`.
+- **What is left.**
+  - *Three waits measured on 2026-10-30 in the owner's save, and not since.* The route back to
+    storage was searched once per pickup stand. A crowd at the stockpile searched one route per
+    dwarf, so with 20 or more idle dwarves heading for the same far loads the wait grew with the
+    crowd. Resuming a very long finished search (towards the 24,000-node limit) copied it whole,
+    about 8 ms once, when its load was claimed first (`NavGrid.reopen_search`). A kept way now
+    serves the way back and the next dwarf's way out for a few hundred cells each (doc 32,
+    "Known ways"), so measure before working on any of the three.
+  - *The walk home has not been seen in the real settlement.* The holds that stopped it are gone:
+    dwarves stood beyond the settlement on a day-11 save are held at 23 to 36 of 151 looks,
+    against 130 to 150. But in both probes each was given work within half a minute
+    (`tmp/season_run_20261125/homeprobe_farhauls1.log`, `homeprobe_farhauls_nohauls.log`), and in
+    the eight days no dwarf stood idle out there long enough to set off. It runs in
+    `DwarfLongWayTest` only.
+- **Fix direction.** Measure first, in the owner's save with a crowd of 20 or more idle dwarves
+  and far loads: `python3 tmp/far_hauls_20261126/run.py <label> <save.json> Watch.gd --seconds=300`
+  gives hauls given and done, cells opened, holds and ways ridden in ten-second rows.
+  `HaulingFarLoadsTest` (hauling area) counts the wait in scheduler wakes: its first dwarf is sent
+  at wake 78 and all three by 208. For the walk home a colony with no work to give is needed: a
+  dwarf set down beyond home ground with the job list empty.
+- **Done when** that watch shows no wait growing with the crowd, and a free dwarf stood beyond
+  the settlement with no work on offer walks home in the real settlement
+  (`python3 tmp/season_run_20261125/homeprobe.py <label> <save.json>`).
+
+### Jobs out of reach are found by searching
+
+- **What happens.** A job nobody can walk to, such as a bush or a tree across a river, is found
+  out of reach only by a search that runs to the jobs' ceiling of 24,000 cells
+  (`supervision.maximum_search_nodes`). Since 2026-11-26 (doc 326; doc 32, "No way found,
+  remembered") the answer is kept for a minute for every dwarf on the ground it covered and for
+  goals within 32 blocks, and such a job holds nobody for planning. What is left:
+  - one search of 24,000 cells a minute for each group of such jobs, while dwarves are free;
+  - a guess: for that minute a goal beside one out of reach is taken as out of reach too, though
+    a search of its own might have reached it.
+- **Fix direction.** A map of connected ground, kept by chunk, answers "can this be reached at
+  all" exactly and at once, with no search. It is the larger piece of work, which is why the far
+  hauls' fix of 2026-11-26 remembered answers instead (doc 32, "No way found, remembered").
+- **Done when** a job out of reach costs no search after its first, and a goal beside it that
+  can be reached is not passed over.
 
 ---
 
@@ -489,7 +800,8 @@ Left open when doc 287 was accepted (2026-10-30); not seen in play.
 
 ### The lowland river stands still
 
-- **Idea.** Found 2026-11-22 (doc 314, "From the owner's first look"). A river that crosses a wide
+- **Idea.** Found 2026-11-22, on the owner's first look at painted water (doc 314; doc 33, "A long
+  flat reach carries almost no current"). A river that crosses a wide
   plain runs hundreds of columns on one flat bed (885 in seed 2637052590), and the solver, which
   equalizes neighbouring columns like diffusion, carries almost no current along it: a seeded slope
   stayed for twenty minutes and the spring's water piled up at the head. Near its lake the river is
@@ -501,6 +813,51 @@ Left open when doc 287 was accepted (2026-10-30); not seen in play.
   length), measured against the water area's tests and the tick cost. The look needs nothing.
 - **Done when** the river visibly runs into the lake in a new world, with the spring's water arriving
   in minutes and the head staying within its banks.
+
+### See-through water
+
+**Planned on 2026-11-26** as `327_see_through_water.md` (the owner: "let's plan to build the see
+through water"): five steps, the first a sheet for the owner's three calls. Not started; it
+waits for the owner's "go".
+
+- **Idea.** Step two of the owner's pick, "B then C" (2026-11-20): the painted marks on clear
+  water. It waits for the owner's look at painted water. Clear water gives real depth, which
+  suits channels and dams, and by itself shows no flow, falls or living lake, which is why
+  painted came first (doc 33, "Not yet see-through").
+- **What it costs.** In the prototype a lake filling the owner's screen cost about 4.5 ms more
+  to draw than the old water, against about 1 ms for painted.
+- **To check.** Fourteen other see-through effects (rain, plans, zones, X-ray, the views):
+  which draws over which.
+- **The owner's call.** The lake's dry stone is hidden today by a rule of its own
+  (`WaterStones`), not by the water: whether it shows under clear water.
+
+### The river runs in bursts
+
+- **Cause.** Found 2026-11-20: the solver moves a river's water in bursts. In the owner's
+  colony the reach from the big fall to the crossing records a strong current for three or four
+  seconds, then none until the next, every eleven seconds, all along the reach at once. The
+  likely cause is the solver's bounded queue (384 cells a tick, `simulation.max_cells_per_tick`
+  in `data/world_gen/water.json`) coming round to a reach once a cycle; it was not traced, and
+  the solver was not touched.
+- **What shows.** The drawn current hides it by averaging over 24 water seconds (doc 33, "The
+  current that is drawn"; `WaterSurfaceMotion.STEADY_SECONDS`), so a current that stops is drawn
+  for about a minute more. The river's voice still follows the measured current (its gain eases
+  over 0.7 s), so it may swell every eleven seconds. Nobody has listened for it.
+- **Fix direction.** Trace the cycle in the solver's queue. If a reach can be served every tick
+  inside the tick's budget, the average can shorten and the voice steadies; else give
+  `WaterSound` the steady current too.
+
+### Painted water left for later
+
+Painted water is step one of the owner's pick (doc 314, 2026-11-20; doc 33, "Voxel
+presentation"). The owner looked twice in play (2026-11-22 and 23); both rounds of fixes are
+unplayed.
+
+- **Tuning with the owner:** how busy the river is, how white the falls, the seven colours
+  (`rendering` in `data/world_gen/water.json`).
+- **Not looked at:** ducks on the new water, and the water at the widest zoom.
+- **Not measured:** the shader's extra work for each water pixel since the shallows of
+  2026-11-23.
 
 ### Weather looks left for later
 
@@ -548,12 +905,13 @@ Left open when doc 287 was accepted (2026-10-30); not seen in play.
   - Most keys are input actions in `project.godot`, matched by the key's place on the
     keyboard (doc 23, "Keys"). Hover cards read their keys from the input map, so a
     rebound key shows everywhere.
-  - Some tool keys are still checked in code and become input actions first:
-    - Q and E (Build's material), Tab (Shapes' shape) and F (fill) in
-      `ConstructionController._key_setting`;
-    - R (turn) and F (Copy's floor) in `BlueprintController._unhandled_input`, and R in
-      `FurniturePlacementController`;
-    - Alt + wheel (height) and Shift + wheel (door width) in the construction tools.
+  - The tools' letter keys became input actions on 2026-11-16 (R, Q and E, Tab and F:
+    `tool_rotate`, `tool_material_previous` and `tool_material_next`, `tool_shape_next`,
+    `tool_toggle`). Still fixed in code: the mouse, and the tools' Shift, Alt and Ctrl with the
+    wheel or a drag, such as Alt + wheel (height) and Shift + wheel (door width) in the
+    construction tools.
+  - The tool bar still names keys as words ("Key names typed as words on the tool bar", under
+    Code health).
   - Rebinding needs a way to pick a key per action in the Controls tab, with a clash
     warning.
   - The choices are saved in the player's settings in `user://`, never in the save.
@@ -664,14 +1022,20 @@ The passes are built (2026-11-22); their rules are in
   walking the passes (doc 51). An entry node must stand in the walking area the colony is in.
 - **The trade road,** if it becomes the marked way through the passes to the flag.
 - **Wider and deeper treads.** A pass carries dwarves and rabbits. A deer needs level footing
-  two columns square and a wolf four, and a cart or a large invader would need the same. It is
-  a dial in `data/world_gen/passes.json` for when a walker needs it; turning it changes the
-  ground a seed makes, so saves end again.
+  two columns square and a wolf four, and a cart or a large invader would need the same. Only
+  the width is a dial (`floor_width` in `data/world_gen/passes.json`). A tread's depth is fixed
+  in code, one block up a column (`PassLayout._cut`), so deeper treads are code first. Either
+  changes the ground a seed makes, so saves end again. The owner keeps the passes as they are
+  for now (2026-11-26, R1 a and R2 a), until visitors, invaders and the trade road are designed.
 - **A pass onto the summit.** The summit stays whole and is reached by ladder.
 - **Lowland behind water.** In 4 of 160 seeds one pocket of lowland (404 to 1,094 columns) is
   cut off by the lake or the river, and no pass can reach it. Nothing is planned for it.
-- **Far work.** With the shelves joined, a dwarf can reach a job a long walk away. The search
-  limits are unchanged; the weekly colony check is where it would show.
+- **Far work.** With the shelves joined, a dwarf can reach a job a long walk away. The season
+  runs of 2026-11-25 and 26 met it at the starter settlement (work at the cliff's foot, 189
+  steps from the hall's door), and far work is now given out on proven and kept ways (doc 31,
+  "Proven routes" and "Far hauls"; doc 32, "Known ways"). What is left of it is under "Long
+  hauls are given to dwarves about to eat or sleep" (Dwarves) and "Far hauls still wait on
+  searches" (Performance).
 - **A mark for passes on a map,** when there is a map.
 
 ### Multi-seed cave playtest (deferred)
@@ -725,6 +1089,15 @@ The passes are built (2026-11-22); their rules are in
 - **Wild tree growth and regrowth.** Wild trees keep their generated growth stage: wild
   saplings never grow and felled wild trees never come back. Only planted trees grow (doc 42,
   "Planting Seeds"). A sapling, wild or planted, floats if the ground under it is mined.
+  - *What that costs a colony,* measured at the starter settlement on 2026-11-26 (eight game
+    days by script, doc 326): seven dwarves with ten bedroom fires and the hearth burn 12 to 14
+    logs a day. Of the 26 grown trees within 80 blocks each way of the flag a dwarf can walk to
+    thirteen, 106 logs: all were felled in the first two days and their logs last about twelve.
+    The other thirteen, 98 logs, are across the river, where the settlement has had a crossing
+    since the same day. The owner's answer of the same day (R18 a) is planting: a felled tree
+    now always gives seed, so a stand can be grown where the wood is burnt (doc 42, "Planting
+    Seeds"). Not played: whether a player finds planting by themselves, and what a planted wood
+    of the right size is.
 - **Forestry Zone and Clear Stumps.** Planned dock actions; neither is in
   `data/ui/dock.json`, and there are no persistent stump objects.
 
@@ -736,12 +1109,12 @@ Seeds".
 - **Growth speed.** Every species reaches ancient in its first spring: planted on spring's
   first day, a pine is ancient by day 6, a juniper by day 8, an apple by day 10 and an oak by
   day 16. Slower, if planting should feel like a long investment, as the oak's JSON calls it.
-- **Seed returns.** A felled mature oak gives an acorn one time in five, an ancient one 0.7 on
-  average; pine, apple and juniper are similar. A planted forest gives back fewer seeds than it
-  took, so wild trees stay the seed supply.
-- **Fix direction.** Both are the owner's pick and data only: `stages.*.growth_duration_days`
-  and each stage's `harvest.yields` in `data/flora/*_tree.json`. Wild trees don't
-  grow, so the growth days change only planted trees.
+  Since 2026-11-26 a felled mature tree always gives one seed and an ancient one two (the
+  owner's R18 a: planting pays for itself), so these days now pace a planted wood: a pine
+  planted on spring's first day is ancient by day 6 and gives 10 logs and 2 cones.
+- **Fix direction.** Growth speed is the owner's pick and data only:
+  `stages.*.growth_duration_days` in `data/flora/*_tree.json`. Wild trees don't grow, so the
+  growth days change only planted trees.
 
 ---
 
@@ -889,11 +1262,21 @@ becomes a building object (the weak spot of Stonehearth's building editor).
   come with the iron saw (doc 44), and a shelf for drink or seeds wasn't asked for: nothing makes drink
   yet.
 
+### Haul claims are still filed under stacks
+
+- **What is left of the freeze** (fixed 2026-11-25, doc 325; doc 13, "Freed keys"). A pull's
+  `deposits`, `picked` and a fruit haul's `paths` are keyed by the loose item nodes claimed, and a
+  node's key outlives it. Nothing loops over them key by key any more, but two freed stacks that had
+  one address are one key to a lookup: `skip_item` on a stack that has gone could release the claim
+  of a stack already in the basket, and the basket would then be dropped at the store. Not seen.
+- **Fix direction.** Key the three by `get_instance_id()` and keep the node beside the claim.
+
 ### The finished goods pallet's later goods
 
 - **Built with packed furniture** (doc 296, 2026-11-02): one piece to each of its four quarters.
 - **Metal goods joined it** (2026-11-12): copper bars, three to a quarter
-  (`per_slot_of` in its `storage`); copper fittings went on 2026-11-13.
+  (`per_slot_of` in its `storage`). Copper fittings, which it also took, left the game on
+  2026-11-13.
 - **Planks joined it** (2026-11-13, doc 308), four to a quarter.
 - **Still to come.** Its first plan was "a Finished Goods pallets for metal bars, refined stones,
   planks, etc..." (owner, 2026-11-02). Refined stone waits for the Stonemason's turn (doc 44).
@@ -939,6 +1322,108 @@ becomes a building object (the weak spot of Stonehearth's building editor).
 - **Fix direction.** If the owner agrees, add them to `gate` in `tools/test_suite.json`; the
   gate's test count in CLAUDE.md's Tests rule changes with it.
 
+### FishDryingTest fails
+
+- **What happens.** `FishDryingTest` has failed in every full run since the workshop change of
+  2026-11-24 ("A workshop lists only what is made at it"). It expects the rack listed above the
+  dried fish on a crafting page that now lists only what is made at the rack ("the page lists its
+  workbench, the rack, above the dried fish made on it"). It runs in the fishing area and is
+  outside the job gate.
+- **Fix direction.** Look once: delete it if the page's new form makes its check stale, as
+  CLAUDE.md says for stale tests.
+
+### Plural lines still chosen in code
+
+- **Cause.** 40 lines in 24 scripts choose a word or an ending by whether a count is one
+  (`"%d spot%s"`, "day" or "days"). The lint's `glued-plural` rule fails on a new one and
+  records these as known in `tools/lint_baseline.json` (still 40 in 24 files on 2026-11-26).
+  One of the 40 is not a plural: `CatchLog.gd` leaves the year out in year 1.
+- **Fix direction.** When a listed file is next changed, make the line a whole sentence with
+  forms (`{"one": …, "other": …}`) in the feature's JSON, filled by `Wording.fill` (doc 13,
+  "Codes and words"), then run `python3 tools/lint_project.py --update-baseline`.
+
+### Wording still put together in code
+
+- **Cause.** Seen in the wording pass of 2026-11-16 and left: "Found a taste: " in the journal
+  (`ColonyJournal`); the room thought's "… in a … room" and its " · " join (`DwarfMood`); "the
+  …" in the tastes; the freshness words and "about N days" for food (`FoodSpoilage`); the
+  thoughts' help and effect lines. The thoughts' words are one table in code
+  (`DwarfMood.THOUGHT_WORDS`). A season and a map edge are shown as their ids in event
+  sentences ("autumn", "north"): the game has no table of season names.
+- **Also left as words where a code belongs.** The wildlife's arrival refusals ("population
+  cap", "scarce prey") are saved as words in the arrival history and compared by
+  `ArrivalEventTest` and `HerdArrivalTest`; only the DEV status shows them. Newcomers'
+  `no_corridor` is already a code (doc 51).
+- **Fix direction.** Move each to its feature's JSON as a whole sentence when its file is next
+  changed (doc 13, "Codes and words"). Making the refusals codes changes the saved history.
+
+### Tests that quote the game's wording
+
+- **Cause.** At least 63 tests compare sentences the player reads (counted 2026-11-16), so
+  rewording a line fails tests that are not about wording.
+- **Fix direction.** As each is touched, have it check the code and its fields; leave the words
+  to the tests that check a table has words for every code (`WordingTest`, `BlueprintTest`,
+  `DeerWildlifeTest`).
+
+### A translation
+
+- **Idea.** Not planned (owner, 2026-11-16). When it is: Godot's own system (`tr`, `tr_n`),
+  joined at `Wording.fill`; then the captions still in code, the data files' names and
+  descriptions, and a second language to test with. The rules are in doc 13, "Codes and words".
+
+### Key names typed as words on the tool bar
+
+- **Cause.** The tool bar's hints (`data/ui/tool_bar.json`: "R", "Q / E", "Tab", "F"), its
+  hover cards (`tool_bar_state` in `ConstructionController` and `BlueprintController`) and a few
+  tooltips name keys as text. The Controls page and How to play read theirs from the input map,
+  so these alone go wrong the day a key changes ("Choosing keys", under UI).
+- **Fix direction.** A hint names an input action and the tool bar reads its key, as
+  `HowToPlayPanel` does (`key_text` in `DockIconButton.gd`).
+
+### Code review leftovers (2026-11-16)
+
+From the review of approaches of 2026-11-16; the rules are in doc 13, "One job, one way". There
+is no sweep: each moves when its file is next changed.
+
+- **An item's facts.** `instance_id` and `stored` are read from the node's metadata outside
+  `ItemDropManager` (15 reads on 2026-11-26). Give them functions there, as `item_key_of` and
+  `quantity_of` have, and read through those.
+- **Panels.** Six small helpers (`_label`, `_text`, `_button`, `_texture`, `_tag`,
+  `_settle_layout`) are declared again in 5 to 15 panels each, about 325 lines. They move to one
+  place when a panel is next rebuilt.
+- **Restore code.** 252 `.get("key", default)` fallbacks in restore functions (counted
+  2026-11-16) can never run, because the save check refuses a save with the field missing. New
+  restore code reads required fields directly; old ones change when touched.
+- **Task routing.** Mining, stockpiles, construction, crafting orders and water stones still
+  listen to TaskManager themselves (doc 31). Move one to the shared table only when its routing
+  next has to change.
+- **Prints in normal play.** Each catch (`FishingSystem`), each harvest (`FarmingSystem`) and
+  each furniture plan and install (`FurniturePlacementController`) prints a line. Drop them or
+  put them behind one DEV switch.
+- **Game time.** Fifteen lines in six scripts still multiply `delta` by `WorldClock.speed`
+  themselves (`DwarfAgent`, `DwarfEquipment`, `WildlifeManager`, `WorldEventDirector`,
+  `FurniturePlacementController`, `FurnitureDoorAnimation`), where doc 13 asks for
+  `WorldClock.game_seconds(delta)`.
+- **Finding scene systems.** `static func find(tree)` with the group's name in one constant, in
+  place of group names typed as text. Four have it (`ItemDropManager`, `FirstSteps`,
+  `WorldEventDirector`, `WildlifeManager`).
+- **Small repeated constants.** The pick ray's length is 600 in some tools and 700 in others
+  (`RAY_MAX`), "no cell" (`Vector3i(-1, -1, -1)`) is `INVALID` in 4 files and `NOWHERE` in 6,
+  and neighbour tables go by five names (`SIDES`, `DIRECTIONS`, `NEIGHBORS`, `DIRS`,
+  `CARDINAL`).
+- **`SurfaceFloraSpawner.gd` is 1,499 lines** of the lint's 1,500, and the lint counts one more
+  than `wc -l`, so the file takes no new line. Its next change needs a split first; its
+  inspection card (`get_explorer_data`) could move out, as furniture's did.
+- **Mining drops** roll on the engine's shared random source (`MiningZoneWork.gd`, `randf()`).
+  Harmless until a seeded test or a replay needs the same drops.
+
+### Data checks that vanish in a build (review 2026-11-09)
+
+- **Cause.** `assert` calls disappear in an exported build. Those that guard data are in
+  `BlockRegistry`, `CraftMaterials` and `RiverLayout`. Duplicate ids in a registry silently let
+  the last one win (`ContentRegistry`).
+- **Fix direction.** Report and refuse instead of asserting, and refuse a duplicate id at load.
+
 ---
 
 ## Tools and builds
@@ -969,6 +1454,43 @@ Left from the move to Linux (2026-11-02). Doc 13, "Platform", has the setup.
 - **Fix direction.** Only when the owner asks for a build: install the 4.7.2 export
   templates, add a Linux preset with the fonts' licences ("The fonts' licences are not in
   the export yet", above), and point the Windows preset at `build/windows/manual_export/`.
+
+### A safer playtest build
+
+- **From the owner (2026-11-26, on D7 of the decisions page):** "Not now, leave DEV tools on".
+  The game review of 2026-11-25 had proposed it (`tmp/game_review_20261125/report.md`, step 3),
+  because the export of 2026-11-24 carried DEV tools on (`enabled` in
+  `data/ui/dev_tools.json`). So DEV tools stay on in what friends play: do not turn them off in
+  an export.
+- **What would remain if asked:**
+  - the build's date and commit on the title;
+  - a save from an older build set aside with a notice ("Saves from another build are deleted
+    by the next save", the first entry under Save and load);
+  - the fonts' licences in the export ("The fonts' licences are not in the export yet", under
+    UI).
+
+### The year by script
+
+- **From the owner (2026-11-26, on D5 of the decisions page):** "Not Yet, Can you consider
+  speeding this up by running it at 4x or 8x if safe for the CPU", to playing the starter
+  settlement's full year by script (four seasons, about eight and a half hours at double
+  speed). A year by script would replace the model behind "Winter food" (Food) with a
+  measurement.
+- **Measured the same day** (`tmp/season_run_20261125/`, runs `speed_a` to `speed_d`, one game
+  day each from one save):
+  - at the player's double speed with the frames uncapped a game day takes 168 seconds against
+    360, with the same frames played and the same outcomes, so a year is about four hours
+    instead of eight and a half. The switch is `--fixed-fps=60`:
+    `python3 tmp/season_run_20261125/season.py <label> <days> --fixed-fps=60`;
+  - turning the clock up instead (4×, 8×) gains little more, 128 and 105 seconds a day, because
+    the simulation's own work fills the time. At 8× the nightly fires were alight at 70% of the
+    night looks against 97 to 100%, and dwarves went hungry twice as long.
+- **Before a year is worth playing,** the script must look for trees further off than 80 blocks
+  each way of the flag (`tmp/season_run_20261125/Season.gd`, `var reach := 80`). In the eight
+  days of 2026-11-26 the thirteen grown trees it could reach were felled in two days; the far
+  bank's thirteen, behind the crossing built the same day, are about a week's wood more
+  (Forestry, "Wild tree growth and regrowth").
+- **Done when** the owner asks for it.
 
 ---
 
@@ -1023,13 +1545,62 @@ in doc 34 and doc 42 ("Spoilage").
     yard is fed too: late turnips last half the winter in the open, and fresh fish carry the
     rest. The cellar still decides it when the field is the colony's only food (0 against 11).
     Whether the yard should fail there is the owner's call; the game run below comes first.
-- **Fix direction.** Hold the yields until the Farmer picks zoned bushes. Then a real game run from a
-  bushy start and from the flag to replace the model, then tune what's left. Tune the supply, not the
-  keeping times. Whether fish reach the racks before dwarves eat them doesn't depend on the Farmer, so
-  a game run can answer that sooner.
-- **Done when** a five-dwarf colony that keeps its autumn harvest in a cool cellar gets through
-  its first winter with at most a few hungry days, and one that leaves it in the yard goes
-  hungry for most of the winter.
+- **The start has changed since the models** (2026-11-22; doc 11): a new world begins on
+  spring's first day with three Workers and grows by newcomers, so a colony has 63 days before
+  its first winter, against 42 from a summer start. The models above feed five dwarves, and
+  those of 2026-11-05 and 2026-11-14 begin on summer's first day, which was the real start
+  then; "Done when" below still names a five-dwarf colony. The models were not run again: the
+  game run comes first, and a year by script would be one ("The year by script", under Tools
+  and builds).
+- **From the owner (2026-11-26): "I want the cellar".** The model was brought to today's start
+  (`tmp/play_hour_20261126/winter/model.py` and `report.md`; a model, not a game run): seven to
+  nine dwarves, a Ranger and a 6 × 6 field. Hungry winter days of 21, cellar and yard, were 2 and
+  17 for the starter settlement's kind on its river, 0 and 12 by a lake, 0 and 13 for a colony
+  grown by newcomers by a lake and 7 and 17 at the flag by the river: the yard already went
+  hungry, mostly because seven eat more than five, but one cellar did not hold and two yards
+  were close. **Changed that day:** a tile of turnips gives 6 (4) and the turnip keeps 12 days
+  (15). The model then gives 0 and 17, 0 and 14, 0 and 15, 0 and 17 (doc 42, "The cellar decides
+  the winter"). The starter settlement's field is 6 × 6 in its plan since then.
+- **What only a played year can tell** (the model's own list):
+  - whether a Ranger fishes all year ("A Ranger stopped fishing in the played spring", below);
+  - what dwarves really eat: the model's waste nothing in a cellar, and in the played spring 57 of
+    264 radishes rotted on the pantry's shelves and none of 24 turnips was eaten;
+  - whether every bush, tree and mushroom is picked and carried: half picked, the starter
+    settlement's kind has 3 hungry cellar days;
+  - the second winter: pumpkins and onions keep as long in the yard as dried fish, so once a
+    Farmer has learnt them the yard is fed again. The bar is met for the first winter only.
+- **Fix direction.** A real game run to replace the model: the year by script ("The year by
+  script", under Tools and builds), from the starter settlement and from a new colony. Then tune
+  what is left, the supply before the keeping times.
+- **Done when** a colony of seven to nine that keeps its autumn harvest in a cool cellar gets
+  through its first winter with at most a few hungry days, and one that leaves it in the yard
+  goes hungry for most of the winter, in a played year and not only in the model.
+
+### A Ranger stopped fishing in the played spring
+
+- **What happens.** Seen in the scripted spring of 2026-11-25 (`tmp/season_run_20261125/`,
+  `season3`), read from its record on 2026-11-26 while modelling winter food. The starter
+  settlement's Ranger landed 79 trout by day 11 and none in the ten days after. The fishing
+  zone's four spots stopped posting work one after another during a day of rain, with the river
+  at 23 of its 79 trout and 17 trout in store against a Keep of 20.
+- **Why it matters.** Winter food counts on fish. With a Ranger that stops there, the model's
+  cellar colony on the river has 4 hungry winter days after the turnip's change, and had 11
+  before it.
+- **Fix direction.** Not traced. Load `save_season3_day11.json`, watch the four spots through a
+  day of rain, and see what each spot's work source answers when it stops posting: the Keep, the
+  water's stock, or the rain.
+- **Done when** the cause is named, and a Ranger with a Keep unmet and fish in the water goes on
+  fishing.
+
+### The field's window gives the last sowing day a day late
+
+- **What happens.** Found 2026-11-26 while modelling winter food. A field's window reads "Sown
+  until Autumn 12" for turnips, but a tile is refused from the first hour of day 12: `sow_until`
+  asks at hour 0 and `can_sow` in play adds the hour (`FarmingSystem`). The last day a tile is
+  sown is 11.
+- **Fix direction.** Make the window's day the last day `can_sow` accepts, by one rule that
+  both read.
+- **Done when** a tile hoed on the day the window names is sown.
 
 ### Woodland food left for later
 
@@ -1040,9 +1611,16 @@ doc 41 ("A balanced diet").
   and +8 happiness and 5% of working speed (`food.diet` in `task_config.json`).
 - **Cooked food and bread** (the owner: later): a fifth kind, and dishes that count for
   several kinds. The diet is built for both; nothing cooks yet.
-- **The diet was not run in a colony.** The owner's saves ended the same day, so dwarves ate
-  through it only in the tests' small world. A weekly colony check should watch a few days of
-  meals: which kinds each dwarf takes with a campfire burning, and how far it walks for one.
+- **The diet was run in a colony twice, mostly without its fires** (the season runs of 2026-11-25,
+  `tmp/season_run_20261125/result.md` and `result_after.md`). In the first, with most of the dwarves
+  stranded, seven ate 207 meals of ten foods, each dwarf five to eight of them; "A rich table"
+  showed in 83% of the hours spent at the hall and the same-food thought in 2% of all hours. Of 48
+  apples and 24 turnips in store, one of each was eaten. In the second, with all seven at the hall,
+  they ate 402 meals of eight foods, each dwarf seven or eight of them; "A rich table" showed in 37%
+  of the hours at the hall and the same-food thought never; 14 apples were eaten and no turnip.
+  Still to watch: which kinds a dwarf takes with a campfire burning (no meal of either run was
+  grilled, and the fires were out from day 6 or 7 for want of wood), how far it walks for one, and
+  why turnips are passed over.
 - **No Events line for the same food.** The mood, the journal and the sheet say it. Add one
   if a whole colony on one kind goes unnoticed in play.
 - **Drying's numbers to settle in play** (step 2, doc 44, "Mushroom rack"): four to a batch, a
@@ -1058,8 +1636,12 @@ doc 41 ("A balanced diet").
 - **Orders on far plants.** In a copy of the owner's colony, dwarves picked the two plants on
   the colony's level within 20 seconds and left three for two minutes: two eight blocks below
   the plateau, one 61 blocks along it. Their orders read "Marked for harvest" throughout.
-  Not looked into: whether a route exists, and whether the scheduler's search limit
-  (`maximum_search_nodes`) is what stops it. Far bushes are sent for the same way.
+  Not looked into then: whether a route existed, and whether the scheduler's search limit
+  (`maximum_search_nodes`) was what stopped it. Far bushes are sent for the same way. Since
+  2026-11-26 a job no dwarf can walk to reads "No way found" on the job and once in Events (doc
+  31, "No way found"), and a far job's way is kept and ridden (doc 32, "Known ways"), so such
+  orders should now be picked or say why; not tried again on these plants. What is left of the
+  cause is under "Jobs out of reach are found by searching" (Performance).
 - **Finding them.** A plant is one tile near a tree, often in shade. Events gives Locate to the
   nearest one; the rest are found by eye or by dragging Harvest plants over the woods.
 - **Not built:** cooking and grilling with them (the owner: later); a sound for picking
@@ -1067,6 +1649,21 @@ doc 41 ("A balanced diet").
   junipers carry nothing); anything for summer or winter.
 - **Fix direction.** Play a spring and an autumn first. If plants are too few near home, raise
   `share`; if they are too hard to see, raise `reach` before changing the art.
+
+### Woodland food's art the owner has not seen
+
+- **What is not settled.** The owner picked the looks of the plants and of the mushroom rack
+  from sheets. The crates of morels, penny buns, wild garlic and dried mushrooms, the mushroom's
+  serving in the hand and the four small pictures of the diet's kinds were drawn in one look
+  each. Pictures: `tmp/wild_food_20261121/art/woodland_art_installed.png` and
+  `mushroom_rack_installed.png` beside it, and `tmp/diet_20261122/kind_icons.png`.
+
+### Other wild foods looked at and left out
+
+- **Idea.** A fourth berry bush, nuts, reed shoots, eggs and winter forage were named when
+  woodland food was planned (doc 316, 2026-11-21) and left out. A count of the owner's world
+  ruled out reed shoots: it holds 11 reed clumps. Eggs are left out by doc 45. Winter still has
+  no wild food.
 
 ### Farming left for later
 
@@ -1122,6 +1719,25 @@ System"), doc 23 ("Fields") and doc 31 (FARM).
   to hear. The hoe's draw back through the soil has no sound, and all four sources are MP3
   previews, not the lossless originals.
 
+### The Farmer's art waits for the owner's look
+
+- **What is not settled.** The seven crops at their stages, the vegetables' crates and
+  servings, the straw hat and the hoe in hand were drawn in one look each (doc 309, 2026-11-14),
+  with no sheet of options first, and the owner has not seen them. The pictures are
+  `tmp/farmer_20261114/crops_sheet.png`, with `goods_sheet.png` and `preview/` beside it.
+- **Known weak spots.** Carrot and pumpkin crates are both orange, told apart only by green
+  tops against ribs and stems. The onion's gold is close to the crate's own wood. A ripe onion
+  stands only 5 cells high. The straw hat is the broadest of the six and hides the shoulders
+  from above.
+- **A vegetable is held at eye level at the top of a bite,** because its serving sits above the
+  mitten's cuff to show at all. Lowering the meal pose by two cells would bring it to the mouth.
+
+### Other vegetables, if the owner wants a swap
+
+- **Idea.** Beetroot, peas, leek, parsnip and garlic fit the seven crops' rules as they stand (a
+  season, days, a yield, a keeping time, a Farmer's level). Potatoes and beans want cooking
+  first ("Cooking", under "Farming left for later").
+
 ### Food keeping left for later
 
 Left out of the temperature and spoilage milestone (2026-10-29).
@@ -1144,13 +1760,16 @@ Left out of the temperature and spoilage milestone (2026-10-29).
 Left open by doc 308 (2026-11-13); the rules are in doc 44 ("Specialist workbenches", Planks)
 and doc 64 ("Furniture tiers").
 
-- **Every piece on doc 308's list is built** (2026-11-13): seven plank pieces. The ideas the
-  owner passed over are kept under `tmp/plank_pieces_20261113/` and `tmp/plank_look_20261113/`.
+- **All seven plank pieces are built** (2026-11-13, doc 308): the plank dining table, the plank
+  bench, the tool rack, the raw materials crate, the finished goods pallet, the food shelf and
+  the board-game table. The ideas the owner passed over are kept under
+  `tmp/plank_pieces_20261113/` and `tmp/plank_look_20261113/`.
 - **The fence and the gate stay logs** (doc 308; doc 64, "Field work stays hewn"). Their two
   plank ideas are kept in `tmp/plank_pieces_20261113/fence_gate/` should that change.
 - **The saw in the Carpenter's hand.** A Carpenter still swings the stone adze at the bench and
-  is heard as an axe (doc 306, step 2; "Actions without a sound of their own" below). Sawing
-  planks wants the pull saw, a sawing motion and a saw's strokes.
+  is heard as an axe ("The profession path left for later", Step 2, under Dwarves; "Actions
+  without a sound of their own" below). Sawing planks wants the pull saw, a sawing motion and a
+  saw's strokes.
 - **A plank bed, a plank door and a plank stool** on the Carpenter's page, beside the camp's
   rough ones.
 - **Building with planks** ("Build textures by progression").
@@ -1169,7 +1788,8 @@ sounds need changed because they have a saw now". A review only: nothing here is
 and each wants real recordings (the sound workflow in CLAUDE.md). What plays today is in doc 13
 ("WorkFeedback").
 
-- **Borrowed today, and due to change with the copper tools in hand** (doc 306, step 2):
+- **Borrowed today, and due to change with the copper tools in hand** ("The profession path left
+  for later", Step 2, under Dwarves):
   - the Carpenter's bench work plays the axe's chop under an adze stroke; with the pull saw it
     wants a saw's strokes, timed to the sawing motion;
   - the Stonemason's bench work plays two stones struck together (the builders' hammer); with the
@@ -1201,6 +1821,10 @@ the basic smelter", "Its batch on show").
 
 - **The owner's listening.** None of it has been heard; levels and choices wait on the owner's
   ear (`tmp/smelter_sounds_20261113/review.html`).
+  - *If the bar sounds like a tin:* it is an aluminium ingot on concrete, low-passed at 8 kHz; a
+    recording of copper or bronze on stone is the fix.
+  - *If the three breaths sound like three different things:* one is a plastic pipe and two a
+    cardboard tube; the cardboard tube alone can supply all three.
 - **A roar under the crackle.** The fire is a kiln's crackle. No natural recording of a steady
   roar turned up that is long enough to loop and audible on small speakers; one would suit a
   blown fire better.
@@ -1217,6 +1841,12 @@ the basic smelter", "Its batch on show").
 
 Left open by doc 305 (2026-11-12); the cues are in doc 13 ("WorkFeedback") and doc 42 ("Fishing").
 
+- **The owner's listening.** None of the 17 cues has been heard; levels and choices wait on the
+  owner's ear (`tmp/fishing_sounds_20261112/review.html`). The caught fish's tail swing has not
+  been seen in play either.
+- **Two of the three landings are dull:** their recordings hold little above 5 kHz. If they
+  sound muffled beside the third, the third's recording can supply all three
+  (`tools/audio_sources/fishing/source.json`, `fish_land_01` to `fish_land_03`).
 - **The drying rack is silent:** hanging wet fish and taking down dry ones. Each wants a
   recording of its own, through the sound workflow (CLAUDE.md).
 - **The wait is silent** by choice. A line's faint creak or the float's lapping could mark a long
@@ -1297,9 +1927,32 @@ The owner's ask of 2026-11-22, after an 11-year-old's first game: guide a new pl
 and do not hand hold forever. The plan's three steps (the First steps card, the tips, the How
 to play page) are built (doc 319), unplayed; what is left is below.
 
+
+### What does not yet follow the named dock
+
+Left by the names under the dock's pictures (2026-11-26; doc 23, "Names under the pictures").
+While the First steps card shows, the dock is one line taller and what stands on it rises with
+it.
+
+- **The Professions page still has its heights typed** (`DwarfProfessionPanel.gd`, `- 104` and a
+  body from `viewport.y - 294`). By its formula it can cover up to 19 px of the named dock's top,
+  against 2 px without the names. Fix direction: read the dock's top, as the other windows do
+  (`DockUI.dock_top()`).
+- **Windows already open when the card appears** (the roster, a dwarf's sheet, a room's and a
+  store's window) read the dock's top only when they lay out, so one can overlap the dock by up
+  to 9 px until its next layout.
+- **At 960 × 540 the card still lies over things:** the top of an open shelf's tiles for its
+  tallest steps, and the tool bar's top-left corner; with a shelf open and a tool on, the tool
+  bar's left end is under the card at 1280 × 720 too. Fix direction: make the card one of the
+  tool bar's blockers.
+- **At 960 × 540 three names overhang their tiles** by about 3 px a side (Construction,
+  Development, Temperature), at the theme's smallest type step. Below 960 px across, which only
+  a dragged window reaches, names would crowd.
+
 ### More tips
 
-- **Idea.** The six tips of doc 319 step 2 are the ones a first colony meets. Others a new player
+- **Idea.** The eight tips built are the ones a first colony meets (doc 23, "Tips": six came with
+  the guide, then `no_room` with the newcomers and `pet_cat` with the cat). Others a new player
   may need, not built: the slice (the mountain's inside is hidden until it is sliced: Slice and
   X-ray at the dock's end), the camera (turn, pan and zoom), a dwarf sleeping on the ground with
   no bed, winter coming with no store of food, and a first room that is not sealed.
@@ -1309,11 +1962,12 @@ to play page) are built (doc 319), unplayed; what is left is below.
 
 ### Goals after the first steps
 
-- **Idea.** Optional goals that follow the colony's real ladder (the profession path of doc
-  306: a Blacksmith, then each trade's tool), with the dwarves congratulating in the journal.
-- **Fix direction.** Not planned in detail. It would reuse the card's data and facts. The first
-  chapter after the First steps is planned in doc 320 ("Room for a newcomer": a spare bed, days
-  of food, a good mood, then a first newcomer).
+- **Idea.** Optional goals that follow the colony's real ladder (the profession path, doc 41: a
+  Blacksmith, then each trade's tool), with the dwarves congratulating in the journal.
+- **Fix direction.** Not planned in detail. It would reuse the card's data and facts, as a
+  further chapter. The first chapter after the First steps is built (2026-11-22; doc 23, "First
+  steps", Chapters): "Room for a newcomer", a spare bed, days of food, a good mood, then a first
+  newcomer.
 
 ### A gentle start
 
@@ -1337,26 +1991,27 @@ to play page) are built (doc 319), unplayed; what is left is below.
 The owner's ask of 2026-11-22: a slower first year, and a reason for more dwarves to want to join. Built
 and unplayed (doc 320, doc 51 "Newcomers"); what is left is below.
 
-### Woodland food at a new world's start
-
-- **Idea.** Wild garlic and morels come up only when a season changes (`WoodlandCrops._on_season`), so a
-  world that begins on a season's first day (spring, since doc 320) gets no garlic until the next spring and
-  morels only after rain. Measured on three seeds, bringing them up at a new world's start adds about 3
-  morels and 1.3 to 1.5 garlic spots within 40 blocks of a flag site. The first spring's forage is thin
-  anyway: three Workers eat 9 portions a day, and the strawberries within 40 blocks of a typical flag cover
-  about half (on seed 2637052590, almost none).
-- **Fix direction.** Bring up the current season's crops once when the settlement is founded (a new world
-  only, never on a load) through `WoodlandCrops.come_up`; Events would then point the new colony at its first
-  forage. The owner's call: it is woodland food's balance (doc 42), found while building doc 320.
-
 ### Newcomers left for later
 
 - **A walk from the map's edge.** The newcomers enter on a ring 60 to 140 blocks round the flag, because a
   path search from the edge found no route in 24,000 nodes. A route planner over the cliff passes (the areas
   and their clefts are in `WorldGenerator.pass_layout`) would let them come the whole way.
+- **Entries out of a try's reach** (measured 2026-11-26, `tmp/far_hauls_20261126/visit_ring8*.log`). A try now
+  opens up to 16,000 cells (`search_nodes`; the owner's R9 a), and the spring visit that found no way at the
+  starter settlement in the season runs walks in at its third try. More than half the ring still has no way
+  within 24,000 cells: 140 of 256 entries with the log crossing, 206 without it. Their ways are 390 to 770 steps
+  and need 28,000 to 74,000 cells, so they wait for the route planner above. A search is also begun again
+  whenever water moves in a chunk it has looked at, two to four times a second by the river, so a way over the
+  river's ground is found only if its search fits between two changes, about 3,500 to 5,000 cells there. That is
+  the grid's rule for every search (doc 32), jobs included. A visit that finds no way at all searches for about
+  95 seconds at 2 ms a frame before Events says so.
 - **Bedrooms for later newcomers** (a camp's cot until about eight dwarves, then a room each), **dwarves who
-  leave** an unhappy colony, and **a trade for a newcomer** (they are Workers; doc 306).
+  leave** an unhappy colony, and **a trade for a newcomer** (they are Workers; doc 41, "The profession path").
 - **Hopefuls with a caravan,** when Trade is built (doc 51).
+- **The starting count.** A colony founds with three Workers (`dwarves` in `data/colony/founding.json`). Four is
+  the fallback, one number, if a new player's first week proves thin rather than gentle: time the eight First
+  steps, and if they take more than about 8 days, start with four. The First steps card's window (6 days) and
+  the idle tip (two idle) were set for three and move with it.
 - **The pace of growth,** if play shows years two and three come too fast or too slowly: the dials are in
   `data/world_events/arrivals.json` (`first_days`, `interval_days`, `group_by_population`, `joyful`) and the
   page's Short line.
@@ -1376,7 +2031,10 @@ with it and the bond. Left:
     a dwarf's sheet (`bond_with`) and the `pet_played` fact ask for "the" cat; a dwarf's thoughts keep one cat's
     name (`pet_with`, `cat_sleep_with`); the species' description says it came with the flag; and the cats would
     need to keep apart (a home each, or one they share).
-- **Sounds** (step 5): a purr and a short meow, real recordings (CLAUDE.md, "Sound workflow").
+- **Sounds** (the plan's fifth step, not built): a purr while it is played with, and a short meow when the cat is
+  selected or greets a dwarf; real recordings (CLAUDE.md, "Sound workflow"), sourced and levelled as the fishing
+  and smelter sounds were. Until then the cat is silent; `feedback` in `data/animals/cat.json` is where its cues
+  will be named.
 - **The Livestock section** (doc 322; the owner, 2026-11-23: "a section for pets and then even a section for the
   upcoming livestock"). Colony dwarves shows Livestock as a dimmed tab under a Planned tag. When livestock
   comes, with the Animal pasture zone, drop `planned` from its entry in `data/ui/dwarf_roster.json`, give it a
@@ -1392,4 +2050,16 @@ with it and the bond. Left:
   sleeper's head. The foot end or a long side would show it.
 - **The dwarf between the camera and the cat** (step 3): from the south the petting dwarf covers a third to two
   thirds of the cat; only an offset that knows the camera would fix it.
+- **Numbers to settle in play,** all first figures in `data/animals/cat.json` and `task_config.json`: a fish a day
+  (hunger 0.03 an hour), 24 blocks to water or prey, the reserve of 40 rabbits and 8
+  ducks, +3 for a play (+4 a Friend, +5 a Best friend) for 8 hours with a wait of 3, +3 for a night for 12 hours,
+  +5 and +2 of bond, Friend at 20 and Best friend at 60. Watch too what a cat fishing a small tarn takes from the
+  Rangers' stock.
+- **No route home after a night.** The cat leaves its person's bedroom by its wander's drift, within two minutes
+  in `CatBondTest`. A wall can stop that drift, which is why a meal far from home ends with a routed walk back
+  (doc 45, "After a meal far from home"); that walk is `CatFeeding`'s own. Shared as a behaviour, it would serve
+  the morning too.
+- **Three name fields.** `UITheme.name_field()` is the shared one and only `NameWindow` uses it;
+  `FoundingCard._name_field` and `SettlementPanel` still build their own (doc 13, "One job, one way").
+- **No Suggest another for the cat's name** on the founding card; it draws the settlement's next name only.
 

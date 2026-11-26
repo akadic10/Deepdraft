@@ -30,10 +30,10 @@ func _run() -> void:
 		"a bare 8 by 8 room holds only its door's 2: Plain")
 	var bed = _put("log_bed", Vector3i(62, 20, 64))
 	_put("torch", Vector3i(68, 20, 64))
-	_put("hearth", Vector3i(67, 20, 67))
+	_put("fire_stone", Vector3i(67, 20, 67))
 	_put("bench", Vector3i(68, 20, 61), 1)
 	appeal = _appeal(probe)
-	var hearth: Array = appeal.parts.filter(func(part: Dictionary) -> bool: return part.key == "base:furniture:hearth")
+	var hearth: Array = appeal.parts.filter(func(part: Dictionary) -> bool: return part.key == "base:furniture:fire_stone")
 	_expect(is_equal_approx(appeal.total, 10.5) and appeal.word.word == "Pleasant" and hearth.size() == 1 and is_equal_approx(hearth[0].value, 2.0),
 		"a bed 3, a torch 0.5, the hearth 2 and a plank bench 3 with the door make 10.5: Pleasant (%s)" % appeal.total)
 	_expect(float(appeal.parts[0].value) >= float(appeal.parts[appeal.parts.size() - 1].value), "the parts are listed largest first")
@@ -116,9 +116,9 @@ func _check_window() -> void:
 	await _frames(3)
 	_expect(panel._appeal.visible and not panel._overview.visible and not panel._details.visible, "the Appeal tab shows its page alone")
 	var titles: Array = panel._appeal_rows.map(func(row: Dictionary) -> String: return row.title.text)
-	_expect(panel._appeal_rows.size() == appeal.parts.size() and "Rudimentary hearth" in titles and "Log bed" in titles,
+	_expect(panel._appeal_rows.size() == appeal.parts.size() and "Fire stone" in titles and "Log bed" in titles,
 		"each part has its row: %s" % [titles])
-	var hearth_row: Dictionary = panel._appeal_rows[titles.find("Rudimentary hearth")]
+	var hearth_row: Dictionary = panel._appeal_rows[titles.find("Fire stone")]
 	_expect(hearth_row.value.text == "+2" and hearth_row.frame.get_child(0).texture != null, "a part shows its picture and what it adds")
 	_expect(panel._appeal_total.value.text == "13.5" and panel._appeal_size.note.text == "64 floor tiles · counts in full",
 		"the sums: 13.5 held, counted in full (%s · %s)" % [panel._appeal_total.value.text, panel._appeal_size.note.text])

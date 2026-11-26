@@ -2,7 +2,8 @@ extends RefCounted
 
 ## Pure structural validation, shared by every SaveManager read/commit path.
 ## Keep this contract in step with scene-owner serializers. Empty collections
-## are valid (including an unsettled world); missing sections are data loss.
+## are valid (including an unsettled world); missing sections are data loss
+## (the guide's two aside: see SCENE).
 ## Dictionary fields are required unless prefixed with ?. A single-element
 ## array describes its entries; * describes values in a keyed dictionary.
 ## Additional fields are allowed; required fields must still match their types.
@@ -96,7 +97,9 @@ const SCENE := {
 		"ghosts": [{"id": TYPE_INT, "key": "furniture", "origin": "cell", "yaw": TYPE_INT,
 			"required_material_id": "make", "?plant_work": TYPE_FLOAT, "?plant_id": TYPE_STRING, "?stone_id": TYPE_STRING, "?move_id":TYPE_STRING}],
 		"installed": [{"id": TYPE_INT, "key": "furniture", "origin": "cell", "yaw": TYPE_INT,
-			"flagged_uninstall": TYPE_BOOL, "material_id": "make", "?assigned_dwarf_id": TYPE_INT, "?storage": CONTAINER}],
+			"flagged_uninstall": TYPE_BOOL, "material_id": "make", "?assigned_dwarf_id": TYPE_INT, "?storage": CONTAINER,
+			"?fire_log": "item", "?fire_log_material": TYPE_STRING, "?fire_until": TYPE_FLOAT, "?fire_choice": TYPE_BOOL,
+			"?fire_fuel": [{"item": "item", "material_id": TYPE_STRING}]}],
 	},
 	"ladders": {"routes": [{"id": TYPE_INT, "key": "key", "base": "cell", "yaw": TYPE_INT,
 		"height": TYPE_INT, "built": TYPE_INT, "?materials": ["material"], "?required_material_id": "material", "mode": TYPE_STRING, "progress": TYPE_FLOAT}], "next_id": TYPE_INT},
@@ -146,6 +149,12 @@ const SCENE := {
 		"?dwarves": [TYPE_INT], "?warning": "key", "?raised": TYPE_FLOAT, "?hold": TYPE_FLOAT, "?resolved": TYPE_FLOAT}]},
 	"journal": {"lines": [{"day": TYPE_INT, "topic": "key", "tone": "key", "dwarves": [TYPE_INT],
 		"speaker": TYPE_INT, "name": TYPE_STRING, "fields": {"?taste": "key", "?feeling": "key"}}]},
+	# The guide (doc 23, "First steps" and "Tips"): the steps a colony has ticked, whether its card was
+	# hidden, and the tips it has been told. The only sections a save may lack (owner, 2026-11-26): a save
+	# from before they were kept has neither and still loads, its guide starting from what the colony
+	# shows. The ids are codes only: the guide passes over a step or a tip the game no longer has.
+	"?first_steps": {"done": ["key"], "closed": TYPE_BOOL},
+	"?tips": {"seen": ["key"]},
 }
 const EVENT_KINDS := ["arrival", "discovery", "colony", "warning"]
 ## The seasons a field's plan may name (doc 309).

@@ -2,11 +2,12 @@ extends SceneTree
 
 ## Tips (doc 319): the data names only what exists (facts, docks, entries, furniture, tags); the rules
 ## read `min` and `max`, all-of `when` and any-of `unless`; GuideFacts answers the new facts (storage
-## zones, rooms, loose goods, idle dwarves, night, age); and GuideTips shows a tip as a toast once for
-## each player, only after a tip's moment has lasted, with a gap between two, a start delay, an
+## zones, rooms, loose goods, idle dwarves, night, age); and GuideTips shows a tip as a toast once in
+## each colony, only after a tip's moment has lasted, with a gap between two, a start delay, an
 ## urgent tip that skips both, quiet while the first steps card shows, the ring for a while and
-## put away when pressed, the setting that switches them off, and `user://tips.cfg` that keeps what
-## was seen. The furniture and the squad are stand-ins.
+## put away when pressed, the setting that means never in any colony, and what a colony was told
+## kept with its save: a load brings it back, and a new world is told every tip again. The
+## furniture and the squad are stand-ins.
 const Rules = preload("res://scripts/components/FirstStepRules.gd")
 const CELL := Vector3i(40, 20, 40)
 const TIPS_PATH := "res://data/guide/tips.json"
@@ -125,7 +126,7 @@ func _test_rules() -> void:
 	_expect(Rules.all_hold(dark.when, night) and not Rules.holds(dark.unless, night), "a dark camp is night with no fire")
 	var fire := _facts({"night|": 1, "installed|base:furniture:campfire": 1})
 	_expect(Rules.holds(dark.unless, fire), "a campfire standing is a fire")
-	var hearth := _facts({"night|": 1, "installed|base:furniture:hearth": 1})
+	var hearth := _facts({"night|": 1, "installed|base:furniture:fire_stone": 1})
 	_expect(Rules.holds(dark.unless, hearth), "so is a hearth")
 
 
@@ -164,11 +165,13 @@ func _build() -> void:
 	await _settle()
 
 
-func _new_tips() -> Node:
+## The tips of a world: a new one's, or with `saved` (the save's `tips` section) a loaded colony's.
+func _new_tips(saved := {}) -> Node:
 	var node: Node = load("res://scripts/systems/GuideTips.gd").new()
 	node.name = "GuideTips"
 	node.dock_ui_path = NodePath("../Dock")
 	scene.add_child(node)
+	if not saved.is_empty(): node.restore_state(saved)
 	await _settle()
 	return node
 
@@ -308,7 +311,6 @@ func _test_unfounded() -> void:
 	var settings: Node = root.get_node("VideoSettings")
 	settings.set_value("tips", "on")
 	settings.set_value("first_steps", "off")
-	DirAccess.remove_absolute("user://tips.cfg")
 	tips = await _new_tips()
 	_zone(9001, [CELL + Vector3i(2, 0, 0)] as Array[Vector3i])
 	_zone(9002, [CELL + Vector3i(4, 0, 0)] as Array[Vector3i])
@@ -334,9 +336,7 @@ func _test_tips() -> void:
 	_expect(tips.has_seen("drag_zone"), "two zones of one tile are told at once, before the start delay is over")
 	_expect(_toast_has(text.drag_zone), "its words are on a toast")
 	_expect(not tips._ring.visible, "a tip that says ring false has no ring")
-	var cfg := ConfigFile.new()
-	cfg.load("user://tips.cfg")
-	_expect(cfg.get_value("tips", "seen", []) == ["drag_zone"], "the tip seen is kept for this player: %s" % [cfg.get_value("tips", "seen", [])])
+	_expect(tips.serialize_state() == {"seen": ["drag_zone"]}, "the tip seen is kept with the colony, in its save's section: %s" % [tips.serialize_state()])
 	var toasts: int = dock._toasts.get_child_count()
 	_zone(9203, [CELL + Vector3i(6, 0, 0)] as Array[Vector3i])
 	_tick(5)
@@ -424,16 +424,48 @@ func _test_tips() -> void:
 	_tick(1)
 	_expect(tips.has_seen("storage_full") and _toast_has(text.storage_full), "a full store, with goods on the ground, for thirty is")
 	_expect(tips.get("_timer").is_stopped(), "with every tip seen the system stops looking")
+	# What a colony has been told is saved with it: its section passes the save's check, comes back as JSON gives it,
+	# and nothing of it is in the player's own files.
+	var validator = load("res://scripts/components/SaveSnapshotValidator.gd")
+	var saved: Dictionary = JSON.parse_string(JSON.stringify(tips.serialize_state()))
+	_expect(saved.seen.size() == data.tips.size() and validator._validate(saved, validator.SCENE["?tips"], "save.scene.tips", {}).is_empty(),
+		"the tips told are in the colony's own section, which matches the save's rules: %s" % [saved])
+	_expect(not validator._validate({"seen": [3]}, validator.SCENE["?tips"], "save.scene.tips", {}).is_empty()
+		and not validator._validate({}, validator.SCENE["?tips"], "save.scene.tips", {}).is_empty(), "and a section with a tip unnamed, or with no list, is refused")
+	_expect(not FileAccess.file_exists("user://tips.cfg"), "nothing of the tips told is kept in the player's own files")
 	steps.free()
 	tips.free()
-	tips = await _new_tips()
-	_expect(tips.get("_timer").is_stopped(), "and does not start again in a later game")
-	for tip: Dictionary in data.tips: _expect(tips.has_seen(String(tip.id)), "a player who has had %s is not told again, in a later game" % tip.id)
+	# A load brings back what the colony was told, so nothing is said twice in one colony.
+	tips = await _new_tips(saved)
+	_expect(tips.get("_timer").is_stopped(), "a colony told every tip loads with the looking stopped")
+	for tip: Dictionary in data.tips: _expect(tips.has_seen(String(tip.id)), "a colony that has had %s is not told again after a load" % tip.id)
 	var toasts_then: int = dock._toasts.get_child_count()
 	_zone(9205, [CELL + Vector3i(10, 0, 0)] as Array[Vector3i])
 	_zone(9206, [CELL + Vector3i(12, 0, 0)] as Array[Vector3i])
 	_tick(5)
 	_expect(dock._toasts.get_child_count() == toasts_then, "and the same moment again says nothing")
+	# A colony told only some loads with the rest still to tell, and a tip the game no longer has is passed over.
+	tips.restore_state({"seen": ["idle_dwarves", "a_tip_long_gone"]})
+	_expect(tips.serialize_state() == {"seen": ["idle_dwarves"]} and not tips.get("_timer").is_stopped(),
+		"a colony told one tip loads with that one told and the looking on, a tip long gone passed over: %s" % [tips.serialize_state()])
+	tips.free()
+	# A new world is told every tip again, whatever an earlier colony was told: the same moment speaks at once.
+	tips = await _new_tips()
+	_expect(not tips.get("_timer").is_stopped(), "a new world looks for its tips")
+	for tip: Dictionary in data.tips: _expect(not tips.has_seen(String(tip.id)), "a new world has not been told %s, whatever an earlier colony was" % tip.id)
+	_tick(1)
+	_expect(tips.has_seen("drag_zone") and tips.serialize_state() == {"seen": ["drag_zone"]}, "and the same moment is told again in a new world: %s" % [tips.serialize_state()])
+	tips.free()
+	# The setting means never: with Tips set to Hide, no colony is told a tip, a new world's or a loaded one's.
+	settings.set_value("tips", "off")
+	tips = await _new_tips()
+	_tick(5)
+	_expect(tips.serialize_state() == {"seen": []}, "with Tips set to Hide a new world is told nothing: %s" % [tips.serialize_state()])
+	tips.restore_state({"seen": ["idle_dwarves"]})
+	_tick(5)
+	_expect(tips.serialize_state() == {"seen": ["idle_dwarves"]}, "nor is a colony loaded while it is set to Hide: %s" % [tips.serialize_state()])
+	settings.set_value("tips", "on")
+	tips.free()
 	_drop_zones()
 
 
@@ -441,8 +473,6 @@ func _test_tips() -> void:
 ## does not repeat is told while it shows, the two it does are quiet until it goes.
 func _test_chapter_two() -> void:
 	var settings: Node = root.get_node("VideoSettings")
-	DirAccess.remove_absolute("user://tips.cfg")
-	DirAccess.remove_absolute("user://first_steps.cfg")
 	settings.set_value("tips", "on")
 	settings.set_value("first_steps", "on")
 	# A week on, at night: the first chapter's six days are over, so the card is on the second.
@@ -478,7 +508,6 @@ func _test_chapter_two() -> void:
 
 
 func _test_cadence() -> void:
-	DirAccess.remove_absolute("user://tips.cfg")
 	tips = await _new_tips()
 	_expect(is_equal_approx(tips.get("_interval"), 1.0) and not tips.get("_timer").is_stopped(), "a young colony is looked at every second")
 	root.get_node("WorldClock").advance_hours(24.0 * 6.0)

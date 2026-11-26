@@ -28,7 +28,7 @@ func _run() -> void:
 	for name: String in ["dining_table", "bench", "log_fence", "log_gate", "board_game_table"]:
 		var moved: Dictionary = crafting.recipes["base:recipe:" + name]
 		_expect(String(moved.get("section", "")) == "carpenter" and moved.workshop == CARPENTER_BENCH, "the Carpenter makes %s at their bench" % name)
-	var hearth: Dictionary = crafting.recipes["base:recipe:hearth"]
+	var hearth: Dictionary = crafting.recipes["base:recipe:fire_stone"]
 	_expect(String(hearth.get("section", "")) == "stonemason" and hearth.workshop == "base:furniture:mason_bench", "the Stonemason makes the hearth at their bench")
 	for name: String in ["log_stool", "campfire", "crude_ladder", "torch", "log_bed", "door_2", "door_3", "door_4"]:
 		var kept: Dictionary = crafting.recipes["base:recipe:" + name]

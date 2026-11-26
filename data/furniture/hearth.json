@@ -1,28 +1,27 @@
 {
   "__comment": [
-    "Rudimentary room heater — an open fire against its fire-back, one great split boulder in worked stone (the owner's pick of three, 2026-11-11), on the slab that came away from it, with no wood of its own (docs 199, 279).",
-    "Tier 1 Hearthblock model from tools/hearthblock/art/tier1.mjs (doc 256); the fire-back stands at local -Z and the fire faces +Z.",
-    "The fire-back reaches 1.69 blocks inside the 2x2x2 collision envelope.",
-    "RoomManager counts 9600 heat units once at the origin (owner, 2026-10-30: one hearth warms a bedroom of about 600 cells through the winter). Fires are tended to temperature.json's tended_fire_c, so a small room is not overheated.",
-    "Named body/flame meshes and ten voxel flame frames preserve installed lighting and animation; the flame burns below the fire-back's top.",
-    "A lit hearth emits warm, gently flickering light and heats its room; it is lit with a log at dusk, or at bedtime by a dwarf going to sleep in its room, and goes out at dawn or when its sleepers wake by day (doc 34). Ghosts and packed items remain unlit.",
-    "The shared packed-furniture item and floor-placement behavior are unchanged."
+    "The Hearth (doc 324; the owner's idea and go-ahead, 2026-11-24): the hall's fire, which keeps its own fuel and burns day and night. Great stones in worked stone, the plainest of three looks: two jambs, one stone wedged under the lintel's end and one long lintel, with the fire on a hearthstone between them. Tier 1 Hearthblock model from tools/hearthblock/art/tier1.mjs; the fire-back stands at local -Z and the fire faces +Z.",
+    "Stonemasons make it at the mason's bench from eight rough stones. It carries quality, as the fire stone does.",
+    "Where it stands: against a wall (floor_wall: rock behind every one of its four cells, three blocks up), so it can be set into a recess dug four wide, three tall and one deep, where it sits flush with the wall, or stand a block proud of a flat wall. A recess is ordinary floor to the game (a dwarf needs three clear blocks), so the Mine tool digs it and nothing else is new.",
+    "kept_fire (FurnitureFires; doc 34, \"The hearth\"): a fire that holds its own fuel. holds: the pieces it keeps, the burning one counted. fuels: what burns here and for how many game hours a piece, by tag or by item; a fuel with by_choice burns only once the player switches it on at this hearth, and is then brought before the others while the colony has any. Workers bring a piece whenever it has room, by day too (light_from: they stand before the opening). It burns while its sealed room is below Comfortable without it, and always outside a sealed room; in a room warm enough the fuel waits, and a piece once lit burns out. log_position, log_scale and log_yaw_degrees place the burning piece; waiting, each [x, y, z, turn in degrees] in blocks from the middle of its floor, places the pieces that wait, in the order they fill, at waiting_scale; a fifth number is the place of the piece it lies on, and in the game it then rests on that piece's top whatever it is, its own y being where it lies on a log (the menu picture uses it). lines are the words for its states by code, for its window's rows and for its switch; {count} is hours or whole days.",
+    "heat_source: twice the fire stone's. In rock at 7°C that brings a hall of about 2,100 cells to Comfortable and one of about 1,700 to the tended 18°C (heat units over the room's volume, temperature.json); a first figure, to tune in play. Fires are tended to temperature.json's tended_fire_c, so a small room is not overheated. Its light and flame follow the fire: ghosts and packed items stay unlit.",
+    "light_source.position stands a little before the opening (z 0.8; the front face is at 0.5), not in the fire: a light inside the firebox leaves the jambs' and the lintel's fronts and the wall round them black, since they face away from it (checked in the starter settlement's dining hall, whose torches hang on the hearth's own wall)."
   ],
   "furniture_key": "base:furniture:hearth",
-  "furniture_category": "hearth",
-  "display_name": "Rudimentary hearth",
-  "description": "An open fire against a great split boulder, its fire-back, which throws the heat into the room. A worker lights it at dusk with a log, and it burns until dawn. Warms a small enclosed bedroom; larger rooms may need more heat.",
+  "furniture_category": "heating",
+  "display_name": "Hearth",
+  "description": "A fire between great stones, set into a wall or against one. It keeps its own fuel, four pieces of wood or coal that workers bring, and burns day and night while its room is cold: a log half a day, a coal a whole one.",
   "model": "res://assets/models/furniture/hearth.glb",
   "item_key": "base:item:hearth",
-  "placement": "floor",
+  "placement": "floor_wall",
   "yaw_steps": 4,
   "show_placement_area": true,
-  "placement_label": "2 × 2 room heater",
-  "placement_note": "Place inside an enclosed room, its fire-back to a wall. R turns the fire to face inward.",
+  "placement_label": "4 × 1 hearth, against a wall",
+  "placement_note": "Stands against a wall. Dig a recess four wide, three tall and one deep and it sits in the wall. R turns it.",
   "room_heater": true,
   "footprint": {
-    "width": 2,
-    "depth": 2
+    "width": 4,
+    "depth": 1
   },
   "collision_regions": [
     {
@@ -32,21 +31,21 @@
         0
       ],
       "max": [
-        2,
-        2,
-        2
+        4,
+        3,
+        1
       ]
     }
   ],
   "light_source": {
     "color": "#FFC078",
-    "energy": 2.0,
-    "range": 8.0,
+    "energy": 2.6,
+    "range": 10.0,
     "attenuation": 1.2,
     "position": [
       0,
-      1.05,
-      0.1
+      1.1,
+      0.8
     ],
     "shadows": true,
     "body_shadows": true,
@@ -87,17 +86,83 @@
     }
   },
   "heat_source": {
-    "heat_units": 9600,
-    "radius": 4
+    "heat_units": 19200,
+    "radius": 5
   },
-  "nightly_fire": {
-    "__comment": "Doc 279: as the campfire. The log lies across the ash before the fire-back, under the flame, set down from in front (light_from).",
-    "fuel_tag": "timber",
+  "kept_fire": {
+    "holds": 4,
+    "fuels": [
+      {
+        "tag": "timber",
+        "hours": 12
+      },
+      {
+        "item": "base:item:coal",
+        "hours": 24,
+        "by_choice": true
+      }
+    ],
     "light_from": "front",
-    "log_position": [0, 0.25, -0.125],
-    "log_scale": 0.7,
-    "log_yaw_degrees": 90
+    "log_position": [
+      0,
+      0.25,
+      0.0
+    ],
+    "log_scale": 0.8,
+    "log_yaw_degrees": 90,
+    "waiting": [
+      [
+        -0.82,
+        0.19,
+        0.1,
+        90
+      ],
+      [
+        0.74,
+        0.19,
+        0.1,
+        90
+      ],
+      [
+        -0.82,
+        0.73,
+        0.1,
+        90,
+        0
+      ]
+    ],
+    "waiting_scale": 0.62,
+    "lines": {
+      "burning_hours": {
+        "one": "Burning · fuel for {count} hour",
+        "other": "Burning · fuel for {count} hours"
+      },
+      "burning_days": {
+        "one": "Burning · fuel for {count} day",
+        "other": "Burning · fuel for {count} days"
+      },
+      "kindling": "Catching light",
+      "banked": "Unlit · the room is warm enough",
+      "banked_other": "Unlit · another fire already heats the room",
+      "cold": "Cold",
+      "out_bringing": "Out · a worker is bringing fuel",
+      "out_waiting": "Out · waiting for a worker to bring fuel",
+      "out_none": "Out · no wood to burn",
+      "out_none_choice": "Out · no coal or wood to burn",
+      "piece": {
+        "one": "{name} · {count} hour left",
+        "other": "{name} · {count} hours left"
+      },
+      "held": "{count} of {holds} pieces",
+      "choice_on": "Coal first, then wood",
+      "choice_off": "Wood only",
+      "choice_allow": "Burn coal",
+      "choice_refuse": "Burn wood only"
+    }
   },
   "fire_sound": "campfire",
-  "appeal": {"design": 2, "material_factor": 0}
+  "appeal": {
+    "design": 4,
+    "material_factor": 0
+  }
 }

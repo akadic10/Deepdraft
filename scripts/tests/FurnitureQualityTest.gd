@@ -1,8 +1,8 @@
 extends "res://scripts/tests/WorkerCraftingTest.gd"
 
 ## Item quality on furniture (doc 318, step 4; ItemQualityTest has the tiers, the make and the
-## tools). Nine pieces carry quality: the Carpenter's seven plank pieces and the Stonemason's
-## stone stool and hearth. A piece's quality is the third part of its appeal, beside its design
+## tools). Ten pieces carry quality: the Carpenter's seven plank pieces and the Stonemason's
+## stone stool, fire stone and hearth. A piece's quality is the third part of its appeal, beside its design
 ## and its wood: a point off for Poor, up to four for Legendary. The bench stamps the tier of its
 ## crafter's work, and Events tells a better one. A placement that asks for a wood takes any
 ## quality of it, the best-made piece first and not the nearest; the piece keeps its make
@@ -19,7 +19,7 @@ const STONEMASON := "base:profession:stonemason"
 const CARPENTER := "base:profession:carpenter"
 const OAK_WOOD := "base:material:oak"
 const PINE_WOOD := "base:material:pine"
-const CARRIES := ["dining_table", "bench", "board_game_table", "tool_rack", "raw_materials_crate", "finished_goods_pallet", "food_shelf", "stone_stool", "hearth"]
+const CARRIES := ["dining_table", "bench", "board_game_table", "tool_rack", "raw_materials_crate", "finished_goods_pallet", "food_shelf", "stone_stool", "fire_stone"]
 const PLAIN := ["log_bed", "door_2", "log_stool", "torch", "campfire", "crude_ladder", "crude_workbench", "carpenter_bench", "mason_bench", "log_fence",
 	"log_gate", "basic_smelter", "anvil_stone", "drying_rack"]
 var quality
@@ -38,7 +38,7 @@ func _run() -> void:
 	await _check_crafting()
 	await _check_placing()
 	for failure in failures: push_error(failure)
-	if failures.is_empty(): print("FURNITURE_QUALITY_OK: nine pieces carry quality, it is the third part of a piece's appeal, the bench stamps it and Events tells a better tier, a placement takes the best piece of its wood, a piece keeps its make installed, saved and packed, and stock counts every tier of a wood")
+	if failures.is_empty(): print("FURNITURE_QUALITY_OK: ten pieces carry quality, it is the third part of a piece's appeal, the bench stamps it and Events tells a better tier, a placement takes the best piece of its wood, a piece keeps its make installed, saved and packed, and stock counts every tier of a wood")
 	quit(0 if failures.is_empty() else 1)
 
 

@@ -257,7 +257,7 @@ func thoughts() -> Array[Dictionary]:
 		if float(thermal_memory[kind])<=0 or not is_equal_approx(float(config.thermal[kind+"_penalty"]),_thermal_penalty()): continue
 		rows.append(_thought(kind,-_thermal_penalty(),
 			float(thermal_memory[kind]),float(config.thermal.duration_hours),
-			"Reduce heating in the sleeping room. The memory will fade over time." if kind=="hot" else "Warm the sleeping room with a hearth. The memory will fade over time."))
+			"Reduce heating in the sleeping room. The memory will fade over time." if kind=="hot" else "Warm the sleeping room with a fire stone. The memory will fade over time."))
 		break
 	for activity: String in ROOM_ACTIVITIES:
 		var points := _room_points(activity)

@@ -8,6 +8,13 @@ var goal := Vector3i(-1,-1,-1)
 var _controller: Node
 var _options: Array[Dictionary] = []
 var _index := 0
+## The long way to bed (doc 41, "The long way to bed"): the search, kept from frame to frame, the bed
+## it is for, the cells beside it and the ground opened so far.
+const Route = preload("WorkRouteProbe.gd")
+var _way := {}
+var _way_bed: InstalledFurnitureComponent
+var _way_goals := {}
+var _way_cells := 0
 
 func _init(dwarf: DwarfAgent) -> void: agent = dwarf
 
@@ -17,6 +24,9 @@ func release() -> void:
 	goal = Vector3i(-1,-1,-1)
 	_options.clear()
 	_index = 0
+	_way = {}
+	_way_bed = null
+	_way_goals = {}
 
 func begin(radius: float) -> void:
 	release()
@@ -101,6 +111,37 @@ func seek() -> int:
 	bed.sleep_owner = -1
 	bed = null
 	return 0
+
+## seek() walks by a search begun afresh, 6,000 cells at most, which a bed a long way round does not
+## fit: a dwarf whose own bed was that far lay down where it stood. Once seek() has found nothing, the
+## first bed this dwarf may use (its own, if it has one) is searched for a little each frame, under
+## the ceiling a job's search has. True when there is such a bed with a free cell beside it.
+func begin_far() -> bool:
+	_way = {}
+	_way_cells = 0
+	_way_goals = {}
+	_way_bed = null
+	for option: Dictionary in _options:
+		if _way_bed == null: _way_bed = option.bed
+		if option.bed == _way_bed and _available(_way_bed) and _access_clear(_way_bed,option.cell): _way_goals[option.cell] = true
+	return _way_bed != null and not _way_goals.is_empty() and NavGrid.is_walkable(agent.current_cell())
+
+## One slice of that search. 0 = still looking, 1 = walking the way to the claimed bed, -1 = no way.
+func seek_far(config: Dictionary) -> int:
+	if _way_goals.is_empty(): return -1
+	var deadline := Time.get_ticks_usec()+int(config.get("bed_way_budget_usec",250))
+	var before := int(_way.get("expanded",0))
+	var result := Route.advance_walk(_way,agent.current_cell(),_way_goals.keys()[0],int(config.get("bed_way_nodes",64)),deadline,false,_way_goals)
+	# Every cell opened counts, also by a search the changing ground made begin again, so the look ends.
+	var opened := int(_way.get("expanded",0))
+	_way_cells += opened-before if opened >= before else opened
+	if result == NavGrid.ProbeResult.SEARCHING:
+		return 0 if _way_cells < 2*int(TaskManager.get_config_section("supervision").get("maximum_search_nodes",24000)) else -1
+	if result != NavGrid.ProbeResult.REACHABLE: return -1
+	var path: Array = _way.path
+	if path.is_empty() or not _claim({"bed":_way_bed,"cell":path.back()}): return -1
+	agent.start_route(path)
+	return 1
 
 func valid() -> bool:
 	return _available(bed) and is_instance_valid(_controller) and _controller.get_installed(bed.installed_id)==bed and bed.sleep_owner==agent.dwarf_id and _access_clear(bed,goal)

@@ -7,10 +7,17 @@ extends SceneTree
 ## missing once for each need, searches a way in, and in the morning a dwarf walks in from 60 to 140
 ## blocks away, out of the task scheduler's reach until it is near the flag; winter is closed, a full
 ## camp takes nobody, a visit nobody can welcome ends after its wait, and a dwarf on the road keeps
-## walking after a save. Only the furniture and the goods are stand-ins.
+## walking after a save. A try at an entry may open more cells than one walk may: an entry fenced in on
+## three sides, whose way leads out at the back and round, is the way in (the starter settlement's one
+## visit of the spring found none while a try stopped at 4,000 cells). Only the furniture and the goods
+## are stand-ins.
 const CELL := Vector3i(300, 20, 300)   # clear of the map's edge, so an entry 60 to 140 blocks out is not clamped
 const APPLE := "base:item:apple"
 const ARRIVALS := "res://data/world_events/arrivals.json"
+## The fence round the far entry, in blocks from it: across to each side, on towards the camp, and back.
+const POCKET_HALF := 40
+const POCKET_FRONT := 10
+const POCKET_BACK := 80
 var failures: Array[String] = []
 var tasks: Node
 var clock: Node
@@ -66,6 +73,7 @@ func _run() -> void:
 	await _test_visit()
 	_test_winter_and_cap()
 	await _test_wait_ends()
+	await _test_far_way()
 	await _test_save()
 	tasks.reset_runtime_state()
 	root.remove_child(scene)
@@ -277,6 +285,40 @@ func _test_wait_ends() -> void:
 	await _settle()
 
 
+## A try at an entry searches as far as the event allows (`search_nodes`), past what one walk may open
+## (NavGrid.DEFAULT_MAX_NODES): from an entry fenced in on three sides the only way leads out at the back
+## and round the fence, and that way is found.
+func _test_far_way() -> void:
+	furniture.pieces.clear()
+	for count in range(8): furniture.pieces.append(_bed())
+	for crate in range(3): items.drop_loose(items.create_item_visual(APPLE, 24), Vector3i(CELL.x + crate, 20, CELL.z - 9))
+	var nav: Node = root.get_node("NavGrid")
+	var arrivals: RefCounted = director._newcomers
+	var plan := {"id": "far:visit", "count": 1, "seed": "4242", "attempt": 0}
+	var entry: Vector3i = arrivals._pick_entry(definition, plan, director.settlement_anchor, director).get("entry", Vector3i(-1, -1, -1))
+	_expect(entry.y >= 0, "the visit has an entry to try")
+	if entry.y < 0: return
+	var fence := _fence_in(entry)
+	await _settle()
+	var opened := 0
+	var route: Dictionary = {}
+	for call in range(40):
+		_look()
+		route = director.prepare_arrival(definition, plan, events)
+		if route.get("status", "") != "pending": break
+		if not arrivals._candidate.is_empty(): opened = int(arrivals._candidate.cells)
+	var path: Array = route.get("route", [])
+	_expect(int(definition.search_nodes) > int(nav.DEFAULT_MAX_NODES), "a try may open more cells than one walk: %s" % definition.search_nodes)
+	_expect(opened > int(nav.DEFAULT_MAX_NODES), "the fenced-in entry's way needs more cells than one walk may open: %d were open and the search went on" % opened)
+	_expect(route.get("status", "") == "ready", "and it is found: %s after %d cells" % [route.get("status", route), opened])
+	_expect(not path.is_empty() and root.get_node("SaveManager").unpack_v3i(path[0]) == entry, "the way begins at the entry tried: %s" % [path.front() if not path.is_empty() else entry])
+	_expect(path.size() > 2 * POCKET_BACK, "and leads out at the back and round the fence: %d steps" % path.size())
+	director.cancel_arrival_preparation("newcomers")
+	for handle: int in fence: root.get_node("PlacedEntityRegistry").unregister(handle)
+	nav.forget_ways()
+	await _settle()
+
+
 ## A dwarf on the road is saved with it and, restored, walks on, still held out of the scheduler's reach.
 func _test_save() -> void:
 	furniture.pieces.clear()
@@ -331,6 +373,24 @@ func _bed() -> RefCounted:
 	piece.def = {"sleep_surface": {"height": 0.75}}
 	piece.furniture_key = "base:furniture:log_bed"
 	return piece
+
+
+## A fence as high as a dwarf on three sides of `entry` (boxes in the placed-entity registry, as tree trunks
+## stand): across the line to the camp and along both sides, open only at the back. Returns its handles.
+func _fence_in(entry: Vector3i) -> Array[int]:
+	var registry: Node = root.get_node("PlacedEntityRegistry")
+	var along_x := absi(CELL.x - entry.x) >= absi(CELL.z - entry.z)
+	var toward := signi(CELL.x - entry.x) if along_x else signi(CELL.z - entry.z)
+	var handles: Array[int] = []
+	# Each side as [from, to] along the line to the camp and [from, to] across it, in blocks from the entry.
+	for side: Array in [[POCKET_FRONT, POCKET_FRONT, -POCKET_HALF, POCKET_HALF], [-POCKET_BACK, POCKET_FRONT, -POCKET_HALF, -POCKET_HALF],
+			[-POCKET_BACK, POCKET_FRONT, POCKET_HALF, POCKET_HALF]]:
+		var from := mini(int(side[0]) * toward, int(side[1]) * toward)
+		var length := absi(int(side[1]) - int(side[0])) + 1
+		var width := int(side[3]) - int(side[2]) + 1
+		if along_x: handles.append(registry.register_box(Vector3i(entry.x + from, entry.y + 1, entry.z + int(side[2])), Vector3i(length, 3, width)))
+		else: handles.append(registry.register_box(Vector3i(entry.x + int(side[2]), entry.y + 1, entry.z + from), Vector3i(width, 3, length)))
+	return handles
 
 
 ## The next welcome look is not made to wait for the clock.

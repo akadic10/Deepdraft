@@ -364,7 +364,7 @@ func advance_fetch_plan(worker: DwarfAgent, context: Dictionary, budget: int, de
 	if context.goals.is_empty():
 		context.reason = "No access to supported unfinished blocks"
 		return NavGrid.ProbeResult.UNREACHABLE
-	var result := preload("WorkRouteProbe.gd").advance(context.route_query,from,context.goals.keys()[0],budget,deadline,false,context.goals)
+	var result := preload("WorkRouteProbe.gd").advance_job(context.route_query,from,context.goals.keys()[0],budget,deadline,false,context.goals)
 	if result == NavGrid.ProbeResult.UNREACHABLE and context.levels.size() > 1:
 		context.levels.pop_front()
 		context.goals = context.levels[0]

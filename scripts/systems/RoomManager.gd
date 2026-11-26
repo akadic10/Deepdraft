@@ -46,6 +46,7 @@ const RoomKinds = preload("res://scripts/components/RoomKinds.gd")
 const Climate = preload("res://scripts/components/Climate.gd")
 const HeatSpread = preload("res://scripts/components/HeatSpread.gd")
 const Wording = preload("res://scripts/components/Wording.gd")
+const FedFire = preload("res://scripts/components/FedFire.gd")
 
 const MAX_ROOM_CELLS := 4096          # ~ a generous 16x16x16 hall; tuning constant
 const DOOR_SEAL_HEIGHT := 4           # air cells above a door's floor cell that seal
@@ -227,7 +228,7 @@ func on_furniture_changed(_key: String, cells: Array[Vector3i], def: Dictionary,
 			_bed_cells.erase(cells[0])
 			_bed_assignments.erase(cells[0])
 		changed = true
-	# A nightly fire (doc 279) is its room's light fixture lit or cold, so a bedroom
+	# A fed fire (FedFire: docs 279, 34) is its room's light fixture lit or cold, so a bedroom
 	# keeps its kind by day; its heat counts only while it burns (set_fire_lit).
 	if not def.get("light_source", {}).is_empty() and not cells.is_empty():
 		var anchor := cells[0]
@@ -244,13 +245,13 @@ func on_furniture_changed(_key: String, cells: Array[Vector3i], def: Dictionary,
 			else: held.erase(cells[0])
 			changed = true
 	# A batch-heated workshop (the basic smelter, doc 297) heats only while a batch melts.
-	if not def.has("nightly_fire") and not def.has("batch_heat") and _count_heat(cells, def, installed):
+	if not FedFire.applies(def) and not def.has("batch_heat") and _count_heat(cells, def, installed):
 		changed = true
 	if changed:
 		_mark_dirty()
 
 
-## A nightly fire was lit or went out (doc 279), or a lit one was removed.
+## A fed fire was lit or went out (docs 279, 34), or a lit one was removed.
 func set_fire_lit(cells: Array[Vector3i], def: Dictionary, lit: bool) -> void:
 	if _count_heat(cells, def, lit):
 		_mark_dirty()

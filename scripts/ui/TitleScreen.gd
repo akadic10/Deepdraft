@@ -7,6 +7,9 @@ extends CanvasLayer
 ##   family block, focused, so Enter resumes);
 ## - New game, Load game…, How to play… and Settings… side by side (one row, so the column still
 ##   fits a 1280 × 720 screen beside the newest save), and Exit game. Without a save, New game leads.
+## - While DEV tools are on and the starter settlement's save exists (doc 13, "The starter
+##   settlement"), "DEV: Starter settlement" stands under New game and loads it, whichever save
+##   is the newest.
 ## - Back from Load game…, where saves can be deleted, the board shows the newest save again.
 ## Nothing runs here, so nothing asks first: Exit game quits at once. Load, How to play and
 ## Settings are the game menu's own pages (GameMenu.open_page). The clock is held while the title shows, which
@@ -33,7 +36,8 @@ var saves: Node
 var menu: Node
 ## Quits the game; tests give their own.
 var quit_game: Callable
-## The menu's buttons by id: continue (with a save), new_game, load, how_to_play, settings and exit.
+## The menu's buttons by id: continue (with a save), new_game, starter (DEV, with its save), load,
+## how_to_play, settings and exit.
 var buttons := {}
 ## The newest save's board, or null without a save.
 var board: PanelContainer
@@ -144,8 +148,10 @@ func _build_menu() -> void:
 		buttons["continue"].size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(buttons["continue"])
 	_reading = null
-	for entry: Array in [["new_game", "New game", _new_game], ["load", "Load game…", _open_load],
-			["how_to_play", "How to play…", _open_how_to_play], ["settings", "Settings…", _open_settings], ["exit", "Exit game", _exit]]:
+	var entries: Array = [["new_game", "New game", _new_game], ["load", "Load game…", _open_load],
+		["how_to_play", "How to play…", _open_how_to_play], ["settings", "Settings…", _open_settings], ["exit", "Exit game", _exit]]
+	if not _starter_slot().is_empty(): entries.insert(1, ["starter", "DEV: %s" % _starter_name(), _load_starter])
+	for entry: Array in entries:
 		buttons[entry[0]] = _button(String(entry[1]), board == null and entry[0] == "new_game", entry[2])
 		if entry[0] in ["how_to_play", "settings"]:
 			if _reading == null:
@@ -155,6 +161,8 @@ func _build_menu() -> void:
 			_reading.add_child(buttons[entry[0]])
 		else:
 			_column.add_child(buttons[entry[0]])
+	if buttons.has("starter"):
+		(buttons["starter"] as Button).tooltip_text = "DEV: the colony already built, to test in, as tools/build_starter_settlement.py saved it."
 	_hint = _text("Enter continues" if board != null else "Enter starts a new colony", false, UITheme.HEARTH_MUTED)
 	_column.add_child(_hint)
 	_notice = _text("", false, UITheme.TAG_TONES.blocked[1])
@@ -166,7 +174,8 @@ func _build_menu() -> void:
 ## board shows the newest save again, or goes when none is left.
 func _on_menu_closed() -> void:
 	var newest := _newest_slot()
-	if newest.get("id", "") != _slot.get("id", "") or newest.get("saved_unix", 0) != _slot.get("saved_unix", 0):
+	if newest.get("id", "") != _slot.get("id", "") or newest.get("saved_unix", 0) != _slot.get("saved_unix", 0) \
+			or buttons.has("starter") == _starter_slot().is_empty():
 		for node: Control in [board, _hint, _notice, _reading] + buttons.values():
 			if node == null or node.get_parent() != _column: continue
 			_column.remove_child(node)
@@ -189,6 +198,19 @@ func _newest_slot() -> Dictionary:
 	var colony := String(newest.get("colony", ""))
 	return {"id": String(newest.id), "saved_unix": int(newest.saved_unix), "colony": colony if not colony.is_empty() else "Your colony",
 		"date": Menu.slot_date(newest), "saved": "Saved %s · %s" % [Menu.ago(int(newest.saved_unix)), String(newest.name)]}
+
+
+## The starter settlement's save (doc 13, "The starter settlement"), as the Load page lists it: the
+## named save with the name title_screen.json gives. Empty without it, and whenever DEV tools are off.
+func _starter_slot() -> Dictionary:
+	if not UIRegistry.dev_tools_enabled or _starter_name().is_empty(): return {}
+	for slot: Dictionary in saves.save_slots():
+		if bool(slot.get("named", false)) and bool(slot.exists) and String(slot.name) == _starter_name(): return slot
+	return {}
+
+
+func _starter_name() -> String:
+	return String(UIRegistry.get_title_screen().get("starter_save", ""))
 
 
 func _button(text: String, primary: bool, action: Callable) -> Button:
@@ -214,6 +236,14 @@ func _continue() -> void:
 
 func _new_game() -> void:
 	_start(saves.request_new_game(), "A new colony could not be started just now.")
+
+
+## DEV: Starter settlement. A save from before a change that ends saves no longer loads, and is
+## made again by its tool, so the refusal says that.
+func _load_starter() -> void:
+	var slot := _starter_slot()
+	_start(not slot.is_empty() and saves.request_load_save(String(slot.id)),
+		"The starter settlement no longer loads. Build it again: python3 tools/build_starter_settlement.py")
 
 
 func _open_load() -> void:
@@ -264,6 +294,8 @@ func _focus_first() -> void:
 ## Sizes go by the screen's height, as the game menu's. The column sits at the left of the
 ## screen's middle 16:9, so on a 32:9 screen it stays left of the centre, not at the far edge.
 func _fit() -> void:
+	# A window resized as the title is left: this title has no viewport any more.
+	if not is_inside_tree(): return
 	var view := get_viewport().get_visible_rect().size
 	_size = SIZES.large if view.y >= 1300.0 else (SIZES.small if view.y < 650.0 else SIZES.medium)
 	var s := _size

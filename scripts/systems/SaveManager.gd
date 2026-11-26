@@ -23,7 +23,9 @@ const AUTOSAVE_TEMP_PATH := "user://saves/autosave.tmp.json"
 const AUTOSAVE_BACKUP_STAGE_PATH := "user://saves/autosave.backup.tmp.json"
 const AUTOSAVE_INTERVAL_SECONDS := 300.0
 ## 3: the cliff passes changed the ground a seed makes (doc 43), so a save from before cannot stand on it.
-const SAVE_SCHEMA_VERSION := 3
+## 4: `base:furniture:hearth` went from the 2 x 2 room heater (now the fire stone) to the hearth that
+## stands against a wall (doc 34), so a save from before would stand one where each fire stone stood.
+const SAVE_SCHEMA_VERSION := 4
 const OWNER_GROUP := "save_state_owner"
 const WORLD_SCENE := "res://scenes/main/debug_world.tscn"
 const TITLE_SCENE := "res://scenes/main/title_screen.tscn"

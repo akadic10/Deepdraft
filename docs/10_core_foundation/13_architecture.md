@@ -140,12 +140,14 @@ surface details), not an autoload. It reads `data/guide/first_steps.json`, asks 
 colony its facts through `GuideFacts` (flag, tasks, goods, furniture, craft orders, storage
 zones: all public answers) and the pure `FirstStepRules`, draws `FirstStepsCard` and
 `GuideRing` on a layer of its own, and says a step done through `EventLog`. Progress is the
-player's, in `user://first_steps.cfg` under name, founding day and world seed: the save holds
-nothing of it. The one setting it follows, Interface → First steps, is `VideoSettings`'.
+colony's: it is a `save_state_owner` (section `first_steps`: the steps ticked and whether the
+card's ✕ hid it), so every new world starts the card again and nothing is kept in the player's
+own files (the owner's choice of 2026-11-26). The one setting it follows, Interface → First
+steps, is `VideoSettings`' and only means never.
 `TaskManager.open_count(type)` counts a type's tasks that still have work left.
 `GuideTips` (doc 319 step 2) is its sibling scene node (`data/guide/tips.json`), asking the same facts
-and showing a tip as a toast (`DockUI.show_tip`) once for each player: what a player has seen is
-`user://tips.cfg`, never the save. The two share `GuideFacts`, `FirstStepRules`, `GuidePoint` (the
+and showing a tip as a toast (`DockUI.show_tip`) once in each colony: what a colony has been told
+is its save's `tips` section. The two share `GuideFacts`, `FirstStepRules`, `GuidePoint` (the
 pictures of the buttons a point names) and `GuideRing.aim`; Interface → Tips is `VideoSettings`' too.
 
 The following Autoloads are registered in **Project Settings → Autoload** (`project.godot` `[autoload]`) and are available globally via their node names. They are loaded in the exact order below; later autoloads may depend on earlier ones.
@@ -200,7 +202,10 @@ Tests give it a stand-in for SaveManager (`saves`) and for quitting (`quit_game`
 loading" and "The UI scale") owns the player's video settings: display mode, render scale,
 frame rate, VSync, shadows and anti-aliasing, and the UI scale the Interface tab shows, and
 beside it the Interface tab's First steps, Show or Hide (doc 23, "First steps"), which applies
-nothing itself: `FirstSteps` reads it.
+nothing itself: `FirstSteps` reads it. The Controls tab's Invert right drag and Right drag
+speed (doc 21) are kept the same way: `Camera` reads them on every drag. A setting with a
+`step` is a slider's, a number between its `min` and `max` (the render scale, the right drag's
+speed). `setting(id)` gives one setting's definition to the page that shows it.
 - It reads `data/video/video_settings.json`: the settings in the page's order, with their
   titles, lines, choices, defaults, presets and Settings section. Each Video default is
   what the game does unaided; the UI scale starts at Auto, from the screen's pixel
@@ -365,18 +370,25 @@ until the final clock signals, preserving observational saves and winter dormanc
 
 Sole loader of the static content a save can name: `data/furniture/*.json` (with
 SurfaceDetailRegistry's plant place entries merged in, so it loads after it),
-`data/items/items.json`, `data/recipes/recipes.json` and the
+`data/items/items.json`, `data/recipes/recipes.json`, the
 tree species in `data/flora/*_tree.json` (each file's `placement.pick_order`
-is the seeded species pick order). API: `furniture_def`/`has_furniture`, `item_def`/`has_item`,
-`recipe`/`has_recipe`, `tree_species`/`has_tree_species`, the read-only
-dictionaries `furniture`, `items`, `recipes`, `recipe_sections`, `trees` and
+is the seeded species pick order) and the field crops in `data/flora/field_crops.json`.
+API: `furniture_def`/`has_furniture`, `item_def`/`has_item`,
+`recipe`/`has_recipe`, `tree_species`/`has_tree_species`, `crop`/`has_crop`, the read-only
+dictionaries `furniture`, `items`, `recipes`, `recipe_sections`, `trees`, `crops` and
 `max_craft_orders`, and `save_catalogs()`. It loads before `SaveManager`, so startup
-resume rejects saves naming unknown furniture, items, recipes, tree species or stages
-and planted bushes before the scene exists; restore code therefore never skips unknown
-ids. `FurniturePlacementController`, `ItemDropManager`, `CraftingManager` and
+resume rejects saves naming unknown furniture, items, recipes, tree species or stages,
+planted bushes and field crops before the scene exists; restore code therefore never skips
+unknown ids. `FurniturePlacementController`, `ItemDropManager`, `CraftingManager` and
 `SurfaceFloraSpawner` take their own copy of these definitions when created (so a
 test or one manager can adjust it without touching the registry) and keep only runtime
 state.
+
+The field crops joined it with farming (2026-11-14): `crops` is in `save_catalogs()`, so
+startup resume rejects a save whose `farming` section names a crop the game lacks. A crop
+without its good, a sowing season, its days, its yield, its plan's seasons or its three
+stages' models (and a picked model, where it grows again) is left out with an error
+(`_load_crops`). `FarmingSystem` holds the fields that grow them.
 
 #### Naming ids and files (owner, 2026-11-15)
 
@@ -518,10 +530,30 @@ there was no shared part to use and nothing failed when it did. The rules since:
 - **An item's facts** (its key, its count) are read through `ItemDropManager`'s functions
   outside that script (`item_key_of`, `quantity_of`), not from the node's metadata. A fact
   that another script needs gets a function there first.
+- **Freed keys** (2026-11-25, doc 325). A dictionary keyed by nodes that can be freed while
+  it lives is never gone through key by key (`for key in dictionary`). In Godot 4.7 that
+  loop does not end when two of its keys are freed objects that had the same address, and a
+  new node readily takes the memory of one just freed. No error is printed: the game froze
+  for good in `StorageComponent.plan_fruit_haul`, whose claims are filed under the stacks
+  claimed, once dwarves carried in a harvest that was still being picked. Go through
+  `keys()` or `values()`, or a list of the live items kept beside the dictionary; a claim
+  that has to be found again by its node is better filed under `get_instance_id()`.
+  `FruitHaulingTest` has the case, and `tmp/season_run_20261125/DictLoop.gd` shows it in
+  the engine alone. A test that needs two freed nodes of one address cannot free one and
+  make another: with many free blocks of a node's size about, the allocator hands out older
+  ones first (never the same address in 2,000 tries, `AllocProbe.gd` in the same folder).
+  `FruitHaulingTest` keeps each node of another address until the freed one comes round.
 - **Kept in order by the lint:** `unknown-name` (a name in text that nothing defines),
   `picture-path` (a picture folder named outside `Pictures.gd`) and `hand-key` (a key read
-  by its constant). All three found nothing on the day they were added. What is older and
-  not yet brought in line is listed in doc 312 and moves when its file is next changed.
+  by its constant). All three found nothing on the day they were added. `unknown-name` knows
+  only that some script defines the name: a function dropped from one script while another
+  still has it passes (doc 23, "The zone tool", has the case). What is older and
+  not yet brought in line is in `00_todo.md` ("Code review leftovers") and moves when its
+  file is next changed, with no sweep: an item's `instance_id` and `stored` read from its
+  metadata, the small helpers each panel declares again, fallbacks in restore code, the
+  systems that still route task events themselves (doc 31), lines that multiply by
+  `WorldClock.speed`, group names typed as text and small repeated constants. Do not take
+  those as the pattern.
 
 ### `CraftMaterials` *(roadmap 118 — crafted materials and appeal)*
 
@@ -1071,21 +1103,25 @@ rather than being trimmed, since they are the save contract (doc 192).
 `SaveSnapshotValidator` checks metadata, clock/weather, all current owner sections,
 required fields and typed collection records before load resets anything. Empty
 collections are valid; missing sections, empty owner dictionaries and mistyped values
-are rejected. The same check protects temporary commits and backup rotation.
+are rejected (the guide's two sections may be missing: see the table below). The same
+check protects temporary commits and backup rotation.
 Structural rules:
 
 - Integer fields accept finite whole JSON numbers but never coerce strings or booleans.
 - Cells are exactly three whole numbers; vectors are exactly three finite numbers.
 - RNG state (weather, wildlife, world events) is canonical decimal text that fits a
   signed 64-bit integer; a JSON number cannot hold every bit of it.
-- Named content (furniture, items, recipes, tree species and stages, plants,
-  materials, blocks) must exist in the current registry catalogs.
+- Named content (furniture, items, recipes, tree species and stages, plants, field
+  crops, materials, blocks) must exist in the current registry catalogs.
 - A field the game always writes is required; only genuinely optional data carries the
   schema's `?` prefix. Restorers read required fields directly, never with a fallback
   default (doc 258).
 - `project` must be `Deepdraft`, the world seed nonzero, and `schema_version` exactly
-  the current version (3; it went from 2 on 2026-11-22, when the cliff passes changed the
-  ground a seed makes). Any other version, or an outdated water `layout_version`, is
+  the current version (4). It went from 2 to 3 on 2026-11-22, when the cliff passes changed
+  the ground a seed makes, and to 4 on 2026-11-24, when the id `base:furniture:hearth` went
+  from the 2 × 2 room heater, now the fire stone, to the hearth that stands against a wall: a
+  save from before would have stood a hearth where each fire stone stood. An id that changes
+  its meaning ends saves this way; an id that is only dropped is refused by name. Any other version, or an outdated water `layout_version`, is
   rejected; there are no migrations.
 
 This is structural validation plus a few cross-section identity checks (water stones,
@@ -1128,14 +1164,26 @@ first; equal priorities have no dependency on each other):
 | 40 | `furniture` | `FurniturePlacementController` | Ghosts, installed pieces (a storage piece with its stacks, filter and priority, doc 294), uninstall flags, Move records |
 | 41 | `ladders` | `LadderSystem` | Routes, build/removal progress, next ID |
 | 50 | `items` | `ItemDropManager` | Loose items: key, position, yaw, count, permission, identity, material |
-| 60 | `dwarves` | `DwarfDirector` | Roster identity, appearance, professions, position, needs, mood, carried cargo, equipment |
-| 65 | `wildlife` | `WildlifeManager` | Populations, needs, motion, herd/flock identity and RNG state |
+| 60 | `dwarves` | `DwarfDirector` | Roster identity, appearance, professions, position, needs, mood, carried cargo, equipment, and the newcomers still walking in (`arriving`: id, `near`, `retried`; doc 51, "Newcomers") |
+| 65 | `wildlife` | `WildlifeManager` | Populations, needs, motion, herd/flock identity and RNG state, and the colony's cat (`cats`: the animal state plus `pet`, its name, look and bonds; doc 45, "Saved") |
 | 66 | `world_events` | `WorldEventDirector` | Arrival schedules, active groups, hunting pressure, history |
 | 70 | `worker_crafting` | `CraftingManager` | Orders, quantities/mode, pause state, partial work, allowed ingredients, and each batch drying on a workshop (`batches`: its rack, fish and the hour it was hung) |
 | 70 | `camera` | `Camera` | Target position, zoom, pitch, orbit |
 | 80 | `slice` | `SliceController` | Active/seeded state, current plane, last manual plane |
 | 90 | `events` | `EventLog` | The event log's entries (at most 200), each a line code and its fields with no sentence, pinned warnings, the next id and the last seen |
 | 90 | `journal` | `ColonyJournal` | The journal's lines (at most 200), as codes with no sentence: day, topic, complaint or praise, the dwarves sharing it, the speaker, their name, and the taste a room's thought names |
+| 90 | `first_steps` | `FirstSteps` | The First steps card (doc 23): the steps the colony has ticked (`done`) and whether the card's ✕ hid it (`closed`). A tick outlives its evidence and a ✕ is the player's, so neither can be worked out again. May be missing: see below |
+| 90 | `tips` | `GuideTips` | The tips the colony has been told (`seen`; doc 23), so none is told twice in one colony. May be missing: see below |
+
+**The guide's two sections may be missing** (the owner's choice of 2026-11-26). They came
+when the guide's memory moved from the player's files into the save, and no save was to end
+for it, so the validator lists them as `?first_steps` and `?tips`.
+- A save without them loads with their owners untouched: the card starts from what the colony
+  shows, and every tip is untold.
+- A section that is there is checked as any other: its fields are required and typed.
+- The ids in them are codes only. On a load the guide passes over a step or a tip the game
+  no longer has, so rewording the guide's data ends no save.
+- They are the only sections a save may lack. Any other new section is required, as above.
 
 `clock` and `weather` sit beside `scene` at the top level and are owned by
 `WorldClock` and `WeatherManager`. `colony_name` beside them is a copy of the flag's name
@@ -1441,8 +1489,8 @@ the river at −17 dB out to 30 blocks. Beyond each layer's `max_zoom` it fades 
 
 `FurnitureFireSound`, a child of `FurniturePlacementController` (doc 117), gives
 installed fires their crackle: every definition with a `fire_sound` (`campfire` for
-the campfire and the hearth, `torch` for the log torch, `smelter` for the basic smelter). A
-nightly fire is silent while cold (doc 279), and a workshop whose fire is its batch's (the
+the campfire, the fire stone and the hearth, `torch` for the log torch, `smelter` for the basic smelter). A
+fed fire is silent while cold (docs 279, 34), and a workshop whose fire is its batch's (the
 basic smelter) while its coals do not show (`FurnitureFires.burning`, doc 44). It loads a loop
 for every kind `fire_ambience` holds. It keeps at most four spatial
 loop players on the Work bus and every quarter-second picks the strongest visible
@@ -1457,7 +1505,7 @@ A-weighted measure). The smelter's 29-second loop is the fire of a wood-fired po
 smelter's other sounds in `tools/audio_sources/smelter/`, and `tools/generate_smelter_audio.py`
 makes it as the campfire's is made (2026-11-13, doc 307).
 The campfire and torch loops in `assets/audio/ambience/` use two CC0 wood-fire recordings: aerror's
-campfire supplies the 29-second campfire/hearth loop, and TheWoodlandNomad's log
+campfire supplies the 29-second loop of the campfire, the fire stone and the hearth, and TheWoodlandNomad's log
 fire supplies the 12-second torch loop as small-flame foley. The torch source is
 a log fire, not a recording of a torch. Source masters, credits and edit profiles
 live in `tools/audio_sources/fire/`; masters were decoded from public HQ MP3
@@ -1597,7 +1645,7 @@ On application startup, autoloads run their `_ready()` in registration order, be
 1. **`CraftMaterials._ready()`** — loads `data/materials/craft_materials.json` and builds the ingredient-to-material lookup before any consumers initialise.
    **`ItemQuality._ready()`** follows it and loads `data/items/quality.json`: the tiers, the sums that give each, and their words.
 2. **`SurfaceDetailRegistry._init()`** — loads `data/terrain/surface_details.json`, every `data/flora/*_bush.json` definition and `data/flora/woodland_plants.json`.
-3. **`ContentRegistry._init()`** — loads furniture (plus the plant place entries from step 2), item, worker-recipe and tree-species definitions. `FurniturePlacementController`, `ItemDropManager` and `CraftingManager` copy these tables in member initializers.
+3. **`ContentRegistry._init()`** — loads furniture (plus the plant place entries from step 2), item, worker-recipe, tree-species and field-crop definitions (`data/flora/field_crops.json`). `FurniturePlacementController`, `ItemDropManager` and `CraftingManager` copy these tables in member initializers.
 4. **`BlockRegistry._ready()`** — loads `data/terrain/terrain_blocks.json` (block definitions: `kind` + `hex_color`) and `data/terrain/surface_palettes.json` (per-season grass/dirt colours), assigning runtime integer IDs in file order. It then resolves and caches `AIR_ID = get_id("base:terrain:void")`. Documentation-comment keys (any JSON key beginning with `__`) are skipped.
 5. **`WorldClock._ready()`** — loads `data/calendar/calendar.json` and starts the live clock (`_process` advances `hour`/`day`/`season`, honouring `speed` and `paused`).
 6. **`WorkFeedback._ready()`** — loads `data/audio/work_feedback.json`, caches its audio streams and configures the work-audio bus.
@@ -1797,6 +1845,119 @@ picture, a gallery, a rendered capture) in an isolated profile too, on a hidden 
 - **A named colony in a capture.** Found it as the founding card's Found does
   (`FlagPlacementController._place_flag(cell, true, name)`). Setting `settlement_name` on an
   unfounded flag makes every save fail its checks (2026-10-26).
+- **Counts that tests pin.** A new good, piece or thought changes numbers some tests hold,
+  so change them with it.
+  - A good: `ItemArtTest` (goods and presentations), `FoodShelfTest` and `DwarfFoodTest`
+    when it is a food, and the art tools' `test_coverage.py` and `voxel_expected.json`.
+  - A piece and its recipes: `FurnitureArtTest`, `WorkshopWindowTest` (the workshops, and
+    the recipes made at the crude workbench), `test_coverage.py` and an entry in
+    `data/ui/place_catalog.json`.
+  - A thought: its lines in `data/colony/journal_lines.json`, `ColonyJournalTest`'s list
+    and, for a bad one, `complaint_pictures` in `data/dwarves/social.json`.
+- **The lint's file length.** The `file-length` rule counts one line more than `wc -l`
+  (`text.split("\n")` in `tools/lint_project.py`), so a script that `wc -l` gives as 1,499
+  lines is at the limit of 1,500 and takes no new line. `SurfaceFloraSpawner.gd` stands
+  there: its next change needs a split first.
+
+### The starter settlement
+
+A colony already standing, for testing a feature without building a base first (owner,
+2026-11-24: "so I don't have to rebuild a base every time to test a new feature"). It is a
+named save, **Starter settlement**, in the Load list, and the title screen offers it under
+New game as **DEV: Starter settlement** while DEV tools are on (doc 23, "The title screen").
+New game does not lead to it: a new game is a new world.
+
+- **It is rebuilt, never kept.** Saves are not migrated, so this one would end with the next
+  change that ends saves. `python3 tools/build_starter_settlement.py` makes it again from
+  `tools/starter_settlement.json` in the game as it is now, in about two minutes. Run it
+  after any change that ends saves, and after editing the plan (CLAUDE.md, "Saves").
+- **What the tool does.** It runs `tools/StarterSettlement.gd` headless in a profile of its
+  own (`tmp/starter_settlement/profile`), up to three times:
+  1. **Build.** A new world from the plan's seed. It finds the place, digs the rooms, stands
+     every piece, lays the zones and goods, founds the settlement, gives each dwarf its trade
+     and saves under the plan's name.
+  2. **Check** (`--check`). It loads that save as the game does at startup and plays it for
+     `check_seconds` at triple speed: every dwarf has its trade and its bed, the stores hold
+     what was laid in, a dwarf can walk from the flag into every room, and every room is
+     still of its type afterwards.
+  3. **Pictures** (`--pictures`, on the hidden screen): the colony as the save opens, from
+     above with the roof cut away, and the camp, in `tmp/starter_settlement/pictures/`.
+  Only after the check does it copy the save to the player's `saves/named/`. The save it
+  replaces is kept in `tmp/starter_settlement/replaced/`. `--no-install` leaves the Load list
+  alone, and `--draw-last` draws the last build again. Each run's log is beside the profile.
+- **The game builds it, not the tool.** Nothing is written into a save by hand:
+  - rooms are dug as DEV Mine digs (`MiningDesignationController._mine_blocks_world`), so
+    exploration, the slice view and navigation follow;
+  - every piece passes the Place tool's own rule for its spot (`_floor_placement_reason`,
+    `wall_placement_reason`) before it is installed, and a table's stools go to its guides
+    (`FurnitureSeating.slots_for`);
+  - zones pass the zone tools' own cell rules (`cell_reason`, `tile_reason`, `spot_reason`);
+  - the crossing's logs pass the Build tool's rule for each cell (`build_reason`) and are laid
+    as DEV Build lays an order (`create_order`, `dev_build_order`);
+  - goods go into zones and storage pieces as a load puts saved goods back;
+  - the flag founds the settlement as the founding card does, the rest of the dwarves come
+    by the DEV spawn, and each takes its trade by collecting its tool, as in play.
+  A refused piece, a good with no room or a room of another type than the plan says fails
+  the build and names what and where.
+- **The plan** (`tools/starter_settlement.json`; its own comment explains every field):
+  - `map`: the rooms from above, one character a block, drawn with the entrance on the
+    west. `#` is rock, `.` dug floor, `E` the mouth cut through the cliff's edge, `D` a
+    door, `^ v < >` a torch on that wall, and each letter in `legend` a piece drawn as its
+    whole footprint or a storage zone. The builder turns the map to face whichever way the
+    cliff does. A piece set into a wall is drawn in the wall: the legend's `height` digs its
+    cells to that height instead of `dig_height` (the hearth's recess is three), and `fuel`
+    sets so many logs in a hearth, which lights it, so the save opens with it burning.
+  - `camp`: what stands outside, each put on the nearest ground that takes it to a place on
+    the map's grid: the flag, pieces, storage, a field, fishing spots, and a crossing of
+    logs over the river (`crossing`), so the far bank's trees are in reach.
+  - `rooms`: what each room must come out as, by a cell inside it.
+  - `dwarves`, `goods`, `view`, `slice`, `weather`.
+- **The place.** `site` asks for a shelf at `floor_y` with a cliff before it, rock for every
+  room under `roof` blocks of cover, no cave, water or cliff pass in the way, and flat dry
+  ground in front. Of the valid places, the one nearest `near` is taken; with none within
+  `near_reach`, or no `near`, the one nearest the river. So the build still finds a place
+  when a change makes the seed's world another one; set `near` again then if the place it
+  finds is a poor one.
+- **Rules it showed.**
+  - A seat needs a free cell all round: a stool at a table's guide beside a wall is refused
+    (`seat_clearance`), so a table stands two cells clear of a wall on a side with a guide.
+  - The camp is laid only on ground a dwarf can walk to from the mouth
+    (`_survey_ground`): the nearest open ground can lie across the river. `build.log` draws
+    the camp as it was laid, on the map's grid, for whoever moves a piece of it.
+  - A torch is drawn on the floor cell it hangs over, with the wall it hangs on as its
+    arrow; a wall one block thick has a room on each side.
+  - A piece in a recess needs rock behind the recess (`has_wall_behind`). The map's outer row
+    is only looked at where it is drawn, so the rock behind the dining hall's hearth is drawn
+    as a short row of `#` above it, and the site search then asks for rock there too.
+  - A room's torches light the walls across from them, not their own: the dining hall's hang
+    on the hearth's wall, and the hearth lights its own surround (doc 34, "The hearth").
+  - **The crossing finds its own place** (`_camp_crossing`, 2026-11-26): straight across
+    from ground the camp can walk to, where a short crossing lies near the plan's `at` (a
+    block narrower is worth six blocks of walk), to a far bank of more than 300 columns, so
+    never to an islet. It is two logs wide where both banks allow it and lies level with the
+    banks, or a block higher with a log on each bank as the step where water stands at the
+    banks' height. The build fails unless a dwarf can walk from the mouth to the far bank,
+    and the check asks the same of the loaded save. At the plan's site it is ten logs over
+    five blocks of water at (496 to 497, 43, 362 to 366).
+  - **The drawing is checked before anything is built** (`map_problems`; the owner, 2026-11-24:
+    "the starter bedrooms shifted a bit"). One dot too many in a row moved every wall after it
+    by a block, and the rooms still came out sealed and of the right types, so the build
+    passed. Now every row must be the same length, with spaces where nothing is drawn, and
+    every dug cell but the mouth must have rock or floor drawn on all four sides. Edit the map
+    in a fixed-width editor, and never retype a row: change the characters that change.
+- **The test.** `StarterSettlementTest` (area `saves`, not in the gate) is the builder
+  itself, run in two phases as the tool runs it, so a renamed function or a changed rule
+  shows in a test run and not only at the next rebuild. The builder reads private members of
+  the controllers it drives, as the other tools do; the test is what watches them.
+- **The plan grows with the game.** When a feature adds a workshop, a kind of room or a
+  store a colony should have from its first day, add it to the plan, so the owner finds it
+  standing. A good or a piece the game drops fails the build by name.
+- **Its name is the game's.** `starter_save` in `data/ui/title_screen.json` names the save:
+  the builder saves under it and the title looks for it, so the name is typed once.
+- **In the Load list.** The save is the newest one after a rebuild, so the title's Continue
+  opens it until another save is made; the DEV entry opens it at any time. The First steps
+  card shows in it, with "Dig into the rock" left, since no dwarf has mined: closing the
+  card is enough.
 
 ---
 

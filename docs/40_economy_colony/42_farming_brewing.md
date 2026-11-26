@@ -48,9 +48,9 @@ they are.
 
 ## Overview
 
-The colony's food and drink supply draws from two distinct farming environments: **surface plots** on outdoor dirt for crops that need open air, and **cave soil patches** underground for fungi and plants adapted to darkness. Both feed into the same brewery and kitchen chain.
+The colony's food and drink supply is to draw from two distinct farming environments: **surface plots** on outdoor dirt for crops that need open air, and **cave soil patches** underground for fungi and plants adapted to darkness. Surface plots are live as a Farmer's fields (see "Fields"). Cave farming is planned, not built, and so is the brewery and kitchen chain both are to feed.
 
-**Water foundation — live 2026-10-10; farm/brewery jobs remain planned:**
+**Water foundation — live 2026-10-10; fields read damp soil since 2026-11-14; brewery jobs remain planned:**
 [33 — Water, rivers & flooding](../30_simulation_systems/33_water_simulation.md)
 defines a high rock spring feeding a river and the lowland lake. Water storage
 is finite and spring replenishment is limited. Players can divert channels into
@@ -59,12 +59,14 @@ Filled ditches gradually hydrate nearby soil, which dries gradually after supply
 stops. A perimeter ditch supports nearby crops; larger fields can use internal
 channels. Damp-soil visuals and a moisture overlay explain coverage.
 Moisture reach, crop requirements and rates need balancing; the older saturation
-numbers below are provisional. Flood-related crop damage remains a separate decision.
+numbers below are provisional. A field's tile under standing water is left alone and flooding
+takes no plant (see "Fields"); flood damage to crops remains a separate decision.
 
 Dwarves will draw and transport measured water for brewing, making access,
 hauling and storage meaningful. Reconcile recipe inputs and container handling
 when implementing production: the current planned Longbeard Ale recipe has no
-water input. Water simulation and measured withdrawal are live; production jobs and recipe
+water input. The water simulation is live. Measured withdrawal is a function no job calls yet
+(`WaterManager.extract`; only the DEV water panel uses it), and production jobs and recipe
 changes remain planned. Gravity-fed supply is possible only below the source; higher farms
 and breweries require hauling or a later, separately designed lifting system.
 
@@ -107,7 +109,8 @@ Use the individual inspector or **Orders → Harvest plants / Clear shrubs**.
 Cuttings use existing crates and the **Seeds & cuttings** stockpile filter. Each
 completed clearing grants its cutting only once; cancellation and reload cannot
 repeat the reward. Construction/excavation displacement grants no cutting.
-Farm plots and brewing remain future work. Fruit consumption is live (doc 41).
+Fields are live since 2026-11-14 (see "Fields"); brewing remains future work. Fruit
+consumption is live (doc 41).
 
 **Mature shrub relocation — live 2026-10-08:** inspector **Move** replants the
 selected whole bush at chosen open ground; **Uproot** packs it for storage and
@@ -151,6 +154,9 @@ get picked by the farmer." Live since 2026-11-14 (doc 309).
   whose colony has no Farmer picks nothing by itself, and an order the player gives there is
   open to anyone.
 - A bush keeps its 3 × 3 planting area in a field: those tiles are neither hoed nor sown.
+- **A tree stands in a field** when its trunk's centre is inside the rectangle round the
+  field's tiles, so a tree on the edge of an odd-shaped field is picked though it stands on
+  none of its tiles. The field's window lists the bushes and trees it counts.
 - Outside a field nothing changes: **Harvest plants** and the inspector mark one crop, and the
   pick clears the mark.
 - The owner declined a standing harvest order, where a marked bush stays marked while it regrows
@@ -178,11 +184,19 @@ moved, planted or sown: more old trees near home mean more of it.
 | Penny buns | Autumn | The same | Old oaks and pines | 3 days | 4 penny buns | 3 days |
 | Wild garlic | Spring | The season's first day | Old oaks | Until spring ends | 8 wild garlic | 4 days |
 
+- **At the founding** (owner, 2026-11-26). The season's crops also come up once on the day a
+  settlement is founded, as on that season's first day: morels and wild garlic in spring,
+  penny buns in autumn, nothing in summer or winter. A new world begins on spring's first
+  day, which is no turn of season, so before this a colony's first spring had no wild garlic
+  at all and its morels waited for rain. Counted on three seeds (doc 320), it puts about 3
+  morel plants and 1.3 to 1.5 of wild garlic within 40 blocks of a flag site. A flag packed
+  and set up again is no second founding, and a load brings up nothing.
 - **Where.** Each time a crop comes up, about a third of the old (mature or ancient) trees of
   its kinds carry it (`share`), chosen afresh, so it stands elsewhere each time. A plant takes
   one tile within five of its tree's trunk (`reach`): level ground of grass, dirt or soil
-  with open air over it and nothing standing on it, never tilled soil and never a tile that
-  holds another plant or a stone. A tree with no such tile in six tries carries none that day.
+  with open air over it and nothing standing on it, never tilled soil, never a tile that
+  holds another plant or a stone, and never a tile of another old tree's trunk, whether or
+  not that tree has been drawn. A tree with no such tile in six tries carries none that day.
   The owner's rule (2026-11-21): "mushrooms should spawn elsewhere near trees that season",
   with no moss or other mark between times.
 - **No chance.** Which trees and which tiles is a hash of the world seed, the day and the tree,
@@ -203,8 +217,8 @@ moved, planted or sown: more old trees near home mean more of it.
 - **Gone by itself** after its days (`stand_days`), or when its season ends. Wild garlic stands
   the whole spring. A dwarf on its way to a plant that goes is released (Hard Rule 12).
 - **Events** says when a crop comes up, and Locate goes to the plant nearest the dwarves:
-  "Penny buns are up after the rain.", "Morels are up in the woods." (a season's first day),
-  "Wild garlic is up near the oaks."
+  "Penny buns are up after the rain.", "Morels are up in the woods." (a season's first day,
+  or the founding), "Wild garlic is up near the oaks."
 - **Its window** shows "Up · day 2 of 3" or "Up until spring ends", and what the picking gives.
 - **As food** each is one portion like any other. Morels and penny buns are mushrooms, with a
   serving of their own; wild garlic is a leaf.
@@ -231,8 +245,17 @@ moved, planted or sown: more old trees near home mean more of it.
     `scripts/components/WoodlandCrops.gd` when and where they come up and go;
   - a record made by the day is erased when it goes (`forget`), never kept as a removed one;
   - the world's wild trees are read once while the world loads (75 ms in Torvik), from the
-    generator and not from the trees drawn so far, so the camera never decides what comes up;
-  - `WoodlandFoodTest` covers the hosts, the tiles, the days, picking both ways and a save.
+    generator and not from the trees drawn so far, so the camera never decides what comes up.
+    Their trunks' tiles are kept with them (`in_trunk`): a trunk takes up room only once its
+    tree is drawn, and then takes what stands on it, so a plant is never put in any wild old
+    tree's trunk (2026-11-26: a morel of one oak stood in its undrawn neighbour's trunk);
+  - the founding is heard from Events: `WoodlandCrops` listens to `EventLog.entry_added` for a
+    line that begins with `founded`, which `FlagPlacementController._place_flag` posts once in
+    a world's life, after the dwarves have arrived. A load posts nothing, and neither does a
+    flag set up again, so nothing about the founding is saved. A new founding line must keep
+    that beginning;
+  - `WoodlandFoodTest` covers the hosts, the tiles, the days, picking both ways, a save, the
+    founding (once; not for a flag set up again; not on a load) and a neighbour's trunk.
 
 ## Fields
 
@@ -305,22 +328,45 @@ Play. The tool and the field's window are in doc 23, "Fields".
 |---|---|---|---|---|---|---|
 | 1 | Radish | Spring | 4 | 2 | 5 days | Quick: up to four rounds a spring, the first fresh food after winter |
 | 1 | Carrot | Summer | 6 | 3 | 12 days | Up to three rounds a summer |
-| 1 | Turnip | Autumn | 8 | 4 | 15 days | Two rounds an autumn; it keeps like apples, so it is the winter root |
+| 1 | Turnip | Autumn | 8 | 6 | 12 days | Two rounds an autumn; the winter root, for a cool cellar (below) |
 | 2 | Cabbage | Spring, summer or autumn | 9 | 6 | 8 days | Free of the calendar. The most fresh food a tile, but it does not keep |
 | 3 | Onion | Sown in spring, pulled in summer | 28 | 14 | 40 days | Two seasons in the ground. It keeps longest: a summer field can feed the winter |
 | 4 | Pumpkin | Sown in summer, cut in autumn | 30 | 24 | 30 days | Two seasons, and it needs damp soil. The biggest harvest of the year |
 | 5 | Kale | Sown in autumn, picked until spring | 10, then a picking every 3 | 1 a picking | 6 days | Picked through the snow: the only field food in winter |
 
-- **What a tile gives in a year:** the three starters 8 + 9 + 8 = 25; cabbage in spring and
-  pumpkins after it 12 + 24 = 36. A 6 × 6 field of a starter crop gives about 300 portions in
-  its season, against the 315 five dwarves eat.
+- **What a tile gives in a year:** the three starters 8 + 9 + 12 = 29; cabbage in spring and
+  pumpkins after it 12 + 24 = 36. A 6 × 6 field gives 288 radishes in spring, 324 carrots in
+  summer and 432 turnips in autumn, against the 441 portions seven dwarves eat in a season.
+- **The cellar decides the winter** (owner, 2026-11-26: "I want the cellar"). The owner's bar: a
+  colony that keeps its autumn harvest in a cool cellar gets through its first winter with at
+  most a few hungry days, and one that leaves it in the yard goes hungry for most of it.
+  - **The two numbers that hold it** are the turnip's: a tile gives 6 (it gave 4) and it keeps
+    12 days at 20°C (it kept 15). Pulled on autumn's days 8 and 16, the second pulling lasts ten
+    days in the open, to winter's day 4, and 37 to 40 days in a cellar.
+  - **By the model** (`tmp/play_hour_20261126/winter/model.py`, from the game's data, not a game
+    run), hungry winter days of 21 in a cellar and in the yard, for a colony with a Ranger and a
+    6 × 6 field: seven dwarves from the first day, 0 and 17 on a river and 0 and 14 by a lake; a
+    colony grown by newcomers to eight or nine, 0 and 17 on a river and 0 and 15 by a lake.
+    Before the change the worst cellar had 7 hungry days and the best yard 12.
+  - **What a cellar has to be:** a room at 11°C or colder (it reads Cold, or Chilly up to 11°C),
+    which a room cut into rock at the valley floor's height is all autumn and winter; room for a
+    winter's food, 20 to 40 crates; and ready before autumn's day 8, when the first turnips are
+    pulled. A sealed hut freezes in winter and keeps the harvest as well, but loses in summer
+    what a cellar would carry over.
+  - **Not touched:** the wild foods' keeping times (the owner, 2026-10-29: "the keeping times
+    stay"), fishing, and how the open sky spoils food.
+  - **What the model cannot tell** is in `00_todo.md`, "Winter food": whether a Ranger fishes all
+    year, what dwarves really eat from a full pantry, and the second winter, when onions and
+    pumpkins keep as long in the yard as dried fish.
 - **For agents:**
   - a Farmer's place in a field is a surface work source (`FarmFieldWork`, doc 31): a field
     posts one lease for each place it has work for, never one a tile, and the Farmer who takes
     it is given the nearest job it may do;
   - a field's plants are drawn a node a tile, as bushes are (`FarmFieldVisuals`), a few a frame.
     A tile's model carries its own soil ridges, and a tilled tile with nothing sown shows
-    `bare_model`;
+    `bare_model`. They are lit as the world's other plants are and hidden above the slice: a
+    crop shows when its soil is at or under the cut, as a bush does. The owner plays with the
+    cut just above the grass;
   - `grow()` reads dampness as it is at the hour; a test that sets the clock by hand resets
     `_grown_at` (`FarmingTest._clock`).
 
@@ -450,7 +496,7 @@ spoil += speed / (24 × keeps_days) each game hour
 - **Keeping time** is item data: `food.keeps_days` in `items.json`, the days a food
   lasts at 20°C under a roof. Wild strawberry 2, elderberry 2, blueberry 4, apple 15,
   juniper berry 40; each fresh fish 2 and dried fish 30 (doc 289); radish 5, kale 6, cabbage 8,
-  carrot 12, turnip 15, pumpkin 30 and onion 40 (doc 309); morel 3, penny bun 3, wild
+  carrot 12, turnip 12, pumpkin 30 and onion 40 (doc 309; the turnip since 2026-11-26); morel 3, penny bun 3, wild
   garlic 4 and dried mushrooms 30 (doc 316). The rest is
   `food.spoilage` in `task_config.json`.
 - **Rotting.** At 1 the units nobody has claimed are gone. Units claimed for a meal or a haul,
@@ -492,7 +538,8 @@ Elderberries keep about 5 days in a valley larder and 10 in the cellar under the
 not a whole winter, which leaves room for brewing them into wine later. Kept cool, apples and
 juniper berries (about 110 days in a valley larder) last the winter. Today too few grow near
 a start to feed one: 10–25 apples and juniper berries an autumn within 48–64 blocks, against
-the 315 portions five dwarves eat in a 21-day winter. From the owner (2026-10-29): dwarves
+the 315 portions five dwarves eat in a 21-day winter (a colony founds with three since
+2026-11-22, who eat 189, and grows by newcomers; doc 51). From the owner (2026-10-29): dwarves
 stock up for winter, and hunting comes later; the keeping times stay, and meat will carry its
 own `keeps_days`. Fishing and the drying rack (doc 289) give a way to stock up; the winter
 check is in `00_todo.md` (Food, "Winter food").
@@ -511,7 +558,7 @@ no automatic annual orders. Crop rules are under Fruit Trees below.
 junipers yield 2 and 4 berries respectively once each autumn, after three seconds
 of hand picking. Saplings are too young. Inspector **Harvest berries** and
 **Orders → Harvest plants** share the same player-designated task; no recurring
-orders are posted. Felling now grants wood and possible seeds only. JSON stage
+orders are posted. Felling now grants wood and seeds only. JSON stage
 `fruit_harvest` defines season, work and yield. Picked state, partial picking and
 felling work save separately, and eight berry-free models show depleted or
 out-of-season trees.
@@ -525,6 +572,9 @@ does not promise a working farm. The deferred cave water and fungi
 work is tracked in `00_todo.md` (World / caves).
 
 ### Underground Crops (cave soil — `base:terrain:soil:cave`)
+
+**Planned, not built.** No crop grows on cave soil yet, and no farm plot can be laid on it;
+the fields a Farmer works today are under "Fields". What is marked live below is live.
 
 These crops require no light and cannot survive on surface dirt. Dwarves expose cave soil patches during normal mining operations and designate them as farm plots.
 
@@ -542,6 +592,9 @@ dirt, and a Farmer hoes it into tilled soil, which mines to plain Soil.
 | `base:flora:plump_helmet` | 4.5 in-game days | 4 food units    | Bulbous mushroom; primary underground food staple. Auto-reseeds from mycelium — no seed item needed. See `data/flora/plump_helmet.json` |
 
 ### Surface Crops (surface dirt — `base:terrain:surface:dirt`)
+
+**Planned, not built** as written here. The vegetables a Farmer grows on the surface today,
+and where a field may lie, are under "Fields".
 
 These crops require open sky above the farm block (no ceiling within 10 blocks) and grow on the surface dirt exposed around the mountain entrance. Dwarves must venture outside to tend and harvest them.
 
@@ -561,6 +614,8 @@ Grape vines (`base:flora:grape_vine`) grow through two stages: `cutting → frui
 
 ### Cave-Floor Soil Saturation Requirements
 
+**Planned, not built.**
+
 A cave soil block is eligible for farming designation only if:
 
 1. The block type is `base:terrain:soil:cave`.
@@ -570,6 +625,8 @@ A cave soil block is eligible for farming designation only if:
 Live irrigation uses three-cell Manhattan reach, weaker at distance, two game hours to wet and 24 to dry (doc 33). The old `−0.005 / hour` proposal is superseded. A farm plot with saturation `< 0.1` cannot support new crop growth.
 
 ### Surface Dirt Farming Requirements
+
+**Planned, not built.** What a field's tile must meet today is under "Fields".
 
 A surface dirt block is eligible for farming designation only if:
 
@@ -708,7 +765,7 @@ Brewing tasks are issued by the Task System when a brewery workshop is idle and 
 
 The Aging Cellar (`base:workshop:aging_cellar`) is an underground workshop that produces premium aged drinks from base brewed drinks and oak staves. It is **planned, not implemented;** there is no aging cellar data file yet.
 
-**Carpentry decision (2026-10-04):** oak felling supplies raw logs and possible
+**Carpentry decision (2026-10-04):** oak felling supplies raw logs and
 acorns. A carpenter makes oak staves from those logs, then uses the staves for
 oak aging casks. Staves never drop from trees. The planned aging recipes below
 still consume staves directly; those inputs are provisional until cask crafting
@@ -737,7 +794,7 @@ There is no hard Y placement constraint on the block itself — temperature is t
 
 The baseline height is where a well-covered room's yearly mean falls in the range.
 
-**Warming a room:** a burning hearth adds heat units ÷ room volume (doc 34), so compact aging rooms respond strongly to one hearth and large caverns need several. A log torch adds little.
+**Warming a room:** a burning hearth adds heat units ÷ room volume (doc 34), so compact aging rooms respond strongly to one hearth and large caverns need several. A log torch adds little. (This section was written when "hearth" named the small room's fire, the fire stone since 2026-11-24. Either fire heats a sealed room; which one a cellar wants is to be said when the cellar is built.)
 
 **Cooling a room:** there is no cooling mechanic. If a room is too warm for a recipe, build a new aging cellar higher in the mountain.
 
@@ -872,7 +929,7 @@ blocks): oak mature 12 × 11 and ancient 18.5 × 17, 23.5 high; apple 12 × 11 a
 17.5 high; pine 6 × 6 and 8 × 8, 27 high; juniper 6 × 6 and 9 × 8, 16 high. Below four blocks
 a mature or ancient tree is only its trunk.
 
-**Oak** is a spreading broadleaf. Mature oaks (3×3) are the primary surface obstacle and supply oak logs, which a carpenter will turn into staves for aging casks. Felling can also yield acorns, but never finished staves. Full schema: `data/flora/oak_tree.json`.
+**Oak** is a spreading broadleaf. Mature oaks (3×3) are the primary surface obstacle and supply oak logs, which a carpenter will turn into staves for aging casks. Felling also yields acorns (Felling Yields below), but never finished staves. Full schema: `data/flora/oak_tree.json`.
 
 **Juniper** is a columnar evergreen. It stays 1×1 through maturity — dwarves can stand directly adjacent to fell it. Only the rare ancient juniper spreads to 3×3: an odd trunk, so a planted juniper stays centred on its seed (owner, 2026-10-29; it was 2×2, and the models' root flare follows the footprint). Full schema: `data/flora/juniper_tree.json`.
 
@@ -884,8 +941,8 @@ a mature or ancient tree is only its trunk.
 
 A felled tree gives logs by its size (owner, 2026-10-28). Bigger trees give more, and an
 ancient tree gives about 2.5× its mature stage. Apple gives less than its size: felling it
-ends a fruit tree, and applewood is the most valuable wood. Saplings give nothing. Seeds
-are a separate chance roll, and the counts live in each stage's `harvest.yields`.
+ends a fruit tree, and applewood is the most valuable wood. Saplings give nothing. The
+counts live in each stage's `harvest.yields`.
 
 | Species | Mature | Ancient |
 |---|---|---|
@@ -894,9 +951,17 @@ are a separate chance roll, and the counts live in each stage's `harvest.yields`
 | Apple | 3 | 8 |
 | Juniper | 2 | 5 |
 
+- **A felled tree gives seed to plant again** (owner, 2026-11-26): a mature tree always one
+  seed of its kind and an ancient tree always two, for all four species. A planted stand
+  felled when ancient so doubles its seed, and wood can be grown where it is burnt. Before,
+  a mature tree gave its seed one time in three to five and an ancient tree its two 35 to 50
+  times in a hundred, so a planted forest gave back fewer seeds than it took. The seed is a
+  line of `harvest.yields` like the logs, with a `chance` of 1.0; `TreePlantingTest` holds
+  every species to it.
 - **The logs lie one to a tile over the cleared footprint**, nearest its centre first
   (`ItemDropManager.spawn_spread`). A tile holding a solid block is passed over; logs beyond
-  the open tiles share them. A seed crate drops on the open tile nearest the centre.
+  the open tiles share them. The seeds' crate drops on the open tile nearest the centre,
+  beside the log there: a mature juniper's two logs and its seed share its one tile.
 - **A dwarf carries four logs a trip**, as with stones (log `carry_cost` 1, doc 31).
 - **Each log takes its own stockpile tile**, so 16 is the most one tree gives.
 
@@ -936,8 +1001,9 @@ seed is kept if the plan is cancelled. `TreePlanting` holds the rules below;
 - **Planted trees are trees.** They fell, drop logs and seeds, pick fruit and block dwarves
   like wild ones. A planted tree's id is its seed's column; its saved change carries
   `planted`, `anchor` (the seed cell), `planted_at` and `growth_credit`. A seed may go where
-  a felled tree stood, and the wild tree of that column never returns. Seed drops roll on the
-  planting hour as well as the column, so a replanted spot rolls afresh.
+  a felled tree stood, and the wild tree of that column never returns. A yield line with a
+  `chance` below 1 is rolled on the tree's column and, for a planted tree, its planting hour
+  as well, so a replanted spot rolls afresh; no tree has such a line now (Felling Yields).
 - **Not built:** wild trees don't grow, and a sapling, wild or planted, floats if the ground
   under it is mined.
 

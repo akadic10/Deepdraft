@@ -440,7 +440,7 @@ func _keeping(room: Dictionary) -> Array:
 
 
 ## The room's pieces as pictures with counts, one tile a design. A design's pieces that are not
-## of Standard make stand on their quality's tile beside it, lowest first (doc 318, "The mark").
+## of Standard make stand on their quality's tile beside it, lowest first (doc 23, "A tier's tile").
 ## `parts` are the room's appeal parts, which name each piece's quality.
 func _show_furniture(pieces: Dictionary, parts: Array) -> void:
 	var apart := {}   # design -> {quality: how many of it}
@@ -487,7 +487,7 @@ func _show_appeal(room: Dictionary, appeal: Dictionary) -> void:
 		var count := int(part.count)
 		_set_part(_appeal_rows[i], String(part.name), "%d × %s" % [count, Appeal.signed(float(part.value))] if count > 1 else "",
 			float(part.value) * count)
-		# A piece's picture sits on its quality's tile, as on Overview (doc 318, "The mark").
+		# A piece's picture sits on its quality's tile, as on Overview (doc 23, "A tier's tile").
 		var tile := ItemQuality.tile(String(part.get("quality", "")))
 		if tile.a > 0.0: _appeal_rows[i].frame.add_theme_stylebox_override("panel", UITheme.icon_tile_style(tile))
 		else: _appeal_rows[i].frame.remove_theme_stylebox_override("panel")

@@ -130,10 +130,16 @@ badges").
 
 **2026-10-17 — Construction:** Workers deliver normal-capacity bundles to a
 temporary project crate before building. `DwarfConstructionPose` uses the existing
-stone-hammer model with two floating hands and a target-face contact point.
+stone-hammer model and a target-face contact point.
 The striking end aligns squarely with the surface: low blocks are hit from above,
-raised blocks on their near face. A smaller held scale and close-target stance
-keep the swing readable. Hammer knocks follow actual contact crossings through
+raised blocks on their near face. Since 2026-11-03 (the animation pass, doc 298) the hammer
+is one-handed, on the dwarf's right: the strike point sits 0.3 block to the right along the
+face (`STRIKE_RIGHT`), the hammer is raised beside the head, pauses, strikes, rests on the
+block and bounces off, and the free hand steadies the block beside the strike. Contact stays
+at 0.72 of the 1 s cycle. The builder stands back from the face by `stand_reach()`, feet
+staggered and planted at every block height (`ConstructionContinuityTest`); on a high block
+the head looks up about the neck. Until then it was held in two floating hands, close to the
+target. Hammer knocks follow actual contact crossings through
 the existing Effects audio, including pause, speed, distance and slice rules;
 project completion and interruption restore the ordinary pose and stow the hammer.
 Finishing an individual block keeps the same assignment and stance when more
@@ -149,8 +155,9 @@ voxel. Carry capacity and item carry costs are unchanged (doc 205).
 
 **2026-10-14 — Colony size:** The intended maximum is **30 dwarves**.
 Use 5/20/30 as the routine performance cases and test mature-colony work and
-needs at 30. Larger development populations are stress tests. This is design
-direction; runtime population enforcement has not been added. See
+needs at 30. Larger development populations are stress tests. Since 2026-11-22 the
+newcomers' provider enforces it: no visit comes at 30 dwarves (doc 51, "Newcomers");
+the DEV spawn is not held to it. See
 [11 — Overview](../10_core_foundation/11_overview.md); the scaling benchmark for
 these cases is in [13 — Measuring performance](../10_core_foundation/13_architecture.md#measuring-performance).
 
@@ -186,6 +193,32 @@ Since 2026-11-22 the diet's lean is taken off the distance as well ("A balanced 
   once the search has found food with a route to it, or ripe berries or woodland food that is
   up (doc 42) if it is famished. A
   failed search gives its reason and retries after `retry_hours` while the dwarf works.
+- **How far a meal search looks** (2026-11-25, doc 325). The search works
+  `food.search_budget_usec` (250) of each frame and runs until it has an answer. Its bound is
+  ground, not time: `food.search_cells` (30,000) of cells opened over its routes, counted
+  again where the changing ground made a route search begin again. That is more than a
+  job's own search may open (24,000, doc 31), so a dwarf can find a meal from wherever a job
+  took it. Stored food that uses the bound up gives way to loose food, a fish to grill to any
+  food, and after those the search has failed like any other (`_look_elsewhere`): it sets
+  `shortage`, which the hungry-dwarves warning in Events and the sheet's concern count.
+  Since 2026-11-26 a route to a meal rides a known way where one passes near both ends (doc
+  32, "Known ways"), so far from the hall the search mostly ends in a moment.
+  - *Why not a clock.* Until then the search was stopped after `search_seconds` (12) of game
+    time and began again from nothing a quarter of an hour later. Game seconds halve the
+    frames at double speed. From the foot of a cliff 189 steps from the hall the way to the
+    larder takes about 10,000 cells; the search was stopped at 7,100 to 8,300 at normal
+    speed and at 4,200 to 4,600 at double, every time, and a stopped search never set
+    `shortage`. Six of seven dwarves starved there beside a full larder, and Events said
+    nothing (the season run of 2026-11-25).
+  - *What it costs.* A far search stands the dwarf "Looking for food" for some seconds: about
+    1,000 frames for those 10,000 cells. A dwarf at the hall still finds its meal in a frame
+    or two.
+  - *A failed search far from home* sends the dwarf home at once ("Going home", below), and
+    hunger waits while it looks for that way and walks it (`DwarfAgent.heading_home`): the
+    food is that way, and the search from there is short.
+  - `forage_search_seconds` (12) still bounds the famished dwarf's look for ripe berries
+    within `forage_distance`. `DwarfLongWayTest` covers a meal a long way round at double
+    speed, the bound and the walk home.
   Several dwarves can claim different portions of one crate. Hunger, the last meal and
   its arrangement save; a portion in hand uses the carried-item save, and claims are
   rebuilt, never saved.
@@ -193,9 +226,8 @@ Since 2026-11-22 the diet's lean is taken off the distance as well ("A balanced 
   `StockpileManager.advance_material_quote` (with a `max_distance`, its radius), `reserve_portion` and
   `take_portion`. Its claim id is one no dwarf has (`CatFromStore.CLAIM`, -321): storage only keys the portion
   by it, `puller_ids` and `claimed_workers` never list it (they name haulers) and `TaskManager.get_agent`
-  resolves it to none. It leaves the stores alone while the colony holds fewer days of food than the Colony
-  page calls Short, and checks again at the store; the claim is given back when its trip ends however it ends
-  (doc 45, "What it eats").
+  resolves it to none. It may always take one, however little food the colony holds (the owner's choice,
+  2026-11-26); the claim is given back when its trip ends however it ends (doc 45, "What it eats").
 - **Priority.** A meal in progress finishes before sleep. A famished search comes before
   sleep, while ordinary hunger waits until the dwarf wakes. A failed search never keeps a
   tired dwarf awake, and hunger never wakes a sleeper.
@@ -254,15 +286,17 @@ one actual game hour asleep; strongest thermal penalty only, lasting 24 hours (d
 > Shipped: `DwarfAgent` (`scripts/entities/DwarfAgent.gd`) with the four-part mesh hierarchy,
 > runtime tint split (head/hands tinted, body/feet baked — doc 17 §1), procedural
 > **distance-driven walk gait** (plant/lift foot phases, counter-swinging hands, body lean;
-> `walk_speed` 3.4, `stride_length` 1.05 — TaskManager movement tuning), zone-lease mining execution
+> its two gaits are in "Pace", below), zone-lease mining execution
 > with the vertical reach envelope, and **sleep-lite** — the single `sleep` stat below, draining
 > per the table, with reachable bed use, sheltered ground sleeping and the release protocol
 > (`31_task_system.md` §Release Protocol). Procedural generation (names/appearance/traits,
 > seed-deterministic per `world_seed + birth_index`) runs through `DwarfFactory` +
 > `DwarfAssets`; dwarves spawn at the player-placed Settlement Flag: three Workers, the number in
 > `data/colony/founding.json` (doc 320; the DEV spawn's squad is `DwarfDirector.squad_size`, five). NOT yet implemented:
-> thirst/alcohol/health, the broader thought system, the full profession roster and the
+> thirst, alcohol, tantrums and death, the broader thought system, the full profession roster and the
 > full needs-interrupt priority ladder — the tables below remain their design source.
+> (Health has been live as whole hit points since 2026-10-31, though nothing hurts a dwarf yet:
+> "Health", below.)
 >
 > **Components (doc 258 step 8, 2026-10-22).** `DwarfAgent` keeps identity, needs,
 > task dispatch (`receive_task`), interruption (`abort_task`, `force_interrupt`) and
@@ -288,10 +322,14 @@ for mixing, visibility and source provenance.
 
 2026-10-09 Professions and Miner (doc 96)
 implements Worker/Miner changes through the shared inspector's Profession action,
-planned career previews and saved per-dwarf work permissions. Only Miner progression
-is live: completed blocks grant experience at cumulative 10/100/500/2500 thresholds,
-with up to 20% less digging time. Workers keep normal mining and basic crafting.
-Level 6 and all other career bonuses below remain future design.
+planned career previews and saved per-dwarf work permissions. Miner progression came
+first: completed blocks grant experience at cumulative 10/100/500/2500 thresholds,
+with up to 20% less digging time. Since then six trades earn experience (the Miner, the
+Ranger, the Carpenter, the Stonemason, the Blacksmith and the Farmer), and four of them have
+a level bonus on their work's time (the Miner, the Carpenter, the Stonemason and the
+Blacksmith); see "Experience by career" under Profession System. Workers keep normal mining
+and basic crafting and earn none. Level 6 and the planned careers' bonuses below remain
+future design.
 
 2026-10-09 follow-ups: Carpenter promotion now requires collecting and equipping
 a crude carpentry kit (since 2026-11-13 a copper saw a Blacksmith makes; see "The profession
@@ -339,13 +377,47 @@ inventory or durability requirement.
 
 Each dwarf is an autonomous agent (`DwarfAgent`, extends `CharacterBody3D`) driven by the Task System. Dwarves have physiological stats that degrade over time and must be replenished through colony resources.
 
-## Movement and sleep — updated 2026-10-11
+## Movement and sleep
 
-Walking now covers 3.4 blocks/second at normal speed (previously 2.2), with
-1.05-block strides, eased foot lifts, planted stance, hand counter-swing and
-gentle torso/head counter-motion. Movement honors clock speed; heavy carrying
-and ladders retain their multipliers. The existing floating-part silhouette and
-logical 1×1×3 navigation clearance are unchanged.
+### Pace
+
+A dwarf has two gaits (owner, 2026-11-24: friends found the dwarves slow beside other colony
+sims, and "the current walking speed could be reserved for leisure stuff"). Both are data:
+`movement` in `data/tasks/task_config.json`, read by `DwarfMovement`.
+
+| Gait | Blocks a second | Blocks to a step | Steps a second | Used for |
+|---|---|---|---|---|
+| `hurry`, the standard pace | 5.5 | 1.5 | 3.67 | Every walk that is not leisure: a job and its hauling, a meal, a bed, a tool to fetch, a walk order, a newcomer's road, the walk home ("Going home") |
+| `walk` | 3.4 | 1.05 | 3.24 | A dwarf passing the time: a stroll, a visit to talk, a seat, the cat, a game, stepping out of a room that is not its own |
+
+- **Which gait.** The dwarf answers for the walk in hand (`DwarfAgent.strolling`): a game, or a
+  walk the idle behaviour owns with no job, meal, bed or tool in hand, the walk home excepted
+  (`DwarfIdleBehavior.routed_walk`). Every other walk hurries,
+  so a walk nobody has classed is at the standard pace. Leisure broken off by a job hurries from
+  its next step.
+- **A load and a ladder multiply the pace in hand** (`DwarfMovement.travel_speed`): a heavy load
+  by `hauling.carry_speed_mult_heavy` (0.7, so 3.85 blocks a second at a hurry), a ladder by its
+  `climb_speed_multiplier` (0.45, so 2.5 blocks a second up the rough ladder). The ladder's
+  share is what a route's cost assumes (doc 32), which is why it follows the pace and is not a
+  speed of its own.
+- **The stride follows the ground covered.** At the walk's speed or slower the drawn gait is the
+  walk's, at the hurry's speed the hurry's, and between them a blend of every measure. A heavy
+  load that slows a hurrying dwarf therefore shortens its steps (1.15 blocks) instead of
+  stretching slow ones.
+- **What the hurry changes** besides its speed: a longer stride, so the feet take only a few more
+  steps a second and the footsteps do not crowd; a foot on the ground for 0.42 of the stride, so
+  both feet are in the air for a moment between steps; a body that leans further forward (7
+  degrees against 2.5) and rises in the air instead of over the planted foot; hands held higher
+  and swung further. The walk is as it was.
+- **No foot slides.** The gait is driven by distance: a planted foot moves back under the body by
+  exactly the ground covered while it is down, whatever the stance (`DwarfPaceTest`). Pause and
+  clock speed act on the distance, never on the stride.
+- **Deer flee at about 5.9 blocks a second** (doc 45). A hurry above that would let a dwarf run
+  one down, which matters once the Ranger hunts.
+
+Eased foot lifts, the planted stance, the hands' counter-swing and the gentle torso and head
+counter-motion are shared by both gaits. The floating-part silhouette and the logical 1×1×3
+navigation clearance do not depend on the gait.
 
 The body climbs behind the rails, because the head is wider than the ladder, and the hands reach over
 the head onto the rails, never above the ladder's top.
@@ -430,8 +502,8 @@ A dwarf with no flat stroll may take an adjacent one-block step up onto clear gr
 **Stepping up**.
 
 Strolls stay on the anchor's level within `home_radius` and follow straight flat routes
-with full dwarf clearance, rechecked while walking. Leisure never climbs a ladder or
-roams to find a spot: a dwarf that finds no clear stop in `candidate_attempts` tries
+with full dwarf clearance, rechecked while walking. But for the walk home ("Going home",
+below), leisure never climbs a ladder or roams to find a spot: a dwarf that finds no clear stop in `candidate_attempts` tries
 steps up or waits. A stop avoids storage tiles, door cells, furniture plans, cells
 beside installed furniture, ladders and their approach cells, and other dwarves and
 their chosen stops (`spacing`; the dwarf it is walking over to talk to excepted). Each dwarf's timing comes from its own RNG, seeded from
@@ -475,8 +547,96 @@ sleep, abort, restore and teardown end the rest; so do the seat's removal, lost 
 or access, and seated clearance newly blocked (rechecked with FurnitureSeating's
 placement rules after navigation changes). Removing the fire only stops the head turn.
 The activity reads Looking around, Strolling nearby, Stepping up, Leaving bedroom, Going
-to sit, Sitting or Getting up (doc 99), and in company Going to chat with …, Waiting for …,
+to sit, Sitting or Getting up (doc 99), Looking for the way home or Heading home ("Going
+home", below), and in company Going to chat with …, Waiting for …,
 Saying hello to … or Chatting with …, Going to pet … or Petting … (the cat).
+
+### Going home (2026-11-25, doc 325)
+
+A dwarf with nothing to do beyond the settlement walks back to the flag. Before, nothing
+called it home: its anchor stayed where its last job ended, a bed farther than
+`rest.bed_search_radius` (48) was out of reach, and in the season run of 2026-11-25 more than
+half of all sleep was on the ground at the foot of a cliff, with a bedroom each at the hall.
+
+- **The settlement is what the colony has made of it** (owner, 2026-11-25: "48 blocks feels
+  very small especially as the colony grows, RimWorld has a 'home' area that is inclusive of
+  things the pawns built"). Ground is home when something built or laid out lies near it: the
+  flag, any installed piece of furniture, any storage zone, any field
+  (`DwarfIdleBehavior._built_near`). So the settlement grows with every bed, torch, bench,
+  store and field, and a second hall a long way from the flag is home too.
+  - **Near is by the walk,** not by the line or the level: something built can be walked to in
+    `idle.settlement_walk` (64) blocks or less, as a meal's seat is near by its walk
+    (`food.dining_walk_distance`). The owner, on a first rule of 48 blocks in a line and 4 of
+    level: "Players who want to build some kind of tower let's say cannot do that. I think we
+    need to measure distance a better way". A tower's top is home by its stair, and the foot of
+    a cliff is not, by the way round.
+  - **At the starter settlement:** the plateau by the field is an 11-block walk from it and is
+    home. The cliff foot, 33 blocks from the field in a line, has no way to anything built in a
+    walk's search and is not. Nor is the ground outside the bedrooms' rock wall, 40 blocks
+    from a torch in a line and a 140-block walk from the nearest piece.
+  - **The look** (`_look_near`) is one walk search (`NavGrid.advance_reachability`, a walk's
+    own 6,000 cells) from the dwarf to the cells beside the 24 nearest things built within 64
+    blocks in a line; a store or a field is one thing, as near as its nearest tile. It is
+    sliced like the look for the way home, and the dwarf stands about meanwhile as before. A
+    way found and short enough: home, and it asks again after `home_retry_seconds`. No way
+    in that search, or a longer one: it looks for the way to the flag. At home the look opens a
+    few cells; beyond the settlement it may open all 6,000 first, some seconds of standing.
+  - **Not counted:** built walls and floors on their own, dug rock, and ground only marked
+    for digging or fishing. An empty tower is home once something stands in it or near it: a
+    door, a torch, a bed.
+- **When.** Standing about ("waiting"), `home_delay_seconds` (20) after its leisure began, so
+  that work nearby may still come, then every `home_check_seconds` (10). A meal search that
+  found nothing from where the dwarf stands asks at once (`ask_home`).
+- **The way** is searched to a cell beside the flag (`DwarfDirector.camp_goal`, where a
+  newcomer's walk ends) a little each frame, `home_budget_usec` (250) and `home_nodes` (64),
+  under the ceiling a job's search has (`WorkRouteProbe`). The dwarf stands and looks about
+  meanwhile: Looking for the way home. No way found, or twice that ceiling opened by
+  searches the changing ground began again: it stays, and asks again after
+  `home_retry_seconds` (240).
+- **The walk** is the one leisure walk along a searched route (`routed_walk`). It hurries
+  (doc 41, "Pace"), a blocked step is walked round (doc 32, "A walk keeps its way"), and a
+  walk that loses its way leaves the dwarf where it stopped, to ask again later. Arrived, the
+  dwarf's anchor is where it stands and it idles there as anywhere.
+- **Still leisure.** The dwarf stays in the idle pool throughout and work takes it at once.
+  Nothing is saved: a loaded dwarf beyond the settlement asks again after the delay.
+- **A dwarf held for planning does not set off.** While the scheduler looks for a way to work
+  for a free dwarf it holds the dwarf still (doc 31), leisure does not move, and a hold stops a
+  walk home under way. In the starter settlement's spring of 2026-11-25 far hauls and six
+  bushes marked across the river were never done being planned: no hourly look found a dwarf
+  looking for the way home or walking it, and dwarves stood beyond the settlement on a day-11
+  save were held at 130 to 150 of 151 looks. Since 2026-11-26 (doc 326; doc 31, "Far
+  hauls") a job already given up for want of a way holds nobody when it is looked at again,
+  and a search past a walk's allowance does not keep its dwarf standing. On the same save
+  the holds fell to 23 to 36 of 151 looks, and the dwarves there were given the far hauls
+  within half a minute, so that work brought them home.
+- **The way home rides a known way** where one passes near the dwarf and near the flag (doc
+  32, "Known ways"): the hauls' own way to the low ground serves, and Looking for the way
+  home then takes a moment, not the search of 10,000 cells it took from the cliff foot.
+- **No flag, no walk.** Before the founding there is nowhere to go.
+
+### The long way to bed (2026-11-25, doc 325)
+
+A sleepy dwarf whose bed is a long way round walks there before it lies down. A dwarf's own
+bed has always been tried from anywhere (`DwarfBedRest.ranked_beds`), but by a walk search
+begun afresh, 6,000 cells at most (`seek`): from far off it found no way and the dwarf lay
+down where it stood. In the second season run of 2026-11-25, with trees being felled 200
+steps from the hall, most sleep was on the ground though every dwarf had a bedroom.
+
+- **When.** Once `seek` has found no bed, and before the look for a spot on the ground
+  (`DwarfRestBehavior`, still in its state `finding_bed`: Finding a bed).
+- **Which bed.** The first the dwarf may use, its own if it has one, with a free cell
+  beside it (`begin_far`).
+- **The search** runs a little each frame, `rest.bed_way_budget_usec` (250) and
+  `rest.bed_way_nodes` (64), under the ceiling a job's search has, and ends as failed when
+  it has opened twice that ceiling over searches the changing ground began again
+  (`seek_far`). The dwarf stands meanwhile. Found, the bed is claimed and the way walked as
+  any walk to bed is (`travelling_bed`); a blocked step is walked round (doc 32). Where a
+  known way passes near the dwarf and near the bed the search rides it and ends in a moment
+  (doc 32, "Known ways"; since 2026-11-26).
+- **No way:** the ground, as before.
+- **Not covered:** a dwarf with no bed of its own far from every free bed still sleeps where
+  it stands; walking it to the flag first would put it no nearer a bed.
+`DwarfLongWayTest` has a sleepy dwarf a long way round from its bed.
 
 ## Company — implemented 2026-11-21
 
@@ -508,12 +668,17 @@ leisure: nothing is claimed, the dwarves stay in the idle pool, and only the tho
   talk ends. There is no roll: sitters talk whenever both are due.
 - **What it gives.** A talk of 6 seconds or more leaves both "Had a chat with Birna" for 8
   game hours. The points follow the other dwarf's Charisma, one a step from +3 at Average (+1
-  to +5). Only the stronger of the hello and the chat counts. A chat cut short earlier leaves
-  nothing and may be tried again after 20 seconds.
+  to +5). Only the stronger of the hello and the chat counts. A chat opens with a hello: as
+  the two wave, `DwarfSocial.greeted` gives each the hello's thought (a Loner none) and starts
+  the hello's waits for that pair. So a chat cut short after the wave and before its 6 seconds
+  leaves no chat thought but has left "A friendly hello"; one cut short on the walk over
+  leaves nothing. Either may be tried again after 20 seconds.
 - **What ends it.** `DwarfIdleBehavior.cancel()` is the one way out, as for every leisure: a
-  job, hunger, sleep, a walk order, a promotion, lost footing, a seat removed. The other dwarf
-  idles on where it is. A planning hold stops the walk over as it stops a stroll; a chat under
-  way talks on through it.
+  job, hunger, sleep, a walk order, a promotion, a board game's invitation, lost footing, a
+  seat removed. The other dwarf idles on where it is. A planning hold stops the walk over as
+  it stops a stroll; a chat under way talks on through it.
+  - A chatting dwarf may be invited to a board game as any dwarf at leisure may be:
+    `BoardGameRecreation.eligible` takes a dwarf who stands, or whose walk is its leisure's own.
 - **Traits.** Social (`social.keen_trait`) looks for a chat twice as often and takes one point
   more from each. Loner (`social.shy_trait`) never starts one, takes nothing from a hello and
   +1 from any chat. These took the place of the crowd counts once planned for the two.
@@ -557,11 +722,16 @@ leisure: nothing is claimed, the dwarves stay in the idle pool, and only the tho
   `DwarfSocial.Chat` holds a chat's two dwarves, its phase (gathering, greeting, talking) and
   its turns; `DwarfIdleBehavior` holds each dwarf's part (`to_chat`, `chatting`, or `sitting`
   with a chat); `DwarfGreeting` is the hello's overlay.
+  - **Its rolls** (whether to go, how long a talk and each turn last, which of its own topics
+    a dwarf picks) come from `DwarfSocial.rng`, one stream for the colony seeded from the
+    world seed and "company". It is apart from each dwarf's leisure stream, so company takes
+    nothing from the idle timing and the idle tests keep their rolls. `DwarfPetPlay` draws
+    from the same stream.
 - **The cat (doc 321, step 3).** Company's second kind, through the same door. After its chat
   attempt, and before a stroll or a seat, an idle dwarf that may keep company (the chat's own
   rules, `DwarfSocial.free_for_company`) looks for the colony's cat (`WildlifeManager.find(tree).pet()`):
   within `social.pet.radius` (12 blocks) on its level, in the mood for company
-  (`CatAgent.wants_company()`: a hungry cat is not, doc 321 step 2), and with a place to stand beside
+  (`CatAgent.wants_company()`: a hungry cat is not, doc 45, "What it eats"), and with a place to stand beside
   it that a stroll could reach (`DwarfIdleBehavior.stop_beside`, the chat's stop rule with the cat's
   floor cell and `stand_apart` 1). Half the time it goes (`chance`). A dwarf with no `social`, or in a
   scene with no cat, meets nobody; traits do not matter, so a Loner may pet the cat.
@@ -662,8 +832,11 @@ All stats are floats in the range `0.0 – 1.0` unless otherwise noted.
 | Stat | Drain Rate | Critical Threshold | Consequence |
 |---|---|---|---|
 | `food` (live, 131) | −0.075 / game hour | Hungry ≤ 0.40; Famished ≤ 0.15 | Seek a portion; +0.60 from fruit. Mood −5/−15; work speed −10%/−25%; no damage/death. |
-| `thirst` | −0.008 / s | < 0.15 | Mood penalty; < 0.0 → death |
-| `sleep` | −0.042 / game hour awake; fills evenly to 1.0 over the six-hour sleep | < 0.20 | Work speed ×0.6, pathfinding errors increase |
+| `thirst` (planned, not built) | −0.008 / s | < 0.15 | Mood penalty; < 0.0 → death |
+| `sleep` (live) | −0.042 / game hour awake; fills evenly to 1.0 over the six-hour sleep | ≤ 0.25 (`DwarfAgent.SLEEP_THRESHOLD`) | The dwarf goes to sleep by itself (Movement and sleep). Being tired slows no work and changes no pathfinding: the ×0.6 work speed and pathfinding errors once planned here were never built |
+| `alcohol` (planned, not built) | +varies on drink | > 0.80 | Mood bonus but pathfinding accuracy −30% |
+| `mood` (live as happiness, 0 to 100: Mood Events below) | thought-driven | Unhappy up to 40, Miserable up to 25 | The unhappy face over the head, and the newcomers' welcome reads the colony's average (doc 51). Planned, not built: a tantrum below 0.10 of the old 0–1 scale and berserk below 0 |
+| `health` (live, Health below) | injury-driven; whole hit points, 70–130 by Toughness; heals mostly in sleep | below half | Injured thought; forced bed rest and death come with combat |
 
 **Awake fatigue counts game hours (2026-10-29, doc 281):** the sleep drain is per
 game hour, like food and the six-game-hour sleep itself, so a dwarf stays up about
@@ -683,11 +856,8 @@ rate, equal drain at every speed, pause/zero speed and the accelerated sleep int
 > rather than staying phase-locked. The original sleep billboard was replaced by
 > ground poses, closed eyes, breathing and snoring on 2026-10-11 (see above).
 > The former hunger rate of −0.005/s is superseded by the game-hour Food tuning
-> (`food` in `task_config.json`; Biological Limits below; doc 131). Thirst and the other unimplemented needs below remain
-> future design, including their provisional rates and consequences.
-| `alcohol` | +varies on drink | > 0.80 | Mood bonus but pathfinding accuracy −30% |
-| `mood` | ±event-driven | < 0.10 | Tantrum trigger; < 0.0 → berserk |
-| `health` (live, Health below) | injury-driven; whole hit points, 70–130 by Toughness; heals mostly in sleep | below half | Injured thought; forced bed rest and death come with combat |
+> (`food` in `task_config.json`; Biological Limits below; doc 131). Thirst and the other unimplemented needs in the table
+> above (alcohol, tantrums) remain future design, including their provisional rates and consequences.
 
 ### Biological Limits
 
@@ -708,9 +878,13 @@ rate, equal drain at every speed, pause/zero speed and the accelerated sleep int
   From the owner (2026-10-31): "dwarves may take a fresh fish and grill it on the campfire,
   which should replenish their hunger, give them some rest and make them happy". The Rest stays
   small, about 1.2 waking hours a meal, so grilled meals never stand in for sleep.
-- **Alcohol levels**: Drinking one unit of ale raises `alcohol` by `+0.15`. Alcohol drains at `−0.02 / s`. Dwarves **will not** voluntarily drink above `0.80`.
+- **Alcohol levels (planned, not built)**: Drinking one unit of ale raises `alcohol` by `+0.15`. Alcohol drains at `−0.02 / s`. Dwarves **will not** voluntarily drink above `0.80`.
 
 ### Need Resolution Priority
+
+**Planned, not built as a ladder:** there is no medic and no thirst. What is live is between
+food and sleep alone: a meal in progress finishes before sleep, a famished search comes before
+sleep, and ordinary hunger waits until the dwarf wakes (Food and dining, "Priority").
 
 When multiple needs are critical simultaneously, dwarves resolve in this order:
 1. Health (seek medic)
@@ -807,6 +981,17 @@ meal's walk, and is then moved unseen to the route's end with its body drawn blo
 `leave_work_spot` moves the actor only if a clear line leads back to its cell centre, as an actor
 pressed against a block cannot start a walk.
 
+A dwarf standing idle beside a build or a tree for no reason is the sign of an actor left off its
+cell centre: navigation's 0.3 side margin and the support check both fail a job without a word. It
+happened twice while arrival was built.
+
+`DwarfPoseBlendTest`, `DwarfWorkArrivalTest`, `DwarfBuildArrivalTest`, `DwarfBenchArrivalTest` and
+`DwarfStepFeetTest` hold the measurements (the largest one-frame step of any part, the slide back on
+arrival at a tree, a build and a bench, and a step's feet kept near the dwarf). None is in the gate:
+run `--area dwarves` beside the gate after any change to the rig, a pose or a stand.
+`tools/DwarfPillarBuildPreview.gd` records a real builder on a 1 × 1 pillar through to walking off
+(`--leave`, `--mine`, `--approach`); run it through `tools/run_offscreen.py`.
+
 > **Agent note:** Never merge dwarf part meshes into a single combined mesh. The four-part separation is required for equipment attachment and procedural animation. Keep each part as an independently addressable `MeshInstance3D`.
 
 ## Agent State Machine
@@ -844,16 +1029,19 @@ interruption or lost support returns the item intact. Sources with work of their
 (`remaining_work()`: ladders, crafting, planting, construction) run their
 own timed work instead (`DwarfCarryWork._begin_fetch_work`).
 
+The states below are the first design's sketch. `DRINKING`, `TANTRUM` and `DEAD` are planned,
+not built: no script has them, and thirst is not a need yet.
+
 ```
 IDLE
 MOVING_TO_TASK   ← following A* path
 EXECUTING_TASK   ← performing work animation at target block
-NEEDS_INTERRUPT  ← hunger/thirst/sleep exceeded critical → drops task, resolves need
+NEEDS_INTERRUPT  ← hunger/sleep exceeded critical (thirst: planned) → drops task, resolves need
 SLEEPING
 EATING
-DRINKING
-TANTRUM          ← mood < 0.10, random destructive behaviour
-DEAD
+DRINKING         ← planned, not built
+TANTRUM          ← planned, not built: mood < 0.10, random destructive behaviour
+DEAD             ← planned, not built (comes with combat, doc 52)
 ```
 
 ## Mood Events (Thought System)
@@ -919,6 +1107,9 @@ The broader table below remains design material. The live thoughts
 - The character sheet's Mood tab shows each thought with its hours left.
 - Mood has no tantrum or work-speed side effects. Hunger and the diet move working speed
   themselves, whatever the mood.
+
+**Planned, not built, from here to "Dwarf Generation":** the 0–1 `mood` value, the `Thought`
+class, the thought table and its tantrum. The live mood is the happiness above.
 
 `mood` does not drain over time — it is the running sum of all active thought effects. Each thought has a **magnitude** (positive or negative delta applied instantly) and a **duration** after which the effect expires and mood recalculates.
 
@@ -1134,6 +1325,12 @@ word; fixed at birth; the ledger on the Traits tab, chosen from three concepts (
 
   `professions.json` holds only the careers on the career map; the others take their pair
   when they are added.
+  - **How rare a fit is.** Fit for a trade is spread narrower than one stat: of 100 dwarves
+    about 2 are a Poor fit, 25 Fair, 47 Average, 25 Good and 2 Excellent (every outcome of the
+    roll counted, 2026-11-22). In a colony of 30 about seven are a Good fit for any one trade,
+    and 38 colonies in 100 hold one of Excellent fit. So levels move a crafter's tier four
+    steps and fit usually one: Fine is what a practised crafter makes, Masterwork takes a
+    well-chosen dwarf and a long career, and Legendary a dwarf most colonies never get.
 - **Work speed:** each step from Average is 6% of work speed (`per_step`), faster above and
   slower below, so Excellent works at ×1.12 and Poor at ×0.88. A stat names the kinds of
   work it speeds (`work` in stats.json; `DwarfAssets.work_rate`, `DwarfAgent.work_rate`):
@@ -1143,8 +1340,8 @@ word; fixed at birth; the ledger on the Traits tab, chosen from three concepts (
   - **Wits:** every other career's crafting at a bench, and building blocks and ladders;
   - **Wisdom:** fishing (doc 289): each catch comes that much sooner; and a field's work
     (doc 309): hoeing, sowing and pulling.
-  It multiplies with hunger's slowdown and the levels (the Miner's digging, the Carpenter's
-  and the Stonemason's crafting); a level-5 Miner with
+  It multiplies with hunger's slowdown and the levels (the Miner's digging, the Carpenter's,
+  the Stonemason's and the Blacksmith's crafting); a level-5 Miner with
   Excellent Strength swings in 0.8 ÷ 1.12 of the time, so practice still counts for more
   than birth. Gathering, planting, hauling, walking and furniture work keep their speed.
   The sheet says how much: "Crafts and builds 6% faster", "Fishes and farms 6% faster".
@@ -1174,7 +1371,12 @@ word; fixed at birth; the ledger on the Traits tab, chosen from three concepts (
     is divided by it instead. Navigation, meal timing and search budgets stay untouched;
   - a spawned dwarf has random stats, so tests that time mining, felling, crafting or
     building pin their dwarves at Average (the timing fixtures build theirs without stats)
-    or read the factor.
+    or read the factor;
+  - a test's crafter built without stats is an Average fit, so at level 1 its tools and
+    furniture come out Poor: "Poor" leads their names and each piece gives a point less
+    appeal. A test that reads names, appeal or counts of a good that carries quality calls
+    `WorkerCraftingTest._standard_work(profession)` first, which gives the fixture's crafter a
+    Good fit (the second stat raised first, so the trade's own work takes as long as before).
 
 ### Health (2026-10-31)
 
@@ -1190,7 +1392,9 @@ health to show from the start, full until something can hurt a dwarf.
   about a quarter) and 1% awake, never past full. Pause and speed apply.
 - **Words:** Healthy at three quarters or more, Hurt down to half, Badly hurt below half.
   Badly hurt brings the Injured thought (−8 happiness until health is back above half) and
-  the health concern over the head (doc 23).
+  the health concern over the head (doc 23). `DwarfHealth.level()` gives the code (`healthy`,
+  `hurt`, `badly_hurt`); the words are `health.words` in `task_config.json`, and the panels
+  colour by the code, never by the word.
 - **Nothing hurts a dwarf yet.** Development → Dwarf tools → DEV: hurt a dwarf takes 30 hit
   points from the selected dwarf, or the first awake one, and health never drops below 1.
   Death, forced bed rest and a Medic come with the first danger (doc 52, "Death & Injury").
@@ -1255,8 +1459,20 @@ Rough Stone, the Miner's nothing, and no trade opened another.
   (2026-11-13): a stair dug down meets copper within 32 steps in 3 starts of 4, and coal within 64
   in 7 of 10. A basic smelter therefore burns logs when it has no coal (doc 44), so only copper has
   to be found; coal stays the fuel iron will need.
-- **Still to come** (`00_todo.md`, "The profession path left for later"): the copper tools in the
-  dwarves' hands, and what the copper Carpenter and Stonemason make beyond today's goods.
+  - A level tunnel into a cliff's foot finds far less than a stair: copper within 32 steps in 18%
+    of starts and coal within 64 in 36% (the stair: 75% and 72%; both within 64 steps: 66% against
+    26%). Ore is 0.6% of rock in the outer ten blocks and about 5% deeper, and stays hidden until
+    a tunnel touches it (Hard Rule 11), so copper is found by digging down. Tunnels were 2 wide
+    and 3 high; an ore counted once it showed in a wall, floor or roof
+    (`tmp/profession_path_20261113/copper_reach.json`).
+- **Still to come** (`00_todo.md`, "The profession path left for later"): the copper pick, saw and
+  chisel in the dwarves' hands, with the careers' icons in copper, and dressed stone for the
+  Stonemason. The Carpenter's planks and plank pieces came on 2026-11-13 (doc 44, "Specialist
+  workbenches", Planks).
+- `ProfessionPathTest` (`--area crafting`, not in the gate) holds the path: who needs which tool
+  and who makes it, which crafting pages are lit, a Worker's bed and doors, the fuel and haft
+  choices, and the career map with every trade under the Worker and its brackets clear of each
+  other at 1280 × 720 and 960 × 540.
 
 The live rules (doc 96):
 - **Who can be assigned.** Only professions with `promotion_enabled`, from the career map
@@ -1296,6 +1512,10 @@ The live rules (doc 96):
   a box whose work the career can't do (`DwarfAssets.profession_allows`) and keeps its
   setting for a career that can, so a Miner's Craft setting returns with the Worker role.
   A career map card warns when the career's own work (Mine, Fish, Farm) is unticked.
+- **Who may do a thing is shown in four places:** the career map, the dock's Craft menu, the
+  crafting window's Crafters row and Labor. A career that goes live, or work that changes
+  hands, changes all four; the owner's first game after the profession path found two of them
+  out of step. It also needs its `hat` (doc 41b, "Trade hats").
 - **Miner experience** is one per block the Miner removes, awarded before that commit can
   end the zone lease, so a zone's last block counts. Partial swings, cancelled blocks,
   walking, hauling and Worker mining earn none.
@@ -1306,8 +1526,9 @@ The live rules (doc 96):
   `speed_text` ("5% less digging time", "5% less work time crafting"). Level 1's reward is
   the roster's focus note ("Mining focus", "Fishing focus", "Carpentry focus", "Masonry
   focus"), and `disabled` its note with that work unticked.
-- **Crafting experience** (doc 293): the Carpenter and the Stonemason earn one when a batch
-  from their own page finishes (`WorkerCraftOrder.complete_build`). Levels at 10, 50, 150 and
+- **Crafting experience** (doc 293): the Carpenter and the Stonemason, and the Blacksmith
+  since doc 297, earn one when a batch from their own page finishes
+  (`WorkerCraftOrder.complete_build`). Levels at 10, 50, 150 and
   400 batches each take 5% off their crafting time (`DwarfAssets.craft_duration_multiplier`),
   so a level-5 crafter needs 80% of it. A Worker's crafting earns nothing. The bar reads "5% to
   level 3 · 12 batches made".
@@ -1332,7 +1553,7 @@ The live rules (doc 96):
     (`SkyController.night_amount`). So it is dark underground away from an entrance, and
     outdoors at night. The spot turns dark below `dark_below` and light again above
     `bright_above`, so a candle does not gutter at a tunnel's mouth.
-  - **A lit torch, campfire or hearth in sight** within `fire_reach` of its own range lights the
+  - **A lit torch, campfire, fire stone or hearth in sight** within `fire_reach` of its own range lights the
     spot, and the candle is out; a fire behind rock does not count. Another Miner's candle never
     counts, or two Miners would put each other's out.
   - **Sleep.** It burns on the walk to a bed and goes out as the dwarf settles down.
@@ -1388,10 +1609,10 @@ profession's primary tasks (5% unless noted), so level 5 is 20% faster and level
 | Builder | `BUILD_BLOCK`, `DEMOLISH_BLOCK`, `PLACE_FURNITURE`, `REMOVE_FURNITURE` | — | Not on the career map. Level 6 gives buildings a small structural-integrity bonus |
 | Merchant | `STAFF_TRADE_COUNTER`, `COLLECT_SHOP_COINS`, `RESTOCK_SHOP_STORAGE` | Shop | Not on the career map. +2% sale price per level instead of speed; see `51_visitors.md` |
 | Innkeeper | `SERVE_DRINK`, `SEAT_GUEST`, `COLLECT_NIGHT_STAND_COINS`, `RESTOCK_TAVERN_STORAGE` | Tavern | Not on the career map. +1 coin lodging fee per level; see `51_visitors.md` |
-| Carpenter (live) | `CRAFT` (the Carpenter's page) first, then the common work | — | Live (doc 293): promotes with a copper saw a Blacksmith makes (doc 306) and makes its own carpenter's bench, a peeled log workbench, at the crude workbench; at the bench it still swings a stone adze until the saw is drawn in its hands. Levels: 5% less crafting time. At the bench it makes storage furniture (doc 294), tables, benches, fences and the board-game table; the bed and the doors are a Worker's (doc 44). Planned: planks and Tier 2 pieces, held by the owner, and a joiner's bench (doc 44, "Specialist workbenches") |
-| Blacksmith (live) | `COLLECT`, then `CRAFT` (the Blacksmith's page), then the common work | — | The one metalworking profession: no Weaponsmith or Armorsmith (owner, 2026-10-31). Live (doc 297): promotes with a stone hammer and makes its own basic smelter at the crude workbench, melts copper ore over coal or logs into copper bars and hammers each, with a log, into one of the other trades' tools (doc 306): the copper pick, saw, chisel and hoe; its crafting is stonework, by Strength. Levels: 5% less crafting time. Planned: the Smelter and the Forge, iron, then iron tools, weapons and armour (doc 44) |
+| Carpenter (live) | `CRAFT` (the Carpenter's page) first, then the common work | — | Live (doc 293): promotes with a copper saw a Blacksmith makes (doc 306) and makes its own carpenter's bench, a peeled log workbench, at the crude workbench; at the bench it still swings a stone adze until the saw is drawn in its hands. Levels: 5% less crafting time. At the bench it saws logs into planks and makes the seven plank pieces since 2026-11-13 (the tool rack, the raw materials crate, the finished goods pallet, the food shelf, the plank dining table, the plank bench and the board-game table; doc 44, "Specialist workbenches", Planks), and the log fence post and gate; the bed and the doors are a Worker's (doc 44). Planned: the saw in its hands, a plank bed, door and stool, and with the iron saw a joiner's bench (doc 44, "Specialist workbenches") |
+| Blacksmith (live) | `COLLECT`, then `CRAFT` (the Blacksmith's page), then the common work | — | The one metalworking profession: no Weaponsmith or Armorsmith (owner, 2026-10-31). Live (doc 297): promotes with a stone hammer and makes its own basic smelter and anvil stone at the crude workbench, melts copper ore over coal or logs into copper bars, and on the anvil stone hammers a bar, with a log, into one of the other trades' tools (doc 306): the copper pick, saw, chisel and hoe, or a bar alone into twelve copper nails (doc 44, "Copper nails"); its crafting is stonework, by Strength. Levels: 5% less crafting time. Planned: the Smelter and the Forge, iron, then iron tools, weapons and armour (doc 44) |
 | Ranger (live) | `COLLECT` (dried fish and dried mushrooms off their racks), `CRAFT` (the Ranger's page: its two racks, hanging fish and setting out mushrooms), then `FISH`, then `HAUL`; hunting later | — | Live (doc 292): promotes with the Ranger's kit, a spear bound to the rod it fishes with, and its levels make catches bigger instead of faster. The owner renamed the Hunter on 2026-11-01 when it took fishing; Hunter had been their pick over Trapper (2026-10-09). Planned: fish that differ and rare fish (`00_todo.md`, Food), then hunting (doc 45) |
-| Stonemason (live) | `CRAFT` (the Stonemason's page) first, then the common work | — | The owner's name, not Stonesmith (2026-10-09). Live (doc 293): promotes with a copper chisel a Blacksmith makes (doc 306) and makes its own mason's bench, a split slab on two stumps, at the crude workbench, a maul in hand; its crafting is stonework, by Strength. Levels: 5% less crafting time. Makes the stone stool and the hearth at the mason's bench. Planned: dressed stone, held by the owner, and a carver's bench (doc 44, "Specialist workbenches") |
+| Stonemason (live) | `CRAFT` (the Stonemason's page) first, then the common work | — | The owner's name, not Stonesmith (2026-10-09). Live (doc 293): promotes with a copper chisel a Blacksmith makes (doc 306) and makes its own mason's bench, a split slab on two stumps, at the crude workbench, a maul in hand; its crafting is stonework, by Strength. Levels: 5% less crafting time. Makes the stone stool, the fire stone and the hearth at the mason's bench (the fire stone was called the hearth until 2026-11-24; doc 34, "The hearth"). Planned: dressed stone, held by the owner, and a carver's bench (doc 44, "Specialist workbenches") |
 
 Level 6 needs both 10,000 tasks and the profession's calling trait (see Planned
 trait effects).
@@ -1481,8 +1702,9 @@ Mining benefits and limits are specified in
 [43 — Pickaxe upgrades](43_mining_materials.md#pickaxe-upgrades--planned-2026-10-09).
 
 The promotion screen shows the required starter tool, its availability and maker.
-The dwarf inspector shows equipped tool, materials and actual benefit. Automatic
-upgrades and manual allocation of scarce upgraded tools remain planned.
+The dwarf inspector shows equipped tool, materials and actual benefit. A dwarf swaps up
+to a better-made tool of its own kind by itself ("Swapping up", above); the upgrade to a
+tool of another metal and manual allocation of scarce upgraded tools remain planned.
 Equipment must represent owned goods, with one item assigned to one dwarf;
 switching professions must preserve experience and account for the physical item.
 
@@ -1491,8 +1713,12 @@ specialists (the Ranger and the Blacksmith), and no profession may require its o
 start; a trade may wait on another's product, as the copper trades wait on the Blacksmith
 (owner, 2026-11-13).
 Tool durability and repairs are deferred beyond the first equipment version.
-Tool upgrades are not implemented. The tools are ordinary goods (doc 44); only the copper pick
-grants a bonus. The career map shows each tool's stock and maker.
+Upgrades to a tool of another metal are not implemented. The tools are ordinary goods (doc 44).
+The copper pick takes a fifth off the digging time, and since item quality (2026-11-22) each
+copper tool's make moves its holder's work time by 5% a tier: the pick's digging, the saw's and
+the chisel's crafting and the hoe's field work, so those three change nothing only at Standard
+(doc 44, "Quality"; `DwarfAssets.tool_time_share`). The career map shows each tool's stock and
+maker.
 
 ### Agent Fields
 
@@ -1538,13 +1764,13 @@ Level 6 remains planned and cannot be reached in the current Miner implementatio
 
 ### Work Speed Bonus
 
-Miner's `work_speed_bonus_per_level` lives in professions.json; other professions use the planned 5% (see the planned profession table). The formula for primary task duration:
+Four careers name a `work_speed_bonus_per_level` in professions.json, 0.05 each: the Miner on its digging (`DwarfAssets.mining_duration_multiplier`), and the Carpenter, the Stonemason and the Blacksmith on crafts from their own page (`DwarfAssets.craft_duration_multiplier`). The Ranger's and the Farmer's levels give other rewards: bigger catches, a new crop. The careers still planned use the planned 5% (see the planned profession table). The formula for primary task duration:
 
 ```
 task_duration × (1.0 - (experience_level - 1) × work_speed_bonus_per_level)
 ```
 
-At `work_speed_bonus_per_level: 0.05`, level 5 mining takes 20% less work time than level 1. The live bonus applies only to mining while the dwarf is a Miner. A Miner's copper pick multiplies the result by its `dig_time` (0.8; doc 306), so a level-1 Miner needs 80% of a Worker's digging time and a level-5 Miner 64%. Fallback work and Workers keep normal speed; Worker progression and level 6 remain planned.
+At `work_speed_bonus_per_level: 0.05`, level 5 takes 20% less work time than level 1. The bonus applies only to the career's own work while the dwarf holds that career: a Miner's digging, a crafter's own page. A Miner's copper pick multiplies the result by its `dig_time` (0.8 at Standard make; doc 306), so a level-1 Miner needs 80% of a Worker's digging time and a level-5 Miner 64%; a tool's make moves its share by 5% of the time a tier (doc 44, "Quality"). Fallback work and Workers keep normal speed; Worker progression and level 6 remain planned.
 
 ### Recipe Gates (Brewer)
 
@@ -1564,3 +1790,9 @@ line between waypoints (`DwarfStepPose`). Both are presentation only.
 A carried load rocks against the stride, heavier loads lean the dwarf back, and a laden dwarf turns more
 slowly so its goods do not swing (`DwarfMovement.LADEN_TURN`). Sitting and lying down are staged: feet
 first and then the body when sitting, lowering before tipping over when lying down.
+
+Sitting down and getting up take `seat_transition_seconds` (0.9, `idle` in `task_config.json`). Picking
+from a bush, foraging and harvesting reach with one hand at a time, 1.7 s a reach, while the other waits
+at the belt (`DwarfCarryPose.gather_loop`). A block's first mining swing opens from the ready pose, not
+the strike, and still lands at contact (`DwarfWorkExecution._mine_phase`). All of it is drawn only:
+nothing is saved and no job's time changes.

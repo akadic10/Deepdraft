@@ -12,6 +12,7 @@ const DOCK_ICON_SIZE := 72.0
 const DOCK_ICON_COMPACT_SIZE := 56.0
 const DOCK_ICON_GAP := 4
 const DOCK_GROUP_GAP := 12.0
+const DOCK_GROUP := "command_dock"   # for find(); nodes of the scene take the dock from their dock_ui_path
 
 ## Window chrome and placement live in UIWindowManager (doc 24) — the dock
 ## only toggles windows by id and reflects their open state on its buttons.
@@ -77,11 +78,12 @@ var _toast_layer: CanvasLayer = null
 var _toasts: Control = null
 var _counts: Node = null   # the live counts on Colony and Place (doc 23, "Counts")
 var _view_banner: Control = null   # names the view that is on, at the top centre (doc 23, "Views")
+var _named_for: Control = null   # the First steps card: the row's buttons are named while it shows
 
 var _clock_refresh_accum: float = 0.0
 
 func _ready() -> void:
-	add_to_group("command_dock") # test discovery only; game nodes use dock_ui_path exports
+	add_to_group(DOCK_GROUP)
 	layer = 20
 	_ui_registry = get_node_or_null("/root/UIRegistry")
 	if _ui_registry == null:
@@ -172,6 +174,7 @@ func _build_toasts() -> void:
 	if _appeal_view != null: _view_banner.bind("appeal", _appeal_view)
 	if _temperature_view != null: _view_banner.bind("temperature", _temperature_view)
 	if _xray_controller != null: _view_banner.bind("xray", _xray_controller)
+	if UIRegistry.dev_tools_enabled: toast_root.add_child(preload("res://scripts/ui/FpsReadout.gd").new(DOCK_BOTTOM_MARGIN))
 
 
 ## The player's own messages (saves, loads, the flag, slice hints) as toasts; they
@@ -222,7 +225,7 @@ func _add_dock_gap(gap_name: String) -> void:
 
 
 func _fit_dock() -> void:
-	if _dock_row == null or _button_by_target.is_empty():
+	if _dock_row == null or _button_by_target.is_empty() or not is_inside_tree():
 		return
 	var viewport_width := get_viewport().get_visible_rect().size.x
 	# Every icon in the row gets the same size: the commands and, as the last group, the
@@ -234,8 +237,17 @@ func _fit_dock() -> void:
 	var chrome := 16 + (_dock_row.get_child_count() - 1) * DOCK_ICON_GAP + gaps * DOCK_GROUP_GAP
 	var preferred := DOCK_ICON_SIZE if viewport_width >= 1200 else DOCK_ICON_COMPACT_SIZE
 	var width := floorf(minf(preferred, (viewport_width - 32 - chrome) / buttons.size()))
+	# While the First steps card shows, each button is named under its picture, in the hover card's sizes,
+	# and the dock is taller by that line (doc 23, "Names under the pictures").
+	var name_size := 0
+	if is_instance_valid(_named_for) and _named_for.is_visible_in_tree(): name_size = MEDIUM.small if viewport_width >= 1200 else UITheme.TYPE_SMALL.small
+	var room := 0.0
 	for button in buttons:
 		button.custom_minimum_size = Vector2(width, width)
+		room = maxf(room, button.show_name(name_size))
+	var slab := UITheme.dock_panel_style()
+	slab.content_margin_bottom += room
+	_dock_panel.add_theme_stylebox_override("panel", slab)
 	_dock_panel.reset_size()
 	_position_dock()
 	if _panel_container != null:
@@ -246,11 +258,9 @@ func _position_dock() -> void:
 	var viewport_size := get_viewport().get_visible_rect().size
 	_dock_panel.position = Vector2((viewport_size.x - _dock_panel.size.x) * 0.5,
 		viewport_size.y - DOCK_BOTTOM_MARGIN - _dock_panel.size.y)
-	if _place_catalog != null: _place_catalog.fit_above_dock(_dock_panel.position.y)
-	if _inventory_panel != null: _inventory_panel.fit_above_dock(_dock_panel.position.y)
-	if _events_panel != null: _events_panel.fit_above_dock(_dock_panel.position.y)
-	if _colony_panel != null: _colony_panel.fit_above_dock(_dock_panel.position.y)
-	if _craft_panel != null: _craft_panel.fit_above_dock(_dock_panel.position.y)
+	# Everything that stands on the dock's top is told where it is: the windows, and the First steps card.
+	for above: Variant in [_place_catalog, _inventory_panel, _events_panel, _colony_panel, _craft_panel, _blueprint_panel, _stamper_panel, _named_for]:
+		if is_instance_valid(above): above.fit_above_dock(_dock_panel.position.y)
 	if _orders != null: _orders.fit_above_dock(_dock_panel.get_global_rect())
 	if _tool_bar != null: _tool_bar.fit_above_dock(_dock_panel.get_global_rect())
 	_position_time_slice_hud()
@@ -466,6 +476,20 @@ func _position_action_panel() -> void:
 
 func is_action_menu_open() -> bool:
 	return _panel_container != null and _panel_container.visible
+
+
+## The scene's dock, or null: for interface a system builds itself, which no scene wires to the dock.
+static func find(tree: SceneTree) -> DockUI:
+	return tree.get_first_node_in_group(DOCK_GROUP) as DockUI
+
+
+## The First steps card says it is there (FirstStepsCard): the row's buttons are named under their pictures
+## while it shows (_fit_dock), and it is told the dock's top as the windows are (_position_dock).
+func name_buttons_for(card: Control) -> void:
+	_named_for = card
+	card.visibility_changed.connect(_fit_dock)
+	card.tree_exited.connect(_fit_dock)
+	_fit_dock()
 
 
 ## The dock's top edge, for windows that fit above it.
@@ -1214,7 +1238,9 @@ func register_crafting_controller(controller: Node) -> void:
 	if _place_catalog != null: controller.changed.connect(_place_catalog.refresh)
 
 
-func open_crafting(recipe_id := "", section_id := "") -> void:
+## Opens the crafting window: at a recipe (on its own page), or at a career's page. `made_at`, a
+## workshop's key, holds the list to what is made at that workshop (its window's action).
+func open_crafting(recipe_id := "", section_id := "", made_at := "") -> void:
 	if _craft_window == null: return
 	_close_action_panel()
 	if _orders != null: _orders.set_open(false)
@@ -1222,7 +1248,7 @@ func open_crafting(recipe_id := "", section_id := "") -> void:
 	_window_manager.open("craft")
 	_craft_panel.select_section("rudimentary" if section_id.is_empty() else section_id)
 	if not recipe_id.is_empty(): _craft_panel.select_recipe(recipe_id)
-	_craft_panel.refresh()
+	_craft_panel.show_made_at(made_at)
 	_craft_panel.fit_above_dock(_dock_panel.position.y)
 
 

@@ -1,5 +1,5 @@
 {
-  "__note": "Settings' Controls tab (doc 23 \"Keys\"), read by SettingsPanel through UIRegistry: the key list as two columns of groups. Each entry is what the player does, then its `actions` (input actions in project.godot; their keys come from the input map, so the list follows the game's own keys), its fixed `keys` (the mouse, and words such as \"Arrow keys\" for an action's second keys), or both, the actions first. An action stands alone, or several stand in a list to show their keys side by side, as Move's four do. A key is a chord such as \"Shift + Wheel\", its parts on keycaps joined by a plus, or a list of keys shown side by side. Several keys or actions are `joined` by \"or\" unless the entry gives another word: \"/\" pairs them with a label's \"raise / lower\".",
+  "__note": "Settings' Controls tab (doc 23 \"Keys\"), read by SettingsPanel through UIRegistry: the key list as two columns of groups. Each entry is what the player does, then its `actions` (input actions in project.godot; their keys come from the input map, so the list follows the game's own keys), its fixed `keys` (the mouse, and words such as \"Arrow keys\" for an action's second keys), or both, the actions first. An action stands alone, or several stand in a list to show their keys side by side, as Move's four do. A key is a chord such as \"Shift + Wheel\", its parts on keycaps joined by a plus, or a list of keys shown side by side. Several keys or actions are `joined` by \"or\" unless the entry gives another word: \"/\" pairs them with a label's \"raise / lower\". A group may instead name a `setting`, one of VideoSettings' in the controls section (data/video/video_settings.json): it stands there with its name as the heading, its line if it has one, and its choices as blocks across the column or its slider with the percentage, as Invert right drag and Right drag speed do under Camera.",
   "columns": [
     [
       {"title": "Camera", "entries": [
@@ -9,6 +9,8 @@
         {"label": "Pan", "keys": ["Middle drag"]},
         {"label": "Zoom to the pointer", "keys": ["Wheel"]}
       ]},
+      {"setting": "invert_orbit"},
+      {"setting": "orbit_speed"},
       {"title": "Time", "entries": [
         {"label": "Pause or resume", "actions": ["time_pause"]},
         {"label": "Normal speed", "actions": ["time_normal"]},

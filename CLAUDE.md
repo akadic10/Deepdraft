@@ -46,7 +46,7 @@ changelog: record finished work as described under "Recording Changes".
 | [`31_task_system.md`](docs/30_simulation_systems/31_task_system.md) | Add task types, change priorities, or modify the worker polling loop. |
 | [`32_navigation_3d.md`](docs/30_simulation_systems/32_navigation_3d.md) | Modify pathfinding, walkability rules, or step-assist logic. |
 | [`33_water_simulation.md`](docs/30_simulation_systems/33_water_simulation.md) | Touch springs, rivers, water volume/levels, flooding, irrigation or water rendering. |
-| [`34_temperature.md`](docs/30_simulation_systems/34_temperature.md) | Work on room sealing, heat sources, the aging cellar temperature check, or food preservation. |
+| [`34_temperature.md`](docs/30_simulation_systems/34_temperature.md) | Work on room sealing, heat sources, fires and their fuel (the campfire, the fire stone, the hearth), the aging cellar temperature check, or food preservation. |
 
 ### 📁 Economy & Colony Content — `docs/40_economy_colony/`
 
@@ -149,6 +149,11 @@ These come from the owner and override older guidance in milestone docs.
 - **Saves: no backward compatibility during development.** Do not add legacy definitions,
   migrations or compatibility branches just to keep old development saves loading, unless
   the owner asks. Keep current-version save and load working.
+  - **The starter settlement is rebuilt, not kept.** The owner tests in a colony already
+    built, the named save "Starter settlement". After a change that ends saves, or one that
+    changes what its plan uses, run `python3 tools/build_starter_settlement.py` and say at
+    handover that it was rebuilt. See [13](docs/10_core_foundation/13_architecture.md),
+    "The starter settlement".
 - **Names.** Follow these when adding or renaming content:
   - An id names a thing by its use, not its make or today's look: `base:furniture:dining_table`,
     `torch`. Two pieces of one use differ by make (`log_stool`, `stone_stool`), sizes by a
@@ -193,7 +198,7 @@ These come from the owner and override older guidance in milestone docs.
   - This isn't implemented yet; see
     [42](docs/40_economy_colony/42_farming_brewing.md#required-future-connection-wildflower-forage).
   - Resource placement stays depth-based.
-- **Tests.** The job gate (the 55 tests under `gate` in `tools/test_suite.json`) is the
+- **Tests.** The job gate (the 56 tests under `gate` in `tools/test_suite.json`) is the
   regression bar for gameplay changes, so keep it green.
   - Run tests through `python3 tools/run_job_reliability.py`, not by launching Godot yourself.
     It isolates the player profile (per-test `XDG_*` folders), runs tests in parallel and
@@ -218,6 +223,12 @@ These come from the owner and override older guidance in milestone docs.
     on them.
 - **Verification stays proportionate.** For art and lighting, run one focused check and
   hand over for the owner's look. Stop when the owner says a change works.
+- **Decisions: Claude's stand by default.** What Claude chooses while building stands once
+  the owner has played the feature without objecting.
+  - A piece of work names at most three calls for the owner, in its changelog entry. Pick the
+    ones that change how the game plays or are costly to change later.
+  - Every other choice is written straight into the design doc as the rule. Do not keep lists
+    of decisions waiting on the owner.
 - **Scratch and evidence.** Test output, review screenshots and reports go to `tmp/`,
   which git and Godot both ignore. Do not copy them into `docs/` unless the owner asks.
 - **Colony checks: weekly.** A check in a copy of the owner's colony runs once a week, not
@@ -226,7 +237,7 @@ These come from the owner and override older guidance in milestone docs.
   - **Asking.** At the start of a session, if the date below is 7 or more days old and the
     changelog has entries since the log's last check, ask the owner once whether to run one.
     Then set the date to today, whatever the answer.
-  - **Last asked:** 2026-11-23
+  - **Last asked:** 2026-11-25
 
 ---
 
@@ -328,7 +339,8 @@ Deepdraft/
 ├── scenes/main/title_screen.tscn  ← the main scene (the game opens on the title)
 ├── scenes/main/debug_world.tscn   ← the world scene; run on its own it resumes the newest save
 ├── assets/               ← models, audio and UI art
-├── tools/                ← art pipeline (hearthblock/, voxel_assets/, art_data/), test runners, previews
+├── tools/                ← art pipeline (hearthblock/, voxel_assets/, art_data/), test runners, previews,
+│                            the starter settlement's builder and plan
 └── tmp/                  ← scratch output; ignored by git and Godot
 ```
 
@@ -403,7 +415,7 @@ scripts/registries/
 
 **Content a save can name lives in a registry Autoload**, so startup resume can reject
 saves that name content the game no longer defines before any scene exists.
-`ContentRegistry` owns furniture, item, worker-recipe and tree-species definitions;
+`ContentRegistry` owns furniture, item, worker-recipe, tree-species and field-crop definitions;
 `SurfaceDetailRegistry` owns surface details and bushes; `BlockRegistry` and
 `CraftMaterials` own blocks and materials; `ItemQuality` owns the quality tiers. Scene systems read definitions from these and
 keep only runtime state. Other data (for example a system's own tuning) may be loaded by

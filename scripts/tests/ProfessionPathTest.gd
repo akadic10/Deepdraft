@@ -57,7 +57,7 @@ func _run() -> void:
 	_expect(pages.carpenter == ["carpenter_bench", "pine_plank", "oak_plank", "juniper_plank", "apple_plank", "tool_rack", "raw_materials_crate", "finished_goods_pallet", "food_shelf",
 		"dining_table", "bench", "log_fence", "log_gate", "board_game_table"],
 		"the Carpenter saws planks (doc 308) and keeps storage, tables, fences and games: %s" % [pages.carpenter])
-	_expect(pages.stonemason == ["mason_bench", "stone_stool", "hearth"], "the Stonemason keeps the stool and the hearth: %s" % [pages.stonemason])
+	_expect(pages.stonemason == ["mason_bench", "stone_stool", "fire_stone", "hearth"], "the Stonemason keeps the stool, the fire stone and the hearth: %s" % [pages.stonemason])
 	_expect(pages.blacksmith == ["basic_smelter", "anvil_stone", "copper_bar", "copper_pick", "copper_saw", "copper_chisel", "copper_hoe", "copper_nail"], "the Blacksmith makes its two stations, copper, the trades' tools and nails (doc 313): %s" % [pages.blacksmith])
 	# A Worker makes a bed and a door at the crude workbench.
 	furniture._install(BENCH, furniture.get_defs()[BENCH], Vector3i(45, 20, 42), 0)

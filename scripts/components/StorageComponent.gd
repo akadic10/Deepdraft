@@ -731,9 +731,11 @@ func plan_fruit_haul(dwarf_id: int, route: Array[Vector3i], exclude: Dictionary,
 	var deadline := Time.get_ticks_usec()+int(config.get("fruit_planning_budget_usec",750))
 	var omitted := exclude.duplicate()
 	var count := 0
-	for item in pull.deposits:
-		omitted[item]=true
-		if bool(pull.deposits[item].active): count+=int(pull.deposits[item].count)
+	# Never key by key: a stack's node is freed once it is picked up and its key stays, and a loop
+	# over a dictionary holding two freed keys that had one address never ends (doc 13, "Freed keys").
+	for item: Variant in pull.deposits.keys(): omitted[item]=true
+	for token: Dictionary in pull.deposits.values():
+		if bool(token.active): count+=int(token.count)
 	if not pickup_path.is_empty(): fruit.paths[pull.items[0]]=pickup_path
 	var added := false
 	while count < _item_capacity(fruit.key) and Time.get_ticks_usec()<deadline:
@@ -820,7 +822,8 @@ func placement_haul_items(dwarf_id: int) -> Array[Dictionary]:
 		result.append({"item": item, "key": String(token.item),
 			"count": int(token.count) if stored else int(drop_manager.quantity_of(item)),
 			"instance_id": instance_id, "carried": false})
-	for item: Node3D in pull.cargo:
+	for item: Variant in pull.cargo.keys():
+		if not is_instance_valid(item): continue
 		if ItemDropManager.Permission.allowed(item) and not item.is_queued_for_deletion() and bool(pull.cargo[item].active):
 			result.append({"item": item, "key": String(pull.cargo[item].item),
 				"count": int(drop_manager.quantity_of(item)),

@@ -63,6 +63,8 @@ var _claim: Node3D = null           # ghost-held item claim (see header) — run
 var _carried_by: Dictionary = {}    # picked up for this plan; not a loose/store unit anymore
 var _preferred_fetch: Dictionary = {}
 var _delivery_stands: Dictionary = {}
+var _delivery_routes: Dictionary = {}   # dwarf id -> the planner's proven way from the load to the work stand
+var _stored_first := false              # a fetch with no plan takes a stored unit before a loose one (a fire, when its stores lie nearer)
 
 func work_stands(_from: Vector3i) -> Array[Vector3i]:
 	if def.has("grid_fence"): return preload("GridFence.gd").work_stands(def,origin_cell,yaw_steps)
@@ -79,6 +81,13 @@ func work_stands(_from: Vector3i) -> Array[Vector3i]:
 
 func prefer_fetch_plan(plan: Dictionary) -> void:
 	_preferred_fetch = plan
+
+## The way from the load to the work stand as the planner proved it, for a long second leg (doc 31,
+## "Proven routes"); empty when the fetch had no plan.
+func delivery_route(dwarf_id: int) -> Array[Vector3i]:
+	var route: Array[Vector3i] = []
+	route.assign(_delivery_routes.get(dwarf_id, []))
+	return route
 
 func delivery_stand(dwarf_id: int, from: Vector3i) -> Vector3i:
 	var stand: Vector3i = _delivery_stands.get(dwarf_id,nearest_stand_target(from))
@@ -348,6 +357,7 @@ func reserve_fetch(dwarf_id: int, dwarf_cell: Vector3i) -> Dictionary:
 			_claim = null
 		_fetches[dwarf_id] = item
 		_delivery_stands[dwarf_id] = plan.delivery_stand
+		_delivery_routes[dwarf_id] = plan.get("route_query", {}).get("path", [])
 		fetched_instance_id = String(item.get_meta("instance_id",""))
 		return {"item":item,"pickup_stand":plan.pickup_stand,
 			"heavy":String(drop_manager.get_item_def(item_key).get("weight_class","light"))=="heavy"}
@@ -358,20 +368,25 @@ func reserve_fetch(dwarf_id: int, dwarf_cell: Vector3i) -> Dictionary:
 		drop_manager.unreserve(item, claim_owner_id())
 		if not drop_manager.reserve(item, dwarf_id):
 			item = null
-	if item == null:
-		item = drop_manager.nearest_loose_of_key(item_key, dwarf_cell, {}, required_instance_id, -1, required_material_id, ItemQuality.BEST_FIRST)
-		if item != null: item = drop_manager.reserve_unit(item, dwarf_id)
+	if item == null and not _stored_first: item = _reserve_loose(dwarf_id, dwarf_cell)
 	if item == null:
 		item = StockpileManager.withdraw_item(item_key, dwarf_cell, dwarf_id, required_instance_id, required_material_id)
+	if item == null and _stored_first: item = _reserve_loose(dwarf_id, dwarf_cell)
 	if item == null:
 		return {}
 	_fetches[dwarf_id] = item
+	_delivery_routes.erase(dwarf_id)   # no plan, so no proven way: an earlier fetch's is not this one's
 	fetched_instance_id = String(item.get_meta("instance_id", ""))
 	var item_def: Dictionary = drop_manager.get_item_def(item_key)
 	return {
 		"item": item,
 		"heavy": String(item_def.get("weight_class", "light")) == "heavy",
 	}
+
+
+func _reserve_loose(dwarf_id: int, dwarf_cell: Vector3i) -> Node3D:
+	var item: Node3D = drop_manager.nearest_loose_of_key(item_key, dwarf_cell, {}, required_instance_id, -1, required_material_id, ItemQuality.BEST_FIRST)
+	return drop_manager.reserve_unit(item, dwarf_id) if item != null else null
 
 
 ## Release protocol: frees the item reservation (owner-guarded — doc 18
@@ -381,6 +396,7 @@ func reserve_fetch(dwarf_id: int, dwarf_cell: Vector3i) -> Dictionary:
 ## the gap before the next lease wake.
 func cancel_fetch(dwarf_id: int) -> void:
 	_delivery_stands.erase(dwarf_id)
+	_delivery_routes.erase(dwarf_id)
 	_preferred_fetch.clear()
 	_carried_by.erase(dwarf_id)
 	if not _fetches.has(dwarf_id):

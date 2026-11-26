@@ -113,6 +113,11 @@ func walk_finished(success: bool) -> void:
 		return
 	if task_phase == DwarfAgent.TaskPhase.HAUL_TO_ZONE:
 		task_phase = DwarfAgent.TaskPhase.NONE
+		if success and _haul_approaching:
+			# The proven way ended at the store; the stand for this load's place is a short walk on.
+			var store := haul_source()
+			if store != null and _walk_to_delivery(store): return
+			success = false
 		if success:
 			_begin_haul_deposit()
 		else:
@@ -632,7 +637,7 @@ func sample() -> Dictionary:
 			var next := Vector3(movement.move_path[index])+Vector3(.5,1,.5)
 			remaining += point.distance_to(next)
 			point = next
-		seconds = remaining / maxf(.1,agent.walk_speed*movement.carry_speed_mult*.4)
+		seconds = remaining / maxf(.1,movement.travel_speed()*.4)
 	elif phase == DwarfAgent.TaskPhase.ZONE_SWINGING:
 		unit = str(_zone_block)
 		remaining = maxf(0.0,(_swings_left-1)*_swing_time+_swing_timer)

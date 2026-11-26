@@ -239,7 +239,7 @@ static func describe(agent: DwarfAgent) -> Dictionary:
 	if agent.promotion_pending():
 		activity = "Equipping profession tool" if agent.get_equipment().stage == "pickup" else "Collecting profession tool"
 		explanation = "Promotion completes after collecting the reserved tool."
-		# The same walk for a better tool of the dwarf's own kind (doc 318, "Tools find better hands").
+		# The same walk for a better tool of the dwarf's own kind (doc 41, "Swapping up").
 		if agent.get_equipment().swapping():
 			activity = "Taking up a better tool" if agent.get_equipment().stage == "pickup" else "Fetching a better tool"
 			explanation = "A better-made tool of this trade is free. The old one is set down as a spare."

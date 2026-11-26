@@ -60,6 +60,11 @@ its JSON `storage.priority` (the tool rack 4), and a project's materials crate i
   `capacity` in slots, `per_slot`, `slot_word` ("hooks", "quarters"), `priority`, the `anchors`
   its goods show on (footprint-local blocks from the back-left floor corner) and `hang` (tools
   hung upright from their top).
+  - `per_slot_of` gives goods with a storage tag their own number to a slot, where that is more
+    than `per_slot` (the finished goods pallet: `stockpile_metal` 3, `stockpile_plank` 4). A slot
+    holds the largest of `per_slot`, the good's `crate_capacity` and its tag's `per_slot_of`
+    (`ContainerStorageComponent._slot_capacity`).
+  - `slot_good` is the capacity bar's words for what one slot takes ("One crate of food").
 - When the piece goes (uninstalled, packed for a Move, or its wall mined), its goods drop loose
   in front of it, each slot's at the stand nearest it. Marked for uninstall, it takes nothing
   more. Its stacks, filter and priority save with the installed piece (`FurnitureStorage`), and
@@ -99,18 +104,104 @@ before anyone moved, while idle dwarves showed Ready for work.
 - **A finished proof whose load was claimed** carries on to the group's next load
   (`NavGrid.reopen_search`, about 0.3 ms for a typical search), or the pickup is planned
   again. It is never handed to a dwarf.
-- **Not covered:** the route back to storage is still searched once per pickup stand.
-  `HaulingFarLoadsTest` (hauling area) covers the shelf.
+- **The route back to storage** was still searched once per pickup stand; since 2026-11-26
+  it rides the way the pickup found ("Far hauls", below).
+  `HaulingFarLoadsTest` (hauling area) covers the shelf: the first dwarf is sent at wake 78
+  and all three by 208, where the rotation of 2026-10-30 took 158 and 395.
 
-**Lighting nightly fires (2026-10-28, 279):** at dusk each cold campfire or hearth adds
+**Far hauls (2026-11-26, doc 326):** goods a long walk from the store are carried in. In the
+season run of 2026-11-25 the starter settlement's wood lay 160 to 212 steps from the store,
+and 35 logs came in all spring while 65 lay where they fell. Watched on a day-11 save: in 90
+seconds the scheduler opened 384,000 cells, enough for nineteen such hauls, and gave out
+none; every free dwarf was held for planning at 269 of 275 looks.
+- **Why none was given out.** Up to 24 pickup searches ran at once (three to five free
+  dwarves, six to eight groups of loads each), each needing 6,000 to 10,000 cells, and each
+  haul needed as many again for the way back. A search belonged to the cell its dwarf stood
+  on, so it was lost when the dwarf ate, slept or took other work. And six bushes marked
+  across the river sent every free dwarf's search to the limit of 24,000 cells, over and
+  over.
+- **What changed** is in the grid, not in the matching (doc 32, "Known ways", "Long searches
+  take turns", "No way found, remembered"):
+  - the way a search finds is kept, and the next search between places near its ends rides
+    it for a few hundred cells: the way back to the store, the next dwarf's way out, the
+    next load's;
+  - one long search advances at a time, so the first ends in seconds and leaves its way for
+    the rest;
+  - a search that ends without a way is remembered for a minute and answers the next one
+    from the same ground.
+- **On the same save:** the first far haul is given out after 8 to 10 seconds from nothing
+  known, and later ones as dwarves come free. Every free dwarf has work within about ten
+  seconds. The scheduler opens a fifth of the cells it did in the first minute and a
+  twentieth in the second.
+- **A proof that outlived its load.** With every dwarf riding the same way to the same log,
+  a fault in the shared proofs showed (`TaskScheduler._advance_haul_probe`). A proof that
+  had ended at a load's stand kept that end after the load was claimed and its stands
+  pruned from the search's goals. Another lease still holding the search took it up again
+  under the pruned goals, was sent to the claimed load, quoted afresh and met the same proof
+  again, for as long as each wake lasted, and nobody was sent. A shared proof whose end is
+  no longer one of its goals is now dropped. `HaulingFarLoadsTest` stalled on it.
+- **Planning holds.** A job that has already been given up for want of a way is looked at
+  again without holding its candidates (`TaskScheduler._hold_for`, the job's
+  `blocked_count`), since its answer is mostly remembered and comes at once. A search that
+  makes progress still holds its dwarf, and now begins that hold if there is none; one that
+  has outgrown a walk's 6,000 cells no longer does (`NavGrid.outgrew_walk`), since it is the
+  grid's by then and goes on without its dwarf. On the same save the dwarves stood beyond
+  the settlement were held at 23 to 36 of 151 looks, where it had been 130 to 150.
+- **Not changed:** the matching itself, a haul's bundle, and the walk (doc 31, "Proven
+  routes"). A dwarf that turns hungry or sleepy on a long haul still lets it go and drops
+  its load where it stands; the next haul for it is shorter (`00_todo.md`, "Long hauls are
+  given to dwarves about to eat or sleep").
+
+**Proven routes (2026-11-25, doc 325):** a haul with a long way walks it as the scheduler
+proved it. The scheduler proves the way to the first load and from there to the store with
+searches of up to `supervision.maximum_search_nodes` (24,000) cells and hands both over
+(`haul_pickup_path`, `haul_delivery_path` in the task's payload). The executor used to walk
+by `NavGrid.find_path`, which opens 6,000 cells at most, and found the proofs only through
+the path cache, which keeps them five seconds. A load a long way round took longer than
+that to reach, the walk back was searched afresh and found no way, the load was dropped at
+the dwarf's feet and the haul given up after three tries, with the dwarf left standing
+there. In the season run of 2026-11-25 a dwarf walked 189 steps to three strawberries and
+was stranded so nine times.
+- **Which hauls.** A way of `hauling.proven_route_steps` (64) steps or more. A shorter one
+  is searched afresh as ever, to the stand nearest the load's place
+  (`DwarfCarryWork._proven_way`).
+- **To the load:** the proven way is walked when the dwarf stands at its start and it ends
+  at a stand of the first load, as a fruit haul's planned pickup already was.
+- **To the store** (`_walk_proven_delivery`): from the proven way's own cell if the dwarf
+  stands on one, else by a short search to its start (`hauling.proven_join_nodes`, 400),
+  for a load lifted from another side. The way ends at a stand of the store. Where that is
+  not a stand for this load's place, the dwarf walks on from there by the ordinary short
+  search (`_haul_approaching`).
+- **On the way** a blocked step is walked round and the way kept (doc 32, "A walk keeps its
+  way").
+- **A fetch for a placement or a fire** walks its second leg, from the load to the work
+  stand, the same way (`DwarfCarryWork._walk_proven_fetch`). The fetch planner's plan
+  holds that way (`route_query`); the source keeps it with the stand it leads to
+  (`FurnitureGhostComponent.delivery_route`) and the walk takes it when it ends at the stand
+  the dwarf is going to. A fetch taken with no plan has none and searches afresh.
+- **Other jobs.** Fetches for crafts and for building still find their second leg through
+  the five-second cache (`00_todo.md`, "Proven routes a worker cannot walk").
+  `DwarfLongWayTest` (dwarves and hauling areas) has a load whose way to the store needs
+  more than 6,000 cells, with the cache emptied as the load is lifted, and a log carried
+  the same way to a fire.
+
+**Lighting nightly fires (2026-10-28, 279):** at dusk each cold campfire or fire stone adds
 one FETCH_BUILD source (`FireLightingComponent`, a placement fetch owned by
 `FurnitureFires`) that brings any log and sets it in the fire; completion lights it, and
 dawn retires the source, so a worker caught carrying drops the log intact. The source's
 `fetch_keys()` lets `FurnitureFetchPlanner` quote every log key, loose or stored, and the
 chosen quote fixes the wood. Unlike a placement it never redirects a storage haul. A
-hearth's worker stands in front of its fire when it can. Sources are not saved: a restored
+fire stone's worker stands in front of its fire when it can. Sources are not saved: a restored
 or skipped clock (`WorldClock.hour_changed`) and the per-frame check post them again, and
 installing at night posts at once, so a save taken right away holds the order.
+
+**Feeding a hearth (2026-11-24, doc 34 "The hearth"):** the same source with `keeps_fuel`
+set. A hearth holds one while it has room for a piece, by day too: "Bring fuel to the
+hearth". Its `fuel_keys` are one fuel at a time, coal where the player has switched it on and
+the colony has any, else every log; a job nobody has taken is retired and posted again when
+that changes (`FurnitureFires._want_fuel`, on supply changes), while a worker on the way keeps
+the piece it carries. Completion sets the piece in: it lights a cold hearth whose room needs
+it, or waits its turn. A hearth marked for uninstall retires its job.
 
 **Fruit hauling (2026-10-19, 253):** HAUL reuses the scheduler’s successful
 pickup/delivery proofs to plan bounded matching-fruit top-ups. A load whose one
@@ -413,7 +504,8 @@ never got a turn (roadmap 88; `LadderSchedulingTest`).
 > status is its turn ("Next in line"), not a missing bench (doc 44, "The queue").
 
 > **The best crafter (2026-11-22, doc 318):** an order for a good that carries quality (a
-> copper tool) is offered only to the best of its trade: the crafters with Craft ticked whose
+> copper tool or one of the ten pieces of furniture; doc 44, "Quality") is offered only to the
+> best of its trade: the crafters with Craft ticked whose
 > work is of the best tier any of them gives (`CraftingManager.makers`). The order answers
 > for itself (`WorkerCraftOrder.takes_crafter`), and `TaskScheduler.crafts` asks it, so the
 > craft matcher, a career's work order and `has_idle_crafter` all follow the one rule.
@@ -481,6 +573,9 @@ progress-based hold extension.
 - Only a bounded search that expands nodes renews the hold: haul pickup/delivery,
   surface work, exact-item Move and mining. A dwarf holding a task, or on a walk
   leisure does not own (such as a DEV walk), is never held.
+- Since 2026-11-26 (doc 326; "Far hauls", above) a job that has already been given up for
+  want of a way is assessed without that first hold, a search that makes progress begins
+  the hold if there is none, and a search past a walk's 6,000 cells no longer renews it.
 - The chair is validated before the hold, so uninstalling it, lost support or
   changed access still frees the seat at once.
 - Before this, each hold cancelled all leisure, so the 2.5–5 s start delay
@@ -665,6 +760,12 @@ var planning_context: Dictionary # per-worker route frontiers, kept across yield
 var recovery_paused:  bool       # Needs attention: skipped until retried
 ```
 
+A wait reason is words, set by the scheduler, its supervision and a release, and shown as
+they are in the DEV job inspector and in a building plan's details. Nothing compares them,
+with two exceptions that go by a constant: whether a pass has looked yet is
+`task.wait_reason == Task.NOT_ASSESSED`, and a job nobody can walk to is `Task.NO_WAY` ("No
+way found", below).
+
 ## Global Task Queue
 
 `TaskManager` (Autoload) holds the authoritative tables (per-type buckets, not one global queue):
@@ -772,10 +873,13 @@ survive the yield: ordinary searches per worker in `task.planning_context`,
 specialised ones per order (`TaskScheduler._family_frontiers`). Relevant nav-chunk
 dependencies, the ladder revision and supply revisions invalidate plans;
 unrelated terrain edits keep rejected-worker evidence. Exhausting the finite
-allowance means reachability unknown ("Route search budget exhausted"), never a
-proven missing route: `WorkRouteProbe` doubles the allowance from 6,000 nodes up
-to `maximum_search_nodes`, keeping the frontier, and only then does the order
-back off with that reason (doc 32). Construction changes wake route assessment;
+allowance means reachability unknown, never a proven missing route, though the
+player reads both as "No way found" (below): the allowance doubles from 6,000 nodes up to
+`maximum_search_nodes`, keeping the frontier (`WorkRouteProbe` names the ceiling,
+`NavGrid` widens), and only then does the order back off with that reason (doc
+32). Long searches of every job type take turns in the grid, and one that ends
+without a way is remembered for a minute (doc 32, "Long searches take turns", "No
+way found, remembered"). Construction changes wake route assessment;
 blocked mining waits while existing access orders get their planning time.
 
 **Configuration.** Only `TaskManager` reads `data/tasks/task_config.json`; other
@@ -897,6 +1001,28 @@ Matching loop per wake for non-hauling work:
 ```
 
 `backoff(n) = min(2^n, 30)` seconds. After 3 consecutive blocked probes → `task_unreachable(task)` fires for the UI; the task keeps retrying on its backoff schedule, re-armed early when `chunk_dirtied` touches terrain near its target.
+
+**No way found (2026-11-26, owner: "D3 A").** A job that no dwarf who may do it can walk to
+says so, where before it waited without a word.
+- **On the job.** Its reason is `Task.NO_WAY`, "No way found", in the job list and in an
+  order's window. One name covers the three cases the scheduler knows: every eligible worker's
+  search ran out of ground, a search reached the jobs' ceiling of 24,000 cells, and a dwarf
+  on the way gave the job up at that ceiling (`ReleaseReason.SEARCH_BUDGET_EXHAUSTED`).
+  Code asks by the constant, as with `Task.NOT_ASSESSED`.
+- **Once in Events.** `task_unreachable` fires for a job turned away three times in a row,
+  whatever the reason. `EventLog` listens and says only the ones whose reason is
+  `Task.NO_WAY`: a haul waiting for room in a store is not news. It is a plain warning with
+  the job's place for Locate, not a pinned one: "No way found to a tree marked for felling."
+- **One line for a burst.** Jobs of one kind that follow within `no_way_gather_seconds` (8,
+  `event_log.json`) share the line, with a count and the first one's place: six bushes
+  marked across a river read "No way found to 6 plants marked for harvest." The kinds'
+  words are in `event_log.json`'s `jobs`, by task type.
+- **Not again while it waits.** The signal fires when the count reaches three, so a job is
+  said once for as long as it goes on being turned away; a job reached and lost again is
+  said again.
+- **Checked** by `TreeFellingTest` (a walled-in tree: its reason, one line, not a second)
+  and `EventLogTest` (two of a kind as one line, a full store left out, every task type
+  has words).
 
 Mining leases also recover when nearby placed-entity occupancy changes. The
 mining controller invalidates the zone's cached work positions immediately,

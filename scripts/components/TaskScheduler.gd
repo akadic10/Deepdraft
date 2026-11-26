@@ -277,7 +277,7 @@ func _try_assign_type(agent: DwarfAgent, type: int, probes_left: int, t_start: i
 		var task: Task = _tasks.get(ids[idx])
 		if task == null or not task.is_available(now): continue
 		var src: Object = _work_sources.get(task.source_id)
-		TaskManager.hold_for_planning(agent)
+		_hold_for(task, agent)
 		_work_probe = task.planning_context.get(agent.dwarf_id,{})
 		task.planning_context[agent.dwarf_id] = _work_probe
 		if type == Task.Type.FETCH_BUILD and is_instance_valid(src) and src.has_method("move_worker_quote"):
@@ -319,7 +319,7 @@ func _try_assign_type(agent: DwarfAgent, type: int, probes_left: int, t_start: i
 			if mining_result == NavGrid.ProbeResult.SEARCHING:
 				_yield_candidate(task,agent,idx)
 				return 0
-			if mining_result == NavGrid.ProbeResult.BUDGET_EXHAUSTED: task.wait_reason = "Route search budget exhausted; reachability unknown"
+			if mining_result == NavGrid.ProbeResult.BUDGET_EXHAUSTED: task.wait_reason = Task.NO_WAY
 			if mining_result == NavGrid.ProbeResult.REACHABLE:
 				task.blocked_count = 0
 				assign(task, agent)
@@ -348,7 +348,7 @@ func _try_assign_type(agent: DwarfAgent, type: int, probes_left: int, t_start: i
 		if result == NavGrid.ProbeResult.SEARCHING:
 			_yield_candidate(task,agent,idx)
 			return 0
-		if result == NavGrid.ProbeResult.BUDGET_EXHAUSTED: task.wait_reason = "Route search budget exhausted; reachability unknown"
+		if result == NavGrid.ProbeResult.BUDGET_EXHAUSTED: task.wait_reason = Task.NO_WAY
 		if result == NavGrid.ProbeResult.REACHABLE:
 			task.blocked_count = 0
 			if not _work_probe.goals.is_empty(): task.payload["wall_work_stand"] = _work_probe.last_route.path.back()
@@ -383,7 +383,7 @@ func _rejected_workers(task: Task) -> Dictionary:
 func _reject_worker_route(task: Task, agent: DwarfAgent, now: int) -> void:
 	var rejected := _rejected_workers(task)
 	rejected[agent.dwarf_id] = agent.current_cell()
-	if task.wait_reason == Task.NOT_ASSESSED: task.wait_reason = "No route for eligible workers"
+	if task.wait_reason == Task.NOT_ASSESSED: task.wait_reason = Task.NO_WAY
 	for id: int in _idle_dwarves:
 		var other: DwarfAgent = _agents.get(id)
 		if is_instance_valid(other) and task.type in types_for(other) and rejected.get(id, Vector3i(-1,-1,-1)) != other.current_cell():
@@ -395,7 +395,7 @@ func _reject_worker_route(task: Task, agent: DwarfAgent, now: int) -> void:
 ## and resumes next frame; only a finished failed search applies backoff.
 func _advance_work_probe(context: Dictionary, from: Vector3i, goal: Vector3i, t_start: int, goals: Dictionary = {}) -> int:
 	if not context.has("route_query"): context.route_query = {}
-	var result := RouteProbe.advance(context.route_query, from, goal,
+	var result := RouteProbe.advance_job(context.route_query, from, goal,
 		probe_node_cap, t_start + budget_usec,goals.is_empty(),goals)
 	if result == NavGrid.ProbeResult.SEARCHING:
 		TaskManager.request_wake()
@@ -408,7 +408,7 @@ func _advance_work_probe(context: Dictionary, from: Vector3i, goal: Vector3i, t_
 		if result == NavGrid.ProbeResult.BUDGET_EXHAUSTED: context["unknown"] = true
 		if result == NavGrid.ProbeResult.BUDGET_EXHAUSTED:
 			var task := TaskManager.get_task(int(context.get("task_id",-1)))
-			if task != null: task.wait_reason = "Route search budget exhausted; reachability unknown"
+			if task != null: task.wait_reason = Task.NO_WAY
 		context.erase("route_query")
 	return result
 
@@ -424,10 +424,24 @@ func _advance_worker_probe(context: Dictionary, agent: DwarfAgent, from: Vector3
 	return result
 
 
+## A dwarf considered for a job stands still while it is planned, so the search has one place
+## to start from. A job that has already been given up for want of a way is looked at again
+## without that: its answer is mostly remembered and comes at once, and jobs marked across a
+## river would otherwise keep every free dwarf standing, with no stroll and no walk home.
+func _hold_for(task: Task, agent: DwarfAgent) -> void:
+	if task.blocked_count == 0: TaskManager.hold_for_planning(agent)
+
+
+## A search that makes progress keeps its dwarf standing, so strolling does not move its start
+## from under it; this also begins the hold for a job looked at again without one (_hold_for).
+## A search that has outgrown one walk's allowance no longer does (NavGrid.outgrew_walk): it is
+## most likely for a place out of reach, it goes on in its turns without its dwarf, and what it
+## finds answers a search from wherever that dwarf then stands. Jobs marked across a river
+## used to keep every free dwarf standing.
 func _extend_planning_hold(agent: DwarfAgent, query: Dictionary, before: int, result: int) -> void:
-	if result == NavGrid.ProbeResult.SEARCHING \
-			and int(query.get("expanded",0)) > before \
-			and TaskManager.planning_held(agent.dwarf_id):
+	if result != NavGrid.ProbeResult.SEARCHING or int(query.get("expanded",0)) <= before or NavGrid.outgrew_walk(query): return
+	if not TaskManager.planning_held(agent.dwarf_id): TaskManager.hold_for_planning(agent)
+	if TaskManager.planning_held(agent.dwarf_id):
 		_planning_holds[agent.dwarf_id].until = TaskManager.journal.now \
 			+ float(TaskManager.get_config_section("supervision").get("planning_hold_seconds",4.0))
 
@@ -447,7 +461,7 @@ func _advance_mining_probe(task: Task, agent: DwarfAgent, source: Object, t_star
 	if _work_probe.goals.is_empty(): return NavGrid.ProbeResult.UNREACHABLE
 	query = _work_probe.route_query
 	var before := int(query.get("expanded",0))
-	var result := RouteProbe.advance(query, from, _work_probe.goals.keys()[0],
+	var result := RouteProbe.advance_job(query, from, _work_probe.goals.keys()[0],
 		probe_node_cap, t_start + budget_usec, false, _work_probe.goals)
 	# Leisure must not move the start of a mining route that is still making
 	# progress, even when the search spans several planning-hold periods.
@@ -482,7 +496,7 @@ func _try_assign_move(task: Task, source: Object, quote: Dictionary, probes_left
 		_move_match.index += 1
 		var agent: DwarfAgent = _agents.get(dwarf_id)
 		if not is_instance_valid(agent) or not dwarf_id in _idle_dwarves or not takes(agent, task.type): continue
-		TaskManager.hold_for_planning(agent)
+		_hold_for(task, agent)
 		var from := agent.current_cell()
 		for cell: Vector3i in quote.stands:
 			var distance := absi(cell.x - from.x) + absi(cell.y - from.y) + absi(cell.z - from.z)
@@ -573,7 +587,7 @@ func _try_assign_crafts(probes_left: int, t_start: int) -> int:
 				_craft_match.index += 1
 				_craft_match.query = {}
 				continue
-			TaskManager.hold_for_planning(candidate_agent)
+			_hold_for(task, candidate_agent)
 			var from := candidate_agent.current_cell()
 			if _craft_match.get("from",from) != from: _craft_match.query = {}
 			_craft_match.from = from
@@ -649,13 +663,13 @@ func _advance_craft_probe(from: Vector3i, goals: Dictionary, t_start: int) -> in
 	if goals.is_empty(): return NavGrid.ProbeResult.UNREACHABLE
 	if not _craft_match.has("route_query"): _craft_match.route_query = {}
 	var query: Dictionary = _craft_match.route_query
-	var result := RouteProbe.advance(query,from,goals.keys()[0],
+	var result := RouteProbe.advance_job(query,from,goals.keys()[0],
 		probe_node_cap,t_start+budget_usec,false,goals)
 	if not _craft_match.has("route_dependencies"): _craft_match.route_dependencies = {}
 	_craft_match.route_dependencies.merge(query.get("chunks",{}))
 	if result == NavGrid.ProbeResult.BUDGET_EXHAUSTED:
 		var task := TaskManager.get_task(int(_craft_match.get("task_id",-1)))
-		if task != null: task.wait_reason = "Route search budget exhausted; reachability unknown"
+		if task != null: task.wait_reason = Task.NO_WAY
 	if result == NavGrid.ProbeResult.SEARCHING: TaskManager.request_wake()
 	return result
 
@@ -711,7 +725,7 @@ func _try_assign_surface(type: int, probes_left: int, t_start: int) -> int:
 			var agent: DwarfAgent = _agents.get(dwarf_id)
 			if not is_instance_valid(agent) or not dwarf_id in _idle_dwarves or not takes(agent, type) or not _source_allows(source, agent): continue
 			_surface_match.eligible += 1
-			TaskManager.hold_for_planning(agent)
+			_hold_for(task, agent)
 			var from := agent.current_cell()
 			var cells: Array[Vector3i] = [task.target_pos]
 			if is_instance_valid(source) and source.has_method("stand_cells"):
@@ -813,7 +827,7 @@ func _try_assign_hauls(probes_left: int, t_start: int) -> int:
 				_haul_match.index += 1
 				_haul_match.query = {}
 				continue
-			TaskManager.hold_for_planning(agent)
+			_hold_for(task, agent)
 			var from := agent.current_cell()
 			var query: Dictionary = _haul_match.query
 			if query.has("from") and query.from != from: query.clear()
@@ -994,10 +1008,15 @@ func _advance_haul_probe(route: Dictionary, agent: DwarfAgent, from: Vector3i,
 	var shared: Dictionary = _haul_route_cache[key]
 	# A pickup search pruned since this entry was made (_prune_pickup_goals) no longer
 	# answers this key: drop it here rather than let NavGrid restart it under its leases.
+	# Nor does a proof that ended at a stand pruned from its own goals since: another lease
+	# still holding that search would take it up under the new key, be sent to the claimed
+	# load's stand, quote afresh and meet the same proof again for as long as the wake lasted.
 	var held: Dictionary = shared.get("route_query", shared.get("last_route", {}))
+	var ended: Array = held.get("path", [])
 	if not FetchPlanner.dependencies_current(shared) \
 			or (shared.has("route_query") and not NavGrid.search_is_current(shared.route_query)) \
 			or held.get("goals", goals) != goals \
+			or (not goals.is_empty() and not ended.is_empty() and not goals.has(ended.back())) \
 			or (int(shared.get("result",-1)) == NavGrid.ProbeResult.BUDGET_EXHAUSTED and TaskManager.journal.now >= float(shared.get("retry_at",0))):
 		shared.clear()
 	var result := int(shared.get("result",NavGrid.ProbeResult.SEARCHING))
@@ -1023,7 +1042,7 @@ func _advance_haul_probe(route: Dictionary, agent: DwarfAgent, from: Vector3i,
 		route["ladder_revision"] = shared.ladder_revision
 		if result == NavGrid.ProbeResult.BUDGET_EXHAUSTED:
 			var task := TaskManager.get_task(int(route.get("task_id",-1)))
-			if task != null: task.wait_reason = "Route search budget exhausted; reachability unknown"
+			if task != null: task.wait_reason = Task.NO_WAY
 	return result
 
 

@@ -29,7 +29,7 @@ func tick(seconds: float) -> void:
 	var config: Dictionary = agent.get_food().config
 	if state == "searching":
 		elapsed += seconds
-		if elapsed >= float(config.search_seconds):
+		if elapsed >= float(config.forage_search_seconds):
 			_fail()
 			return
 		var result := advance_search(Time.get_ticks_usec()+int(config.search_budget_usec))

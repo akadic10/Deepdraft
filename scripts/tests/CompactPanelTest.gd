@@ -213,15 +213,15 @@ func _check_goods() -> void:
 	_expect(compact._badge_value.text == String(appeal.value) and compact._picture.texture != null,
 		"packed furniture shows its installed appeal and the furniture picture")
 	await _shoot("packed_goods")
-	# The owner's example (2026-10-23): today's plate cut "Rudimentary hearth (packed)"
+	# The owner's example (2026-10-23): today's plate cut "Fire stone (packed)"
 	# short. The band shows a long name whole.
-	drops.restore_stored_item("base:item:hearth", Vector3i(44,20,36), 1)
+	drops.restore_stored_item("base:item:fire_stone", Vector3i(44,20,36), 1)
 	var hearth: Node3D = drops.stored_node_at(Vector3i(44,20,36))
 	_expect(explorer.select_object(drops, hearth), "a packed hearth in storage selects")
 	await _frames(4)
 	var title: String = compact.get_title()
 	var needed: float = UITheme.display_font().get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, compact._name.get_theme_font_size("font_size")).x
-	_expect(title.begins_with("Rudimentary hearth") and compact._name.size.x >= needed and compact._name.tooltip_text.is_empty()
+	_expect(title.begins_with("Fire stone") and compact._name.size.x >= needed and compact._name.tooltip_text.is_empty()
 		and compact.get_action_button("permission") == null, "the band shows a long name whole, with no actions beside it")
 	await _shoot("packed_hearth")
 	explorer.clear_selection()

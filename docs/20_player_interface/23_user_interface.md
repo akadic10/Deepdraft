@@ -13,11 +13,12 @@ tag each for a spare bed, food in store and a good mood (moss met, rust wanting,
 hover) and one line on where the next visit stands (waiting at the edge of camp, on the road, the
 passes closed until spring, the hall full, or in about so many days). See "Colony's page".
 
-**Tips (2026-11-22, 319):** eight short words, each shown once to a player when they are stuck
+**Tips (2026-11-22, 319):** eight short words, each shown once in a colony when its player is stuck
 (dwarves waiting for orders, goods with nowhere to go, a camp with no fire or no food, a
 storage zone made one tile at a time, a traveler who could not stay) or when something new
 happens (a dwarf has played with the cat), as a toast with the ring on
-the dock round the button it names. Settings → Interface → Tips switches them off. See "Tips".
+the dock round the button it names. Every new world tells them again; Settings → Interface → Tips
+set to Hide means never. See "Tips".
 
 **How to play (2026-11-22, 319):** the game menu and the title screen have a How to play… page: a
 tab for each topic (the first day, getting about, orders, storage, crafting, rooms, food, dwarves)
@@ -382,7 +383,29 @@ false before handing a build to players. Off removes:
   furniture window lives in `FurnitureWindow.gd` and the mining zone window in
   `MiningZoneWindow.gd`; both check `UIRegistry.dev_tools_enabled` themselves.
   `tools/lint_project.py` (`dev-gate`) fails a script with DEV buttons that never checks
-  the switch, and a DEV dock entry outside a `dev` menu.
+  the switch, and a DEV dock entry outside a `dev` menu;
+- the frame rate in the bottom right corner (see "The frame rate" below).
+
+**The frame rate (owner, 2026-11-24):** with DEV tools on, the world shows its frame rate in
+the bottom right corner, as "60 fps" (`scripts/ui/FpsReadout.gd`). Players never see it.
+- **The number** is the engine's own count of the frames drawn in the last second
+  (`Engine.get_frames_per_second()`), so it changes once a second. Settings → Video's Frame
+  rate caps it.
+- **The place** is the strip the dock leaves under itself (`DockUI.DOCK_BOTTOM_MARGIN`, 24
+  px), with its right edge at the Sky Dial's, 16 px from the screen's. Nothing else stands in
+  that strip at any screen size, and no window opens there. The words grow to the left as
+  the number gains a figure.
+  - It was first drawn at the top left. Windows open there, and it covered the start of a
+    title: Colony inventory read "lony inventory" at 1920 × 1080.
+- **The look:** DEV orange in the figures face at the body step, with a dark outline, as
+  words over the world are. It has no plate: a plate is taller than the strip.
+- **The layer** is the toasts' (24), so it shows over a window dragged there. The game menu
+  dims it with the rest of the HUD and the loading screen covers it. The mouse passes
+  through it.
+- Only the world has one. The title screen does not.
+- `DockUI` adds it, and only with the switch on. `FpsReadoutTest` (ui area) checks its place
+  at four screen sizes, its words and a click through it; `DevToolsSwitchTest` checks that
+  the world has none with the switch off.
 
 The rising-water warning is player feedback, so it stays on. `DevToolsSwitchTest` checks
 the off state. `SaveManager.configure_storage_for_testing` is not a DEV tool: its
@@ -587,12 +610,14 @@ descriptions scroll independently of the fixed wood, quantity, Queue and Place
 controls. Live stock changes preserve focused icons, order rows and scrolling.
 Planned professions retain their preview without recipe/order tabs or actions.
 Rudimentary uses Workshops, Lighting, Access, Dining and Starter tools (owner,
-2026-11-02: log furniture is the Carpenter's and the hearth the Stonemason's, doc 44). The Ranger's page lists their workbenches, the drying rack and the mushroom rack (doc 316), under Workshops and
+2026-11-02: log furniture is the Carpenter's and the fire stone and the hearth the Stonemason's, doc 44). The Ranger's page lists their workbenches, the drying rack and the mushroom rack (doc 316), under Workshops and
 dried fish and dried mushrooms under Food (owner, 2026-11-01). The Carpenter's and the Stonemason's pages
 (doc 293) are laid out as Rudimentary, each with its career's own bench under Workshops. Under the queue, DRYING lists each batch drying on
 the page's workshops ("Drying Rack · 2 trout · about 14 hours left"), since an order is done
-once its fish hang (doc 44). A workshop's window names the career that crafts there ("Any
-Ranger" at the rack) and, while a batch hangs, a Drying row with the time left. Rooms groups beds, hearths and doors; Dining groups stools and
+once its fish hang (doc 44). Opened from a workshop's own action (the rack's Dry fish), the list holds
+only what is made at that workshop, under a line that says so ("MADE AT THE DRYING RACK") with **Show all**
+beside it (doc 44, "Its window's action"). A workshop's window names the career that crafts there ("Any
+Ranger" at the rack) and, while a batch hangs, a Drying row with the time left. Rooms groups beds, fires and doors; Dining groups stools and
 benches; Lighting groups torches and campfires, matching their Place categories
 (doc 114). The window was rebuilt on 2026-10-24: see "The crafting window".
 
@@ -770,7 +795,7 @@ storage or mining zone opens that zone's window, never the panel. The rules:
   on its band, badge, status and flavour. The explorer rows stay in the provider data
   for tests, but these facts are no longer on screen, so any can come back if play
   shows a need:
-  - a bed's current sleeper, a hearth's own heat contribution, the game table's stool
+  - a bed's current sleeper, a fire's own heat contribution, the game table's stool
     count and mood effect;
   - a plan's required item, footprint and wall mount level;
   - shrub harvest seasons;
@@ -1332,9 +1357,9 @@ Canvas layers: dwarf concern badges 19, dock with the Appeal, Temperature, X-ray
 toggles and the compact object panel 20, the Sky Dial with the time controls, the slice
 tower, the X-ray options and the Appeal and Temperature views' scales 21, all windows and
 the Appeal and Temperature views' hover cards 22 (ordered by child order within the
-layer), dock menus 23, toasts 24, hover tooltips and the compact panel's owner list 30,
-loading screen 128. Windows sit above the dock and the status layer;
-ordinary windows make room for the dial and the time controls under it.
+layer), dock menus 23, toasts and the DEV frame rate 24, hover tooltips and the compact
+panel's owner list 30, the game menu 100, loading screen 128. Windows sit above the dock and
+the status layer; ordinary windows make room for the dial and the time controls under it.
 
 Three DEV or fixture surfaces still build their own chrome outside the manager: the
 block inspector (`scripts/components/BlockInspector.gd`), the World Build overlay
@@ -1364,7 +1389,8 @@ and weather; pause and speed hang under it, and Appeal, X-ray and Slice end the 
 
 The bottom-centered **floating dock** is a Hearth & iron bar on a `CanvasLayer`.
 Its eleven entries show Hearthblock icons (`assets/ui/icons/`, doc 259), with names
-on hover or keyboard focus. Each icon sits on a notched tile in its command family's
+on hover or keyboard focus, and under the pictures while the First steps card shows ("Names
+under the pictures", below). Each icon sits on a notched tile in its command family's
 colour (`data/ui/icon_families.json`; work, settlement, people, system, and dev for
 Development), drawn by `UITheme.icon_tile_style`: hover lightens the tile, and planned or
 disabled entries dim it. The menus use Hearthblock icons on their dock button's tile too:
@@ -1383,6 +1409,33 @@ and submenus have a Back button. A tool that is on ends first (Esc's order, unde
 - **The dock's icons** are square and one size: 72 px from 1200 px across, 56 px below,
   shrinking further only when the row would not fit. A 12 px gap parts the groups:
   before Menu, before Development and before the views.
+- **Names under the pictures.** While the First steps card shows, every button in the dock's
+  row has its name on a line under its tile. When the card goes, the names go and the dock is
+  as it was, to the pixel (the owner's choice of 2026-11-26, from the plan of 2026-11-22 for
+  guiding a new player).
+  - **Whose names:** each button's own, the `label` its hover card shows: the eleven of
+    `dock.json`, and the views' from `time_slice.json` (Appeal, Temperature, X-ray, Slice
+    view). No name is shortened or cut.
+  - **The look:** the names face in the type scale's small step, sized with the tile as the
+    hover card is: 12 px from 1200 px across, 10 px below. Every name fits under its 72 px
+    tile. Under the 53 to 56 px tiles of a 960 px screen Construction, Development and
+    Temperature are a few pixels wider than their tiles, whole, and 11 px or more from the
+    next name.
+  - **The dock grows upward** by that line: 17 px, or 15 px below 1200 px across. Its foot
+    stays 24 px from the screen's. No height is typed: `DockIconButton.show_name()` shows
+    the name and says the room it takes, and `DockUI._fit_dock` adds it to the dock's own
+    margin.
+  - **A name is part of its button.** The pointer and a press on the name count as on the
+    tile, and the guide's ring goes round the tile and the name together. The hover card
+    still points at the tile.
+  - **How the dock knows.** The card says it is there (`DockUI.find`,
+    `DockUI.name_buttons_for`), and the dock follows the card's own visibility. No setting
+    and no second flag says so.
+- **What stands on the dock follows its top.** `DockUI._position_dock` runs whenever the dock's
+  size changes. It tells the dock's windows and the First steps card the dock's top
+  (`fit_above_dock`), and the Orders shelf, the tool bar, the slice tower with the views'
+  scales and the compact panel the dock's place. The other windows read `DockUI.dock_top()`
+  when they lay out. The frame rate's corner is the strip under the dock, which does not move.
 - **A state never rests on colour alone.** The open or active command has a copper frame
   with a solid notch at its foot; hover and focus draw a thin light frame. A group also
   stays lit while one of its tools is active (Orders, Zones, Construction).
@@ -1501,7 +1554,9 @@ switching menus preserves the actual production queue and chosen Worker recipe.
   The chosen recipe is ringed in hay.
 - **The board.** The chosen recipe on the pine board:
   - its name, its picture, and badges for the work time (a brass clock), the yield and the
-    appeal (a range when the allowed woods differ);
+    appeal (a range when the allowed woods differ). For a good that carries quality the
+    appeal is that of the piece its maker would make, the best of the trade; with no crafter
+    in the trade it is the Standard figure;
   - its ingredients as pictures: every wood the recipe takes with its stock, ticked when
     allowed (click one to allow or stop it), then fixed materials such as Rough Stone. A
     recipe with `ingredient_words` names its own goods: Dried fish shows the four fish,
@@ -1538,8 +1593,8 @@ button, or from Colony Dwarves' Details card. `DwarfInspectorPanel.gd` reads
 - **Header.**
   - The live portrait on the people tile, and the name.
   - The profession on its tile with its level, the experience bar and the way to the next
-    level. The Miner, the Ranger, the Carpenter, the Stonemason and the Blacksmith earn
-    experience; the other professions say their levels are planned.
+    level. Every trade earns experience (the Miner, the Ranger, the Carpenter, the
+    Stonemason, the Blacksmith and the Farmer); a Worker's sheet says its levels are planned.
   - Health (2026-10-31, doc 41 "Health"): the heart and "Healthy · 115 of 115 hit points", moss
     while Healthy, hay while Hurt and rust while Badly hurt, on every tab.
   - The traits as tags: moss for good ones, rust for bad ones, the description on hover.
@@ -1708,7 +1763,7 @@ journal, over one column with the journal under the rows (2026-10-25).
     then Filling up, then Full. Without storage it reads "No storage yet".
   - Happiness: the step and points, the meter marked where the steps change, and the main
     complaint, with how many and what helps: "Main complaint: chilly sleep, 4 dwarves. Warm
-    the sleeping room with a hearth." Each dwarf counts once, for their worst bad thought, and
+    the sleeping room with a fire stone." Each dwarf counts once, for their worst bad thought, and
     the thought most dwarves have as their worst is the main one. With none it reads "No
     complaints: nothing is wearing on them."
   - Newcomers (doc 320): a tag for each need of the welcome, in the order the player is told (A
@@ -1720,7 +1775,11 @@ journal, over one column with the journal under the rows (2026-10-25).
     "The passes are closed until spring" (winter), "The hall is full" (30 dwarves), "Word of the
     camp is only starting to get round" (no date yet), "Word of the camp is getting round: a first
     visit in about 9 days" (before the first visit's earliest day) and "Next visit in about 6
-    days". The row is read from the arrival scheduler (`WorldEventDirector`, found through its
+    days". The line is the first that applies (`SettlementPanel._read_newcomers`): the hall is
+    full; a visit is open (on the road when the welcome is met, waiting when it is not); the
+    season is closed (it names the season the passes open again); else no date yet, a first
+    visit (while the colony is younger than the earliest first day, 12) or the next visit.
+    The row is read from the arrival scheduler (`WorldEventDirector`, found through its
     group) and hidden where a scene has none (the title, a test). Its picture is the Worker's.
   - The goals, where the tones turn and each row's picture live in
     `data/ui/settlement_page.json` (UIRegistry), and so do the Newcomers' words: whole sentences
@@ -1733,7 +1792,7 @@ journal, over one column with the journal under the rows (2026-10-25).
   - Each day lists its Complaints (rust), then its Praises (moss), the most shared first.
   - A line per thought a day: the speaker's head and shoulders on the people tile, their
     name, the thought ("· Chilly sleep"), how many share it ("4 dwarves", their names on
-    hover) and their words: "Woke with frost in my beard. A hearth would not go amiss."
+    hover) and their words: "Woke with frost in my beard. A fire stone would not go amiss."
   - A line keeps its speaker's name, so it reads the same after they leave. A dwarf who
     has left keeps their face if the page drew it; otherwise the dwarves' picture stands
     in.
@@ -1911,6 +1970,17 @@ the main scene since 2026-10-25), not in a colony.
     save (and on a screen too short for it the column rises just far enough for its last line to
     show). Without a save there is no board: New game is the family block and has focus;
   - "Enter continues", or "Enter starts a new colony" without a save.
+- **DEV: Starter settlement** (owner, 2026-11-24: "I started a new game and did not see this
+  starter settlement"). While DEV tools are on (`dev_tools.json`) and a named save has the
+  name `title_screen.json` gives as `starter_save`, the title has one more button, under New
+  game, which loads that save whichever save is the newest (`TitleScreen._starter_slot`). It
+  is the colony `tools/build_starter_settlement.py` builds (doc 13, "The starter
+  settlement"). New game still makes a new world; Continue still opens the newest save.
+  - A save from before a change that ends saves is refused, and the title says to build it
+    again and how.
+  - With DEV tools off, or without that save, the title is as drawn above: players never see
+    the entry. With the entry and a save's board, the column is 712 of a 720-high screen: a
+    notice under it then runs off the bottom there. That is a DEV screen only.
 - **Nothing asks first,** as no colony runs: New game starts at once, a Load slot loads at
   once, and Exit game and the window's close button quit at once.
 - **Load game…, How to play… and Settings…** are the game menu's own pages, opened on their own
@@ -2028,8 +2098,12 @@ colony is saved, loaded, started anew and left.
     `user://audio.cfg`. Restore defaults sets Ambience to 72% and Effects to 45%, both
     unmuted (`default_volume`, `default_effects_volume` in `data/audio/environment.json`);
     45% is the Work bus's original −7 dB.
-  - **Interface** ("The size of the interface. Changes show at once and apply to every
-    colony.") is the UI scale (2026-10-25; "The UI scale" below).
+  - **Interface** ("The size of the interface, the first steps card and the tips. Changes show
+    at once and apply to every colony.") is the UI scale (2026-10-25; "The UI scale" below) and
+    the guide's two switches.
+    - **First steps** and **Tips** are each Show (the default) or Hide. Hide means never, in any
+      colony; Show lets each colony run its own guide. Only the player changes them (the owner's
+      choice of 2026-11-26; "First steps" and "Tips").
     - Its blocks are Auto and the steps the window has room for.
     - Under a rule, a note gives the scale in effect and the room it leaves ("Auto: 125%
       (this screen's density gives 144%). The interface lays out at 6144 × 1728."), then
@@ -2049,9 +2123,9 @@ colony is saved, loaded, started anew and left.
     - Shadows: High (the default: 4096 shadow maps and the engine's soft filter), Medium
       (2048, a lighter filter) or Low (1024, hard edges).
     - Anti-aliasing: Off (the default), SMAA, MSAA 2× or MSAA 4×.
-  - **Controls** ("Every key and mouse control. Choosing your own keys comes later.") is the
-    key list (2026-10-25): groups in two columns, Camera, Time and Windows, then Views and
-    Tools.
+  - **Controls** ("Every key and mouse control, and the right drag's direction and speed.
+    Choosing your own keys comes later.") is the key list (2026-10-25): groups in two
+    columns, Camera, Time and Windows, then Views and Tools.
     - Each entry is what the player does, with its keys on the hover cards' stone keycaps
       at its right. A chord's keys are joined by a plus ("Shift + Wheel"); alternatives
       read "or" ("W A S D or Arrow keys"), or "/" when they pair with the entry's "raise /
@@ -2062,20 +2136,38 @@ colony is saved, loaded, started anew and left.
       do. Esc is read from the input map too (`ui_cancel`) and written "Esc". The mouse
       and the words "Arrow keys" (each move action's second key) are named as they are.
     - Lines never break after a number or a slash ("1 level", "1 / 4 levels").
+    - **A group may be a setting** (2026-11-24). Two stand under Camera, in the first
+      column, each with its name as the group's heading:
+      - **Invert right drag:** its line ("Dragging sideways turns the view; up and down
+        tilts it. Choose which goes the other way."), then its choices as blocks across the
+        column, Off (the default), Turn, Tilt and Both.
+      - **Right drag speed:** a slider across the column with its percentage in hay at its
+        right, 10% to 200%, 100% by default. It has no line: its name says it.
+      - What they do is in doc 21, "Invert right drag" and "Right drag speed".
+      - They stand in the list, not as rows across the top, because the first column is
+        the shorter one. As a row, Invert right drag alone made the window 108 px taller on
+        every tab at 1920×1080, with no room to spare. In the list the two cost nothing at
+        1920×1080 and below, and 16 px on large screens, where the first column is now the
+        taller by that much.
+      - The key list's data names them (`{"setting": "invert_orbit"}` among a column's
+        groups in `controls.json`). A setting's name, line, and choices or range come from
+        `VideoSettings` (section `controls` in `data/video/video_settings.json`), which
+        keeps the choice in `user://video.cfg`: one with a `step` shows a slider, any other
+        its choices. Another setting for this tab is one more such group.
+      - Where the rows drop their lines, a setting drops its own, which becomes its tooltip.
   - **Along the foot:** Back, "Esc goes back to the menu", and Restore defaults, which
-    resets the open tab only. Controls has nothing to restore, so it has no Restore
-    defaults.
+    resets the open tab only: on Controls, the right drag's two settings.
   - **The page follows** AmbientAudio's and VideoSettings' `preferences_changed`, whoever
     changed them.
   - **Sizes.** Every row takes the tallest row's height, and the inset keeps one size on
-    every tab, the tallest one's, so switching never resizes the window (1100 × 1037 at
-    7680×2160 at 100%, set by the key list). When the settings' rows (Audio, Interface and
-    Video) do not fit (1280×720, and every small screen), they drop their lines, which
-    become their tooltips. Only a tab that still does not fit scrolls: the key list, on
-    screens under about 810 px tall.
+    every tab, the tallest one's, so switching never resizes the window (1100 × 1215 at
+    7680×2160 at 100% and 764 × 942 at 1920×1080, set by the key list; measured
+    2026-11-24). When the settings' rows (Audio, Interface and Video) do not fit (1600×900
+    and shorter), they drop their lines, which become their tooltips. Only a tab that still
+    does not fit scrolls: the key list, on screens under about 970 px tall.
   - **Keyboard.** Focus starts on the open tab's first control: the Ambience slider, the
-    chosen UI scale, the chosen Display block, or the Controls tab itself. The arrow keys
-    move between the controls and move a slider in focus.
+    chosen UI scale, the chosen Display block, or the chosen Invert right drag block. The
+    arrow keys move between the controls and move a slider in focus.
 - **Questions.** Load, Replace, Delete, New game, Quit to main menu and Exit ask first, in a
   question in front of the menu; Load, New game, Quit and Exit say how long ago this colony
   was last saved. Cancel, ✕ or Esc closes a question, which defaults to Cancel.
@@ -2297,9 +2389,19 @@ in, Fine is green, Masterwork violet and Legendary gold. The colours are `tile` 
   `ItemQuality.tile(ItemQuality.tier_of(make))` as the item's `tile`.
 - **The word is always near.** A good's name leads with its tier's word wherever the name is
   shown, on hover included, and a row that shows tiers side by side names each under its
-  tile. A Standard good has no word. So the colour is never the only sign: for the common
-  kinds of red-green colour blindness Poor on the dwarf sheet's tile and Fine on
-  Inventory's and Place's are near (doc 318, "The mark's sheets").
+  tile. A Standard good has no word. So the colour is never the only sign, and it must not
+  be: for the two common kinds of red-green colour blindness three pairs are near. Poor on
+  the dwarf sheet's tile and Fine on the DEV stamper's are 10 apart in Lab, and Fine on
+  Inventory's and Place's 15, where under about 10 is easy to confuse; with full colour
+  vision the nearest pair (Poor on the dwarf sheet's tile) is 25 apart. Measured 2026-11-22
+  (doc 318) by passing each colour through a standard model of each kind: a model, not a
+  test with players. In each of those places the word stands beside the tile (in the tool's
+  name on the Equipment tab, under the tile on the stamper, the Inventory board and Place's
+  row) and must stay there.
+- **A Standard piece says so in its rows.** A piece that carries quality has a Quality row in
+  its panel when it is Standard too ("Standard", between Material and Appeal;
+  `CraftMaterials.inspection_rows`); its name, its tile and its appeal badge read as they did
+  before quality.
 - **No dimmed tile beside a tier.** A dimmed tile means a good the colony lacks or a store
   refuses. Poor's grey is close to it, so a grid that shows tiers dims nothing.
 - **The room's Appeal tab has two sets of colours.** Its word scale is violet, grey, orange and
@@ -2657,7 +2759,7 @@ only: the open ground counts for nothing, so a hall needs a door to count.
     Grand).
 - **What adds:** each piece the room holds by its design and wood, as Place and the compact
   panel show it (a log bed 3, a table 1, doors 2 to 4, a torch 0.5; pine +0 up to
-  applewood +2). The hearth and the settlement flag add 2. A piece is the room's as "In
+  applewood +2). The fire stone and the settlement flag add 2, the hearth 4. A piece is the room's as "In
   this room" counts it; a door counts in each room it seals.
 - **What takes away:** each pile of loose goods lying in the room, 1, and each storage
   cell holding goods, ½. Plans and bare rock take nothing. Goods on storage furniture take nothing,
@@ -2931,7 +3033,8 @@ matched by the key's place on the keyboard, so they sit in the same place on eve
 - **Esc** is Godot's own `ui_cancel` action; what it finishes is decided in one place (the
   game menu, above, "Esc's order").
 - **Fixed in code:** the mouse (doc 21), and the tools' Shift, Alt and Ctrl with the wheel or
-  a drag.
+  a drag. Which way the right drag turns and tilts, and how fast, are the player's (doc 21,
+  "Invert right drag" and "Right drag speed").
 - **Still named in words:** the tool bar's hints (`data/ui/tool_bar.json`), its hover
   cards (each tool's `tool_bar_state`) and a few tooltips say "R", "Q / E", "Tab" and "F"
   as text. A changed key has to be changed there too.
@@ -2941,7 +3044,7 @@ matched by the key's place on the keyboard, so they sit in the same place on eve
 
 | Panel | Contents |
 |---|---|
-| Place | **42 entries** from `data/ui/place_catalog.json`. Storage: Tool rack, Raw materials crate, Finished goods pallet, Food shelf. Dining: Plank dining table, Log stool, Stone stool, Plank bench. Food: Drying rack, Mushroom rack. Recreation: Board-game table. Lighting: Log torch, Campfire. Room furnishings: Settlement flag, Log door (2 wide), Log door (3 wide), Double log door (4 wide), Rudimentary hearth, Log bed. Workshops: Crude workbench, Carpenter's bench, Mason's bench, Basic smelter, Anvil stone. Access: Ladder section, Log fence post, Log gate. Water: Wet stone, Dry stone. Plants: blueberry, elderberry and wild-strawberry bushes, their three cuttings, four tree seeds and three wildflower shapes. Click an available tile to begin placing immediately; a dwarf fetches the packed item and installs it. Installed pieces retain **📤 Uninstall**. Crafting shows an unavailable dash until production exists. |
+| Place | **43 entries** from `data/ui/place_catalog.json`. Storage: Tool rack, Raw materials crate, Finished goods pallet, Food shelf. Dining: Plank dining table, Log stool, Stone stool, Plank bench. Food: Drying rack, Mushroom rack. Recreation: Board-game table. Lighting: Log torch, Campfire. Room furnishings: Settlement flag, Log door (2 wide), Log door (3 wide), Double log door (4 wide), Fire stone, Hearth, Log bed. Workshops: Crude workbench, Carpenter's bench, Mason's bench, Basic smelter, Anvil stone. Access: Ladder section, Log fence post, Log gate. Water: Wet stone, Dry stone. Plants: blueberry, elderberry and wild-strawberry bushes, their three cuttings, four tree seeds and three wildflower shapes. Click an available tile to begin placing immediately; a dwarf fetches the packed item and installs it. Installed pieces retain **📤 Uninstall**. Crafting shows an unavailable dash until production exists. |
 
 Action menus open 8 px above their dock button and keep clear of the compact panel and
 the time and view controls (see "Sizes, states and menus" under "Floating Dock"). Place
@@ -3042,6 +3145,13 @@ is its own.
   of zone needs no line in the others.
 - **The owner's tool-bar line** reads the tool's `dragging`, `preview`, `hover`,
   `hover_reason`, `pointer` and `drag_rect()`.
+- **With no tool on,** the object explorer asks each of its click tools
+  `try_select_zone_at_screen(screen_pos)` by name, behind `has_method`, before it selects the
+  bare ground (`ObjectExplorerController.select_at_screen`). A zone system that loses the
+  function fails nowhere: a click on its zone selects the ground instead (the shared tool once
+  left the name out, and nothing failed). `FishingTest` clicks a zone with the tool off and
+  names the three scripts that must answer (`FishingSystem`, `FarmingSystem`,
+  `StockpileDesignationController`).
 - **A new zone-type tool** uses this one. Do not copy a neighbour's (CLAUDE.md, "Code: one
   job, one way").
 
@@ -3063,6 +3173,10 @@ separate check made when a deposit is reserved.
   does not imply Oak Stave, acorns or other wood.
 - A selected category also covers future items with its tag, including goods the
   colony has never gathered.
+- A store keeps the categories its save holds (`restore_filter` assigns them as saved), so a
+  store saved before a category existed, or before its furniture took one, refuses that
+  category until **All** is pressed. Seen when metal joined the finished goods pallet
+  (2026-11-12): pallets already placed took furniture only.
 - Exceptions persist. Clicking a category replaces that category's exceptions.
 - **All** restores every default category and clears exceptions; **None** empties all
   three arrays.
@@ -3114,15 +3228,15 @@ Stonehearth's stockpile filter. Its band names the zone ("Storage Zone 2").
 - **Storage furniture** (doc 294, the tool rack and the raw materials crate; doc 296, the finished goods pallet; doc 299, the food shelf) opens the same
   window from the Storage button in its own window, or from Inventory's Locate in storage. The
   band names the piece, and the good it keeps when narrowed to one. The filter is one grid of its
-  own goods' pictures (the tools; the crate's raw goods; the ten foods dwarves eat), ✓ while kept;
+  own goods' pictures (the tools; the crate's raw goods; the foods dwarves eat, twenty-one today), ✓ while kept;
   a click keeps one or stops ("Click a good to keep it here or not."). It counts its goods: "Used
   2 / 3 hooks" on the rack, one tool to a hook, and "Used 9 / 12 goods" on the crate, whose bar says
   on hover "3 goods to each of its quarters." The food shelf counts places and goods, "Used 4 / 6
   places · 96 goods", since a crate holds up to 24, and its bar says "One crate of food to each of
   its places." The finished goods pallet counts the same way, "Used 3 / 4 quarters · 5 goods",
-  since a quarter holds three metal goods or four planks, or one crate of up to 24 log torches
-  (doc 62), and its bar says "One packed piece,
-  three metal goods or four planks to each of its quarters." It has no Remove zone: the piece's own window uninstalls it, and the storage window
+  since a quarter holds three copper bars or four planks, or one crate of up to 24 copper nails
+  or log torches (doc 62), and its bar says, from its `slot_good`, "One packed piece, three
+  bars, a crate of nails or four planks to each of its quarters." It has no Remove zone: the piece's own window uninstalls it, and the storage window
   closes once the piece is gone (2026-11-09: it stayed open, and its edits were lost).
   - **The owner's rule for every container** (2026-10-23, after Stonehearth's supply shelf,
     `tmp/ui_review_20261023/stonehearth/15_supply_shelf*`): each type accepts only certain
@@ -3251,8 +3365,9 @@ button to press. Tips ("Tips" below) and the How to play book followed it.
   tool being on, open tasks of a type, goods by id or by item tag, furniture standing or planned,
   craft orders, and the biggest storage zone. A step is never done by pressing a button, so one
   done early ticks itself and nothing can lock. To add, remove or reword a step, edit the JSON.
-- **The card** is a toast-frame slab on the left edge, a third of the way down, in the settlement
-  family, on its own layer (21: above the dock, under the windows, so a window opened to follow a
+- **The card** is a toast-frame slab on the left edge, a third of the way down the room the dock
+  leaves over itself, in the settlement family, on its own layer (21: above the dock, under the
+  windows, so a window opened to follow a
   step covers it). Header: "First steps", the count ("3 of 8"), a fold key and ✕. The steps are
   marks and lines, a done step moss-ticked and muted, the ones to come dim; the step to do now is
   open: its line, its `how` in a few words, the pictures of the buttons to press (the dock's
@@ -3260,9 +3375,26 @@ button to press. Tips ("Tips" below) and the How to play book followed it.
   header and the step to do. Sizes go by screen height as the toasts do: large from 1300 px
   (400 px wide), medium to 650 (330), small below (270). It shows nothing of its own: `FirstSteps`
   hands it a view (`view()`: its words, its steps, whether it is folded or finished) and the
-  card answers with `show_me_requested`, `fold_requested` and `hide_requested`.
+  card answers with `show_me_requested`, `fold_requested` and `hide_requested`. The card cannot
+  be dragged, and whether it is folded is not kept between sessions.
+- **The card keeps clear of the dock.** The dock tells it its top, as it tells the windows
+  (`fit_above_dock`), and the card stands at least 8 px over it, never nearer the screen's top
+  than its side margin.
+  - **From 1280 × 720 up** it is also clear of the Orders and Zones shelf, whatever step is
+    open (`FirstStepsTest` hands the card every step), and of the tool bar on the dock (with
+    Chop trees on, 13 px under the tallest card).
+  - **At 960 × 540** there is not the room for all of them. The card lies over the top of an
+    open shelf's tiles for its tallest steps, and over the left end of the tool bar's upper
+    edge.
+  - **With a shelf open and a tool on,** the tool bar rises over the shelf, and its left end
+    lies under the card at 1280 × 720 too.
+- **The dock's buttons are named while the card shows** (the owner's choice of 2026-11-26, from
+  the plan of 2026-11-22): each button's own name under its picture, in a dock taller by that
+  line. The names come and go with the card: finished, hidden by ✕, set to Hide, or a colony
+  past its windows. The rules are in the dock's section, "Names under the pictures".
 - **The ring** is a hay outline with the dock's cut corners that breathes round the button to
-  press. `DockUI.guide_button(dock_id, entry_id)` says which: the entry's tile on the Orders and
+  press, and round its name with it while the dock's buttons are named.
+  `DockUI.guide_button(dock_id, entry_id)` says which: the entry's tile on the Orders and
   Zones shelf, or its button in a menu (Craft's Rudimentary, Colony's flag), while that is on
   screen, else the dock's own button. A step's `points` say what to ring, the first whose `when`
   holds: the crafting steps ring Craft while nothing is made, nothing while a dwarf makes it,
@@ -3273,7 +3405,10 @@ button to press. Tips ("Tips" below) and the How to play book followed it.
   (`SurfaceFloraSpawner.get_trees`, `SurfaceDetailManager.nearest_for_tool`), or to the flag.
 - **A dwarf says each step done:** an event line (`first_step_<id>` in `event_log.json`, and the
   chapter's `done_line` after its last: `first_steps_done`, `first_newcomers_done`) with the step's picture, said by a dwarf of the colony, who
-  Locate follows in Events. The founding has its own toast, so planting the flag has no line.
+  Locate follows in Events. The founding has its own toast, so planting the flag has no line:
+  a step with `praise` false is ticked without one. Who says a line is chosen by the line (a
+  hash of the line's code over the colony's dwarves, `FirstSteps._speak`), not at random, so one
+  line always falls to the dwarf in the same place on the roster.
 - **Chapters** (doc 320). The steps come in two chapters, each with its title, its window (`max_age_days`
   after the founding), the finish the card shows and a line a dwarf says (`done_line`); a step names its
   chapter, or belongs to the first. **First steps** is the eight above, in a window of 6 days (about 72
@@ -3289,34 +3424,43 @@ button to press. Tips ("Tips" below) and the How to play book followed it.
   colony is its past, not news: what the colony had done is ticked in silence, and a chapter done at that
   look is passed over. The card's title wraps in what the count and the keys leave, so a long title
   keeps the card's width.
-- **When it shows:** while a chapter's window is open and its steps are not all done, and while
-  Settings → Interface → **First steps** is Show (`VideoSettings`, default on). ✕ and finishing the
-  last chapter set it to Hide, for every later colony; a finish stays twelve seconds first. A colony older
-  than both windows, or done when it loaded, shows nothing, and nothing is said on loading what it had
-  done.
-- **Progress** is kept in `user://first_steps.cfg` under the settlement's name, founding day and
-  world seed, never in the save (so no save ends), and a step done stays done after its evidence
-  is used up.
+- **When it shows:** in every new world, while a chapter's window is open and its steps are not all
+  done. A finish stays twelve seconds; then the next chapter comes or, after the last, the card goes.
+  A colony older than both windows, or done when it loaded, shows nothing, and nothing is said on
+  loading what it had done.
+- **✕ hides it for this colony only.** A toast says "First steps are hidden for this colony.
+  Menu, then How to play, has them to read." Nothing brings the card back there but a save from
+  before the ✕, and the next new world starts with it again.
+- **The setting only means never** (the owner's choice of 2026-11-26). Settings → Interface →
+  **First steps** (`VideoSettings`, default Show): set to Hide, no colony shows the card; set to
+  Show, each colony runs its own. Only the player sets it: ✕ and finishing the last chapter leave
+  it alone. One line of `FirstSteps` decides whether the card shows: the setting, then the colony.
+- **Progress is saved with the colony,** in the save's `first_steps` section: the steps ticked
+  (`done`) and whether ✕ hid the card (`closed`). A load brings both back, and a step done stays
+  done after its evidence is used up. Nothing is kept in the player's own files. The save's check
+  takes a save without the section, so saves from before it still load; such a colony's card
+  starts from what the colony shows (doc 13, the save spec).
 - **The flag tool starts by itself** in a new world, three seconds after the maps are ready, with
   the tool bar's "Click where your camp should stand". Not while a save loads and not without a
   screen. Esc ends it, and it is not offered again.
-- **Not built:** names under the dock's icons while the card shows. The card's pictures of the
-  buttons and the ring do that work without moving the dock.
 
 ## Tips
 
-A tip is a short word at the moment a player is stuck, shown once to each player (doc 319, step 2;
+A tip is a short word at the moment a player is stuck, shown once in each colony (doc 319, step 2;
 the plan's step 1 is "First steps" above). `GuideTips` (`scripts/systems/GuideTips.gd`, a scene
 system beside `FirstSteps`) reads `data/guide/tips.json` (its `_note` is the reference), asks
-`GuideFacts` the colony's facts once a second, and shows a tip when its moment has lasted.
+`GuideFacts` the colony's facts, and shows a tip when its moment has lasted. It
+looks once a second for a colony's first four days and every five seconds after
+(`check_seconds`, `slow_check_seconds` and `fast_days` in `tips.json`), since the tips left by
+then are the rare ones, and stops looking once every tip has been seen.
 - **The eight:** `drag_zone` (two zones of one tile: "A storage zone is a box. Hold the button and drag
   to make it bigger. Undo takes the last one back."), `loose_goods` (goods on the ground, no store),
   `storage_full` (goods on the ground, every store full: a zone holds one good to a tile),
-  `idle_dwarves` (two idle for a minute: two of a colony's three), `dark_camp` (night, no campfire or hearth) and
+  `idle_dwarves` (two idle for a minute: two of a colony's three), `dark_camp` (night, no campfire, fire stone or hearth) and
   `no_food` (a day old, no food of any kind) and `no_room` (a visit of newcomers has stood open with the
   welcome wanting for a minute: "A traveler came to the camp and could not stay. A spare bed, food in store
   and happy dwarves bring newcomers.", the ring on Craft's Rudimentary; the fact `traveler_waiting`, doc
-  320; quiet, like the rest, while the First steps card shows, which says the same in its second chapter),
+  320; quiet while the First steps card shows its second chapter, which says the same),
   and `pet_cat` (a dwarf holds the thought of a play with the colony's cat: "Your dwarves pet the cat when
   they have a moment. Select it to see who it likes best."; the fact `pet_played`, doc 321 step 3; no
   button and no ring, and no chapter of the card repeats it, so it is told while the card shows; the card
@@ -3325,15 +3469,23 @@ system beside `FirstSteps`) reads `data/guide/tips.json` (its `_note` is the ref
   the toast's width, 12 s), with the picture of the first button its `points` name, and the ring
   (`GuideRing.aim`) round that button for 20 s, the tip's Show me. The ring is put away once the
   button is pressed. A tip with `ring` false (the one-tile zone: the Storage tool is already in
-  hand) has no ring. A tip is never in Events and never in the save.
+  hand) has no ring. A tip is never in Events; the save keeps only which tips a colony was told.
 - **When:** every `when` fact holds and no `unless` fact does, without a break, for `hold_seconds`.
   A condition is a fact with `min` (default 1) and `max` (then `min` defaults to 0, so `max` 0 asks
   for none). One tip at a time: not before 60 s of the colony's life, and 120 s between two; an
-  `urgent` tip skips both. Tips are quiet while the First steps card shows, unless a tip says
-  `quiet_while_steps` is false. The times count the system's own ticks, not game time.
-- **Once for each player,** kept in `user://tips.cfg`, for every colony. Settings → Interface →
-  **Tips** (Show or Hide, default Show; `VideoSettings`) switches them off, and deleting the file
-  brings every tip back.
+  `urgent` tip skips both. A tip is quiet while the card on show says the same thing. Each
+  chapter in `first_steps.json` lists the tips it repeats (`tips`: the first chapter five, the
+  second `no_food` and `no_room`), and `FirstSteps.says_tip` answers. A tip that says
+  `quiet_while_steps` is false is never quiet (the one-tile zone's). Quiet for the whole card
+  would have silenced every tip for the second chapter's 40 days. The times count the system's
+  own ticks, not game time.
+- **Once in each colony,** saved with it in the save's `tips` section (`seen`): a load does not
+  tell a tip twice, and every new world is told each tip again. Nothing is kept in the player's
+  own files. The save's check takes a save without the section, as it does `first_steps`; such a
+  colony is told every tip once more.
+- **The setting only means never** (the owner's choice of 2026-11-26). Settings → Interface →
+  **Tips** (Show or Hide, default Show; `VideoSettings`): set to Hide, no colony is told a tip;
+  set to Show, each colony has its own.
 - **To add a tip,** add it to the JSON. A condition on something the facts do not yet answer is a
   new fact: one line in `GuideFacts` and its name in `FirstStepRules.FACTS` (the test checks the
   data against that list).
@@ -3358,7 +3510,7 @@ do on them.
   and it scrolls where the screen leaves less room, which short screens do. The topic last open is
   open again on the next visit.
 - **The topics,** in the data's order: First day (the First steps card's eight steps once more,
-  with why each is worth doing, and how to hide the card and bring it back), Getting about (the
+  with why each is worth doing, and how to hide the card for a colony), Getting about (the
   camera, clicking to see, pause and speed, the slice, the views, Events and Inventory), Orders,
   Storage, Crafting (Craft, Rudimentary, the crude workbench, Place, Blacksmiths, the copper trades
   and Rangers), Rooms, Food and Dwarves (whose last rows are Newcomers, which says what brings a traveler and
@@ -3383,6 +3535,11 @@ do on them.
 - **To add or change a topic or a row** is an edit to the JSON. `HowToPlayTest` fails when a
   picture does not resolve, a key is not an input action or one of the Controls tab's mouse words,
   a title is too long for its tab or a line too long to read.
+- **Keep it true.** The page says only what the game does today, so a change to a trade, a room
+  type, a food, a menu entry or the first steps changes its row in `how_to_play.json` in the
+  same piece of work. `HowToPlayTest` catches a picture or a key that no longer resolves and a
+  title or a line that is too long (a tab's title 14 letters, a row's title 29, a line 280); it
+  cannot catch a sentence that has stopped being true.
 
 ## Toasts and the event log
 
@@ -3396,15 +3553,15 @@ goes: a cell, or the dwarves concerned.
   - A caller posts `EventLog.post(kind, line, fields, options)` or
     `raise(key, line, fields, options)`. Fields are numbers, proper names (a dwarf, the
     settlement) and ids: an item, a crop, a profession, a season, an arrival, a map edge,
-    a place (`ground`, `storage`, `stockpile:<number>`, `piece:<furniture id>`).
+    a place (`ground`, `storage`, `stockpile:<number>`, `piece:<furniture id>`), a kind
+    of job (a task type's name, worded by `jobs` in the form its count takes).
   - The words are in `event_log.json`'s `lines`: `text`, an optional `detail` (the second
     line) and an optional `past`, each a whole sentence with `{named}` fields, or its
     forms by `{count}` (`one`, `other`). `places` words a place code.
   - EventLog is the one place that turns an entry into words. The copies it hands to the
     toasts and the Events window carry the built `text` and `detail`; the save holds the
-    code and fields. The line codes are `cavern_found`, `flood`, `season_came`,
-    `food_short`, `promoted`, `arrived`, `founded`, `founded_with`, `food_rotted`,
-    `food_going_bad` and `crop_late`.
+    code and fields. The line codes are the keys of `lines` in `event_log.json`, 42 of
+    them on 2026-11-26; a save that names another is refused (`EventLog.line_codes`).
 - **What lands:**
   - arrivals, from WorldEventDirector once a group has finished arriving ("3 deer have
     arrived from the east."), with the species' head and the place inland where the
@@ -3423,7 +3580,12 @@ goes: a cell, or the dwarves concerned.
     spoilage pass, one line for each food in each place, with the food's picture and the
     stack's place ("Blueberries in Stockpile 1 are going bad: less than a day left.",
     "24 blueberries rotted in Stockpile 1.", "5 apples rotted on the ground."). They are
-    plain warning entries, not pinned.
+    plain warning entries, not pinned;
+  - a job no dwarf can walk to (2026-11-26; doc 31, "No way found"): "No way found to a
+    tree marked for felling.", with the job's place and the advice "No dwarf who may do
+    this work can walk there. Build a way, or cancel it." Jobs of one kind found within a
+    few seconds share one line with a count. A plain warning, not pinned: the job goes on
+    reading "No way found" in its own window for as long as it waits.
 - **Warnings stay pinned** by their key until resolved: the food warning once no dwarf
   is short, rising water once it has not spilled for `flood_hold_hours` (3 in-game
   hours). Raising a standing warning again updates its line, fields and place without a
@@ -3494,9 +3656,11 @@ moment it lands, and the player's own messages.
 ## Labor Assignment — live first pass (2026-10-09)
 
 **Colony → Labor** opens the Work view of Colony Dwarves. Haul, Gather, Mine,
-Build, Craft and Fish (doc 289) checkboxes control each real dwarf. A box whose work the
-career can't do is disabled and keeps its setting (doc 41): Workers and Rangers craft, only
-Rangers fish, and a Ranger's Gather, Mine and Build stay off (doc 292). The note beside
+Build, Craft, Fish (doc 289) and Farm (doc 309) checkboxes control each real dwarf
+(`work_permissions` in professions.json). A box whose work the
+career can't do is disabled and keeps its setting (doc 41): Workers, Rangers, Carpenters,
+Stonemasons and Blacksmiths craft, only Rangers fish, only Farmers farm, and a Ranger's
+Gather, Mine and Build stay off (doc 292). The note beside
 them gives a specialist's focus ("Mining focus", "Fishing focus") or that its work is off.
 Transport inside an allowed job and automatic rest are independent of those
 checkboxes. Overview retains its activity/cargo/rest display. **Change profession**
@@ -3539,7 +3703,7 @@ dimmed while the career is planned. The career map is the Professions window
   Waiting for tool; the dwarf asleep: RESTING; on a ladder: ON A LADDER and Waiting for solid
   ground); the profession's
   next planned tool, pointing to the Equipment tab; retained experience and, for a career
-  that earns it (the Miner, the Ranger, the Carpenter, the Stonemason and the Blacksmith), the level rewards,
+  that earns it (every trade: the Miner, the Ranger, the Carpenter, the Stonemason, the Blacksmith and the Farmer), the level rewards,
   how it is earned and the bar;
   and a warning when the career's own work is unticked in Labor.
 - **Acting.** Promote, Resume and Return to Worker work while paused; a tool collection

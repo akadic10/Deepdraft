@@ -129,7 +129,7 @@
       "entry_distance": [60, 140],
       "entry_hours": [8, 14],
       "arrive_distance": 8.0,
-      "search_nodes": 4000,
+      "search_nodes": 16000,
       "keep_away": 30.0,
       "welcome": {"beds_each": 1, "mood_step": 2},
       "group_by_population": [[0, 1], [6, 2], [12, 3]],

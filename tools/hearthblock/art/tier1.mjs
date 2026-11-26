@@ -985,7 +985,8 @@ export function packedCrate() {
   return v;
 }
 
-// ── Hearth: a split boulder, body inside -16..16 x 0..27 x -16..16; the fire faces +Z ──
+// ── Fire stone: a split boulder, body inside -16..16 x 0..27 x -16..16; the fire faces +Z ──
+// The small room's fire, called the Rudimentary hearth until 2026-11-24 (doc 324).
 // The fire-back the owner picked on 2026-10-29 (doc 279), since 2026-11-11 one boulder in worked
 // stone (the owner's pick of three): its foot fills the back, its body and crown out of line with
 // it, a great lump against its left flank coming forward beside the fire and a low toe at its
@@ -1005,7 +1006,7 @@ function hearthAsh(v) {
 function scorch(v) {
   v.paint(-10, 10, 1, 3, -11, 8, 'soot'); v.paint(-11, 11, 1, 3, -9, 6, 'soot');
 }
-export function hearth() {
+export function fireStone() {
   const v = new Vox();
   stoneBlock(v, -11, 12, 0, 3, -11, 13, 4, 'stone_fresh');               // the piece split away: the hearthstone,
   stoneBlock(v, -10, 11, 0, 2, -10, 12, 4); stoneBlock(v, -10, 11, 2, 3, -10, 12, 4, 'stone_skin_top');   // its broken edge fresh
@@ -1031,6 +1032,49 @@ export function hearth() {
   v.paint(-6, 7, 3, 10, -11, -10, 'soot'); v.paint(-3, 6, 10, 12, -11, -10, 'soot');      // and smoke-black behind the flame,
   v.paint(0, 5, 12, 14, -11, -10, 'soot');                               // drifting as smoke does
   v.paint(-9, -8, 3, 12, -10, 1, 'soot');                                // and on the lump's face toward it
+  return v;
+}
+
+// ── Hearth: 4 x 1 against a wall or in a recess, inside -32..32 x 0..48 x -8..8; the fire faces +Z ──
+// The hall's fire, which keeps its own fuel (doc 324; the owner's idea and go-ahead, 2026-11-24).
+// Great stones, the plainest of three looks: two jambs of stones stood one on another, out of
+// line with each other, one stone wedged under the lintel's right end, and one long lintel laid
+// across, a doorway for a fire. It is as tall as a dwarf's reach (three blocks) and one block
+// deep, so it fills a recess dug four wide and three tall and sits flush with the wall; against
+// a flat wall it stands a block proud, its jambs' sides in weathered skin. Between the jambs the
+// fire burns on a hearthstone against a fire-back split flat, smoke-black behind the flame and
+// up onto the lintel. No wood of its own: the burning piece and the fuel waiting beside it are
+// the real goods workers bring (`kept_fire` in hearth.json places them). The animated flame
+// (inside X -12..12, Y 8..35, Z -6..7) burns before the fire-back, so those cells stay empty.
+function hearthBed(v, x, y, half) {
+  v.paint(x - half - 4, x + half + 4, y - 1, y, -5, 6, 'soot');           // the hearthstone scorched round the ash
+  v.cut(x - half, x + half, y, y + 1, -5, 5, 3, 'ash');
+  v.paint(x - 5, x + 6, y, y + 1, -3, 3, 'char'); v.paint(x - 9, x - 5, y, y + 1, -1, 2, 'stone_dark'); v.paint(x + 6, x + 9, y, y + 1, -3, 0, 'stone_dark');
+}
+// Smoke-black up the fire-back at z, wide at the fire and narrowing to `top`.
+function hearthSmoke(v, x, y0, top, z) {
+  const reach = top - y0;
+  v.paint(x - 13, x + 14, y0, y0 + Math.round(reach * 0.45), z, z + 1, 'soot');
+  v.paint(x - 9, x + 11, y0 + Math.round(reach * 0.45), y0 + Math.round(reach * 0.75), z, z + 1, 'soot');
+  v.paint(x - 5, x + 8, y0 + Math.round(reach * 0.75), top, z, z + 1, 'soot');
+}
+export function hearth() {
+  const v = new Vox();
+  const lintel = 38, top = 48;
+  v.box(-21, 21, 3, lintel, -8, -5, 'stone_fresh_dark');                 // the fire-back, split flat
+  stoneBlock(v, -31, 31, 0, 2, -5, 8, 2); stoneBlock(v, -31, 31, 2, 3, -5, 8, 2, 'stone_skin_top');   // the hearthstone,
+  v.paint(-12, 14, 1, 3, 7, 8, 'stone_fresh'); v.paint(-26, -19, 2, 3, 7, 8, 'stone_fresh');          // its front edge as it broke
+  v.box(-21, 21, 0, 3, -8, -5, 'stone_skin_dark');
+  stoneTier(v, -32, -19, 0, 21, -8, 8, 2); stoneTier(v, -32, -21, 21, lintel, -8, 6, 2);   // the left jamb: two stones,
+  stoneTier(v, 20, 32, 0, 15, -8, 7, 2); stoneTier(v, 18, 32, 15, lintel, -8, 8, 2);       // the right jamb, out of line with it
+  v.paint(-20, -19, 3, 20, -4, 7, 'stone_fresh'); v.paint(18, 19, 15, lintel - 1, -4, 7, 'stone_fresh');   // their faces to the fire, split
+  stoneTier(v, 11, 18, lintel - 6, lintel, -8, 8, 2);                    // one stone wedged under the lintel's end
+  stoneTier(v, -32, 32, lintel, top, -8, 8, 2);                          // the lintel: one long stone across
+  v.paint(-20, 18, lintel, lintel + 1, -5, 8, 'stone_fresh');            // its underside fresh
+  v.box(9, 10, lintel + 3, top, 2, 8, null); v.paint(9, 10, lintel + 2, lintel + 3, 2, 8, 'stone_cleft');   // a crack down from the top
+  hearthBed(v, 0, 3, 12);
+  hearthSmoke(v, 0, 3, lintel, -6);
+  v.paint(-6, 9, lintel, lintel + 1, -5, 8, 'soot'); v.paint(-3, 7, lintel + 1, lintel + 4, 7, 8, 'soot'); v.paint(0, 5, lintel + 4, lintel + 6, 7, 8, 'soot');   // a stain on the lintel
   return v;
 }
 

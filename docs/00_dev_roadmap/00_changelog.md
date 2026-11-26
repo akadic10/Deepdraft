@@ -9,6 +9,453 @@ milestone doc link, and whether the owner should restart Play or reload the proj
 
 ---
 
+**Your eighteen answers, built (2026-11-26):** From the owner, on the eighteen decisions of the entry below: "R1 A /
+R2 A / R3 A / R4 A and let's plan to build the see through water / R5 A / R6 A / R7 I want the cellar / R8 A / R9
+A / R10 A / R11 A / R12 A / R13 A / R18 A", then "R14 A / R15 A / R16 A / R17 A". Unplayed. **Restart Play.** The
+starter settlement was rebuilt and is in the Load list; the save it replaced is in
+`tmp/starter_settlement/replaced/`. No save ends.
+- **Kept as built, on the owner's word:** the cliff passes and the summit without one (R1, R2), the names Fire
+  stone and Hearth (R3), the best crafter's rule and where the tiers sit (R5, R6), the pace of growth (R8), a
+  tired dwarf leaving a far fire cold (R11), woodland plants picking new trees each time (R13), the card's second
+  chapter (R15) and the drawn current as an average (R17).
+- **Newcomers look further for a way in (R9).** A traveler now searches four times as far from each place it
+  tries, 16,000 cells of ground where it searched 4,000, still at 2 ms a frame. At the starter settlement as it
+  stood in the season runs, the spring visit that ended "A traveler looked for a way to the camp and found none"
+  now walks in at its third try; with today's crossing it already did. A visit that finds no way at all looks
+  for about a minute and a half before Events says so (doc 51, "The way in").
+- **The cat may always take a stored fish (R10).** It left the stores alone while the colony held under three
+  days of food, and a hungry cat does not play. Now it takes a fish from storage however little there is, and
+  fishes or hunts only when famished with no stored fish in reach. The Events line about leaving the food to
+  the dwarves is gone (doc 45, "What it eats").
+- **Woodland food at the founding (R12).** When a settlement is founded the season's wild food comes up at once:
+  morels and wild garlic in spring. Until now a new colony's first spring had no wild garlic at all. Events says
+  it, with Locate. Also fixed: a plant could come up in the trunk of a neighbouring old tree that was not yet
+  drawn and vanish when the camera came near (doc 42, "Woodland food").
+- **Planting pays for itself (R18).** A felled mature tree always gives one seed of its kind and an ancient tree
+  always two, for oak, pine, apple and juniper. Before, a planted wood gave back fewer seeds than it took, and
+  wild trees never grow back. A tree's window lists the seed with its logs (doc 42, "Planting Seeds").
+- **The cellar decides the winter (R7).** The owner did not take my advice to wait for a played year. A tile of
+  turnips now gives 6 (4) and a turnip keeps 12 days (15). By the model, brought to today's start of three
+  Workers in spring, a colony of seven to nine with a Ranger and a six-by-six field has no hungry winter day
+  with its harvest in a cool cellar and 14 to 17 of 21 with it in the yard; before, one cellar had 7 hungry days
+  and the best yard 12. A cellar is a room at 11°C or colder, ready before autumn's day 8 (doc 42, "The cellar
+  decides the winter"; `tmp/play_hour_20261126/winter/report.md`). The starter settlement's field is now six by
+  six.
+- **The guide starts again in every new world (R14).** Finishing or closing the First steps card used to switch
+  it off for every later colony, and a tip once seen never came back. Now a colony's ticks, its closed card and
+  the tips it was told are saved with the colony, and Settings → Interface → First steps and Tips only mean
+  never. A colony saved before this starts its card from what it shows and is told each tip once more (doc 23,
+  "First steps" and "Tips").
+- **Names under the dock's pictures (R16),** while the First steps card shows: Orders, Zones, Rooms and the
+  rest, the four views too. The dock is one line taller for it and what stands on it rises with it; a click on
+  a name presses its button. When the card goes, the names go. The card rests a little higher. Sheet for the
+  owner's look: `tmp/play_hour_20261126/dock_names/sheet.png` (doc 23, "Names under the pictures").
+- **The see-through water is planned (R4):** [doc 327](327_see_through_water.md). Nothing is built. Step 1 is a
+  sheet for three calls that are the owner's, and it waits for their "go". The lowland river is left until then.
+- **Three calls of mine,** which stand unless the owner says otherwise after playing:
+  1. The turnip's numbers, 6 a tile and 12 days. I had said I would show them first; under the new rule on
+     decisions I put them in, and they are two numbers to change.
+  2. The seed's numbers, one from a mature tree and two from an ancient one, always.
+  3. The look of the dock's names: 12 px under 72 px tiles on every screen, the four view buttons named too.
+- **Found on the way, not fixed** (`00_todo.md`): a Ranger stopped fishing after day 11 in the played spring,
+  and winter food counts on fish; a field's window names its last sowing day a day late; the Professions page
+  does not follow the taller dock.
+- **Checked:** every test, 274 of 275 with the lint; the one failure is `FishDryingTest`, stale since 2026-11-24.
+  Each build has its own checks, seen failing with its rule switched off. The owner's quicksave and "Spring's
+  end, played by script" both load and play with today's code. The rebuilt settlement passed its own check, and
+  its crossing stands where it stood. Not played by hand; of the pictures I looked at the dock's sheet only.
+
+**The decisions are cut to eighteen, and the 27 milestone docs are retired (2026-11-26):** From the owner, on the
+decisions page: "D8 A", which was an hour of play, the decisions cut down, and the review's call C. Nothing new in
+play but two shown lines put right. **Restart Play** (it is wanted for the entry below in any case).
+- **An hour of play, written out:** `tmp/play_hour_20261126/play_list.md` walks the starter settlement once, in
+  the order things are met, with the four listening pages at the end and a short second list for a new game.
+- **Eighteen decisions are still the owner's,** R1 to R18 in `tmp/play_hour_20261126/decisions.md`, each with
+  what is built, the other way and what a change costs. The 27 milestone docs listed about 430 decisions of mine.
+  Four readers went through every one against the code and kept those that change how the game plays or are
+  costly to change later. Everything else counts as accepted. Four looks and sounds that I picked without the
+  owner (the voice, the chat bubble, the Farmer's art, the hearth) are on the play list for a look or a listen.
+- **The milestone docs 296 to 326 are retired.** Before they went, 63 rules that lived only in a milestone doc
+  were written into the design docs, 24 entries and 15 further bullets of unfinished work into `00_todo.md`, and
+  23 places that sent the reader to a milestone doc for something current were made to stand alone. The files
+  are kept in `tmp/retired_milestones_20261126/`; four of them (323 to 326) were never committed. Code and data
+  comments still cite the docs by number, as they cite other retired milestones, and the changelog's links to
+  the files are dead, as its links to the 155 earlier ones are.
+- **About a hundred stale statements are corrected** in the design docs and the to-do list on the way, the
+  review's seventeen among them: needs and systems that are planned and read as built (thirst, alcohol,
+  tantrums, collapse, the Forge's weapons, visitors, all of doc 52) are marked planned where they stand, and
+  counts and names that had moved are right again (42 blocks, fourteen goods that carry quality, six hats, 535
+  models, a sleep threshold of 0.25). Some twenty comments in code and data are corrected too, and 24 that cited
+  doc 318's sections by name now point at the design docs.
+- **Two lines the player reads:** the finished goods pallet's line on the crafting board said it "waits on the
+  poles" (boards since 2026-11-13), and tilled soil's panel said "(doc 309)".
+- **A new standing rule in CLAUDE.md,** "Decisions: Claude's stand by default": what I choose while building
+  stands once the owner has played the feature without objecting; a piece of work names at most three calls for
+  the owner in its changelog entry, and every other choice goes straight into the design doc as the rule.
+- **The owner's other answers of the day:** "D5 Not Yet", with a question on playing the year faster (answered
+  in `00_todo.md`, "The year by script": about four hours at double speed with the frames uncapped; 4x and 8x
+  gain little more and distort the colony). "D6 Yes": the save "Spring's end, played by script" is in the Load
+  list, dated a minute before the owner's quicksave. "D7 Not now, leave DEV tools on": nothing built, and DEV
+  tools stay on in what friends play (`00_todo.md`, "A safer playtest build").
+- **Checked:** the lint, the job gate (56 of 56) and the crafting tests (32 of 32) again after the comments and
+  the two lines changed. The docs were not read back whole by me: each writer checked the names, keys and
+  numbers it wrote against the code.
+
+**A job nobody can reach says so, and a crossing over the river (2026-11-26):** From the owner, on the decisions
+page: "D3 A". The river stays a barrier that is crossed on built logs. Unplayed. **Restart Play.** The starter
+settlement was rebuilt and is in the Load list; the save it replaced is in `tmp/starter_settlement/replaced/`.
+- **"No way found" on the job.** A marked tree, a bush or any other job that no dwarf who may do it can walk to
+  reads "No way found" in the job list and in its own window. It read "Route search budget exhausted;
+  reachability unknown", or waited without a word (doc 31, "No way found").
+- **Once in Events,** with Locate to the place: "No way found to a tree marked for felling.", and under it "No dwarf
+  who may do this work can walk there. Build a way, or cancel it." Jobs of one kind found within a few seconds
+  share the line: six bushes marked across the river read "No way found to 6 plants marked for harvest." A store
+  with no room is not said this way. In the eight days by script of the entry below it would have spoken nine
+  times.
+- **The starter settlement has a crossing:** ten pine logs, two wide, over the five blocks of river beside the
+  fishing spots, so the thirteen grown trees on the far bank are a short walk from the hall. The plan has a
+  `crossing` entry and the builder finds the place, lays the logs through the Build tool's own rule and fails
+  the build unless a dwarf can walk to the far bank (doc 13, "The starter settlement").
+- **A crossing no longer holds the river back.** Laying it showed the river rising behind it: from 0.8 deep to
+  1.7 upstream and down to 0.55 downstream in four minutes at double speed, and the same with the logs a block
+  higher. The water's levelling stopped at any column with a roof over it, so a deck cut the river in two. Water
+  that runs free under a deck now keeps its level across it; a deck the water reaches still holds a flood, and
+  blocks set in the channel still dam it (doc 33, "Under a deck"). With the crossing in, the river stands as it
+  does without one, 0.73 to 0.86 along the reach in both. Doc 33 had this as an open question since your stone
+  deck of 2026-11-16 held your river.
+- **Three calls of mine,** which stand unless you say otherwise after playing:
+  1. A deck lets a river through while the water runs free beneath it.
+  2. The notice is one plain warning for each kind of job, not a pinned one that stays until the job is done.
+  3. The crossing is two logs wide and level with the banks, beside the fishing spots.
+- **Checked:** the job gate, 56 of 56 with the lint; the water, construction and saves tests, 51 of 51.
+  `TreeFellingTest` has a walled-in tree (its reason, one line in Events, not a second), `EventLogTest` the line
+  and its count, `WaterFlowTest` a river under a deck; each fails with its rule switched off. The river was
+  measured in the rebuilt settlement with and without the crossing (`tmp/far_hauls_20261126/Bridge.gd`,
+  `bridge_fixed.log`, `bridge_without.log`), and the camp drawn once (`tmp/starter_settlement/pictures/4_camp.png`).
+  Not played by hand.
+
+**Wood from far off comes in, and the fires stay lit (2026-11-26, [doc 326](326_far_hauls.md)):** From the
+owner: "continue where we left off last night". The night before I had put eight decisions to them
+(`tmp/decisions_20261126/decisions.md`); I read this as the first of the order I had proposed and no more: the far
+hauls (D1 a) with the tired dwarf's fire (D2 a), then eight game days by script. D3, D5, D6, D7 and D8 were not
+touched and still wait. Unplayed. **Restart Play.**
+- **Goods a long walk from the store are carried in.** In the spring played by script, wood felled 160 to 212
+  steps from the store lay where it fell and the colony was cold from day 7. A long way that one search finds is
+  now kept for five minutes, and the next search between places near its two ends rides it: the way back to the
+  store, the next dwarf's way out and the next load's each cost a few hundred cells where each crossed 6,000 to
+  10,000 afresh (doc 32, "Known ways"). The first far haul is given out after 8 to 10 seconds, where none was in
+  90.
+- **Free dwarves stroll and sit again.** While the game looked for those ways it held every free dwarf still
+  nearly all the time, at 175 of 180 looks in a minute. One long search now advances at a time, and a search past
+  a walk's own size holds nobody: 14 of 21.
+- **A job nobody can reach no longer stops the others.** Six bushes marked across the river were the hidden
+  cause: every free dwarf searched to the limit for each of them, again and again. "No way" is now remembered
+  for a minute, for every dwarf on that ground and for goals beside it. The job still says nothing to the
+  player: that notice is D3.
+- **A tired dwarf leaves a far fire cold.** It lights its bedroom's fire only when a log lies a 64-block walk or
+  less from the fire (doc 34, "Bedtime fires"). In the spring by script that trip was made 91 times, about four
+  game hours each, and lit nothing. A free worker still brings the log at dusk.
+- **A dwarf on a known way may not take the shortest walk.** It joins the kept way, follows it and leaves it
+  near its goal, longer by the two joins at most. A stair or a crossing built since is found within five minutes.
+- **Eight game days by script,** against the same eight days of the spring before (doc 326, "What the eight days
+  showed"): 95 logs carried into the stores against 30, 9 lying out at the end against 74, the nightly fires
+  alight at 96% of the night looks against 53%, the hall at 17.8°C against 9.8°C, no fetch given up for want of a
+  way against 14, and 21 frames over 100 ms against 66. Nobody starved or slept on the ground in either.
+- **What those days showed and this work does not fix:**
+  - *The yard was full.* Its 70 cells take one log or one stone each and 32 held stone, so logs came in only as
+    the fires burnt room for them. The nine left lying wait for room, not for a way.
+  - *A quarter of the hauls begun were let go for a meal or sleep,* 62 of 246 (`00_todo.md`, "Long hauls are given
+    to dwarves about to eat or sleep").
+  - *The wood within reach is used up.* A dwarf can walk to thirteen of the 26 grown trees within 80 blocks of
+    the flag; all were felled in two days and their logs last about twelve. The other thirteen are across the
+    river, and wild trees do not grow back (`00_todo.md`, "Forestry"). A longer run there goes cold for want of
+    trees, not for a fault.
+  - *The walk home is still seen only in its test:* dwarves set down beyond the settlement were given work within
+    half a minute.
+  - *The process's memory grows at the autosaves,* a lead for "A long soak at 30 dwarves" in `00_todo.md`.
+- **Not changed:** saves, so the starter settlement was not rebuilt. The river is still a barrier.
+- **Checked:** job gate 56 of 56 with the lint; every test 274 of 275, the one failure `FishDryingTest`, stale
+  since 2026-11-24. New: `KnownWaysTest` (navigation area) and a case in `DwarfLongWayTest` for the tired dwarf;
+  each rule switched off made its case fail. Nothing was drawn or played by hand. Twelve choices of mine are in
+  doc 326.
+
+**Dwarves find their way home, and a freeze is gone (2026-11-25, [doc 325](325_the_way_home.md)):** From the
+owner, on the game review's first step and then on what it found: "proceed with your recommendation" and "proceed
+with your recommendations". The starter settlement's first spring was played by script, 21 game days at double
+speed (`tmp/season_run_20261125/result.md`). The colony failed with its stores full: six of the seven dwarves
+stood at the foot of the cliff west of the hall, 189 steps from the door, starving. The faults behind it are
+fixed and the season was played again (`result_after.md` beside the first). Nobody starved and nobody was
+stranded: 402 meals eaten of 441 against 207, no dwarf-hour Famished away from the hall against 1,815, none
+asleep on the ground against 464. The wood did not come in, though, and from day 7 the colony was cold: two
+faults found and not fixed, below. Unplayed. **Restart Play.**
+- **A hungry dwarf finds its meal from far off.** The meal search was stopped after twelve game seconds, which
+  is half as many frames at double speed, and began again from nothing. From the cliff foot it never finished,
+  at either speed. It now runs until it has an answer, bounded by the ground it may look over. A dwarf a long
+  way round stands "Looking for food" for some seconds first.
+- **A dwarf with nothing to do beyond the settlement walks home.** It stands about for a moment in case work
+  comes, looks for the way to the flag ("Looking for the way home") and walks it at a hurry ("Heading home").
+  Work takes it at any point.
+- **The settlement is what the colony has made of it.** From the owner, on my first rule of 48 blocks round
+  the flag: "48 blocks feels very small especially as the colony grows, RimWorld has a 'home' area that is
+  inclusive of things the pawns built". Ground is now home when the flag, a piece of furniture, a storage
+  zone or a field can be walked to in 64 blocks or less. It grows with every bed, torch, store and field.
+  Near is by the walk, on the owner's second word ("Players who want to build some kind of tower let's say
+  cannot do that. I think we need to measure distance a better way"): a tower's top is home by its stair, and
+  the foot of a cliff is not, by the way round. At the starter settlement the plateau by the field is an
+  11-block walk from it; the cliff foot, 33 blocks off in a line, has no short way.
+- **A load from far off comes back.** A dwarf sent a long way for a load walked there, found no way to the
+  store by a fresh search, dropped the load and was left standing. A haul now walks the way that was proved
+  when it was given out, and so does a fetch for a placement or a fire.
+- **A sleepy dwarf far from its bed walks to it.** Its own bed was always tried, but by a search too short
+  for a long way round, and it lay down where it stood. It now looks for the long way first ("Finding a
+  bed") and takes the ground only when there is none.
+- **A fire burns the nearest log, loose or stored.** A cold fire claimed the nearest loose log however far
+  off, before any stored one: with logs lying where trees had been felled, every fire claimed one out there,
+  the haulers could not bring those in, and each dwarf going to bed walked out for its fire's.
+- **A walk keeps its way.** When a step ahead was no longer clear, a walking dwarf threw its whole way away;
+  beside running water that happens all the time. It now goes round and rejoins its way.
+- **The game no longer freezes while a harvest is carried in.** It stopped for good, twice in two trials, once
+  dwarves carried in radishes the Farmer was still picking (doc 13, "Freed keys").
+- **Events warns of a dwarf that can find no food** in this case too. A search stopped by its clock was never
+  counted.
+- **Still wrong, found by the season played again:** wood felled a long walk from the store is not carried in
+  (35 logs reached the stores in 21 days and 65 were left lying; no log in store and the fires cold from day
+  7), and each tired dwarf then walks 200 steps for its fire's log and gives it up, 91 times in the spring
+  (`00_todo.md`, "Far hauls still wait on searches" and "A tired dwarf walks a long way for its fire's log and
+  gives it up"). Neither comes from this work: the first season felled no tree that far off. And **the walk
+  home has not yet run in the real settlement,** only in its test: while far hauls wait, the scheduler holds
+  every free dwarf still for planning nearly all the time, and a held dwarf's leisure does not move (doc 41,
+  "Going home"). The dwarves of the final season came home by hunger, sleep or a job.
+- **The twelve choices** went to the owner the same day: eleven agreed, and "far" changed as above (doc 325,
+  "The twelve choices"). `DwarfLongWayTest` joined the job gate on their word, which is now 56 tests. Three
+  choices of mine sit inside the new rule: the walk of 64 blocks, the look being a walk's own search of 6,000
+  cells, and what counts as built (not walls and floors on their own, not dug rock).
+- **Not changed:** saves, so the starter settlement was not rebuilt. Fetches for crafts and for building still
+  have the haul's old weakness on a long second leg; a marked tree nobody can reach still waits without a
+  word; newcomers still found no way in at the starter settlement (`00_todo.md`).
+- **Checked:** `DwarfLongWayTest` (new, dwarves and hauling areas: a walled pocket with a long way round; the
+  far meal at double speed, a rock on the dwarf's line, the far load with its proof forgotten, a log carried
+  the long way to a fire, a fire's choice of log, the long way to bed, the walk home, a failed search far
+  from home) and a new case in `FruitHaulingTest` for the freeze. Every test: 273 of 274,
+  the job gate's 55 among them, and the lint; `FishDryingTest` has failed since 2026-11-24. The gate again
+  at the end, with `DwarfLongWayTest` in it and the settlement's new rule: 56 of 56, and the dwarves and farming
+  tests, 32 of 32. The first season's
+  last save at double speed: the four stranded dwarves were home and fed in 46 seconds and then carried in the
+  harvest for four minutes with no freeze. The season played again on the finished code: 21 game days with no
+  freeze and no script error, and its day-11 save loaded as the same colony and played two more days. Nothing
+  was drawn, heard or played by hand.
+
+**Dwarves hurry; the walk is kept for leisure (2026-11-24):** From the owner: "Friends playing the game said the
+Dwarves walk too slow compared to other colony sims, can we review their standard pace when they have work to do.
+The current walking speed could be reserved for leisure stuff". A dwarf now has two gaits. Its **standard pace is
+a hurry of 5.5 blocks a second** (it was 3.4), so the same trip takes 38% less time. The old 3.4 walk is kept for
+a dwarf passing the time: a stroll, a visit to talk, a seat, the cat, a game. The rules are in doc 41, "Pace".
+Unplayed. **Restart Play.**
+- **Why they looked slow:** a dwarf is three blocks tall, so 3.4 blocks a second was about one body height a
+  second, a brisk walk for a person. RimWorld's colonists cover 4.6 cells a second at about a cell each (its
+  wiki), some three times their own height. 5.5 is a little under two heights a second: a steady run.
+- **The hurry is a gait of its own,** not the walk played faster: a longer stride (1.5 blocks against 1.05), so
+  the feet take 3.7 steps a second against 3.2 and the footsteps do not crowd; both feet off the ground for a
+  moment between steps; more lean, and hands held higher and swung further. The walk looks as it did.
+- **Decisions of mine, each one number or one line to change:**
+  - **5.5.** `tmp/dwarf_pace_20261124/pace.mp4` shows five dwarves on the same ground: the walk, 5.0, 5.5, 6.0
+    and 5.5 under a heavy log. `gait.mp4` shows the walk, the hurry and the laden hurry up close. The speed is
+    `movement.hurry.speed` in `data/tasks/task_config.json`; keep about 3.7 steps a second by moving
+    `stride_length` with it (1.4 at 5.0, 1.6 at 6.0). Deer flee at about 5.9, so 6.0 would outrun them once the
+    Ranger hunts.
+  - **Everything that is not leisure hurries:** jobs and hauling, and also the way to a meal, to bed and to a
+    tool, a walk order and a newcomer's road in. Only a dwarf passing the time walks (`DwarfAgent.strolling`).
+  - **Ladders follow the pace.** A ladder's speed is a share of the pace in hand, which is what a route's cost
+    assumes, so the rough ladder is climbed at 2.5 blocks a second (it was 1.5). To keep the old climb, set
+    `climb_speed_multiplier` to 0.28 in `data/furniture/crude_ladder.json`; route costs follow it.
+  - **A heavy load is 0.7 of the pace in hand,** as before: 3.85 blocks a second at a hurry (it was 2.38), with
+    shorter steps, since the drawn stride follows the ground covered.
+- **Not changed:** how long work itself takes, needs, the footstep recordings (their cadence follows the distance
+  covered), the animals and the cat. Saves are untouched, so the starter settlement was not rebuilt.
+- **Checked:** `DwarfPaceTest` (new, dwarves area: which walks stroll, a real stroll at 3.4 and an order at 5.5, a
+  load and a ladder multiplying the pace, no planted foot sliding in either gait or between them). Three tests
+  that pinned 3.4 now read the pace from the data (`DwarfRestTest`, `FootstepAudioTest`, `DwarfWorkArrivalTest`).
+  Every test, 272 of 273, with the lint; the gate's 55 are among them. The one failure is `FishDryingTest` (the
+  Ranger's page no longer lists the drying rack above the dried fish): it fails the same way with the hurry set
+  back to 3.4, so it is not from this change, and it is left as found. Seen on the hidden screen as stills from
+  those clips (`tmp/dwarf_pace_20261124/index.html` shows both); I cannot watch a clip, so the motion itself is
+  the owner's look. Not played.
+
+**The frame rate in a corner, with DEV tools on (2026-11-24):** From the owner: "with DEV mode enabled, can we
+display the current FPS somewhere in a corner". With DEV tools on, the world now shows its frame rate in the
+**bottom right corner**, as "60 fps" in DEV orange. With DEV tools off there is none, so players never see it.
+The rules are in doc 23, "The frame rate". Unplayed. **Restart Play.**
+- **The number** is the engine's own count of the frames drawn in the last second, so it changes once a second.
+  Settings → Video's Frame rate caps it.
+- **Bottom right, under the dock's line:** the strip the dock leaves under itself, with the words ending at the
+  Sky Dial's right edge. Nothing else stands there at any screen size. It was first drawn at the top left,
+  where windows open: it covered the start of Colony inventory's title, so it moved.
+- **Words over the world, no plate:** a plate is taller than that strip. It shows over a window dragged there,
+  the game menu dims it with the rest, and the mouse passes through it.
+- **Only in the world.** The title screen and the loading screen show none.
+- **Checked:** `FpsReadoutTest` (new, interface area: its place at 960 × 540, 1280 × 720, 1920 × 1080 and
+  2560 × 1440, its words, a click through it); `DevToolsSwitchTest` (the world has none with the switch off; it
+  fails when the readout ignores the switch); the interface area, 43 of 43; the gate, 55 of 55, and the lint.
+  Seen on the hidden screen at those four sizes (`tmp/proposals_20261111/fps_readout/`); not played.
+
+**Right drag speed, a slider on Settings' Controls tab (2026-11-24):** From the owner, of the same friend:
+"he also said the speed was to fast for him, should we add a slider for camera mouse sensitivity". Settings →
+Controls now has **Right drag speed** under Invert right drag: a slider from **10% to 200%**, in steps of 5.
+100% is the game as it was, so nothing changes until the slider moves; at 50% the same drag turns and tilts half
+as far. It applies at once, to a drag in hand too, is kept for every colony, and Restore defaults on Controls
+puts 100% back. How to play → Getting about → Look around names it beside Invert right drag. The rules are in
+doc 21, "Right drag speed". Unplayed. **Restart Play.**
+- **Only the right drag is slowed.** The middle drag keeps the ground under the pointer and the wheel moves by
+  the notch, so neither has a speed to set. The move keys (W A S D) have their own speed, with Shift to slow
+  them, which this slider leaves alone: if it was those he found fast, they need a slider of their own.
+- **The window:** unchanged at 1920×1080 and below; 16 px taller on large screens (1100 × 1215), where the key
+  list's first column is now the taller one.
+- **Checked:** `CameraRightDragTest` (it was `CameraInvertTest`; now both settings with a real right drag: five
+  speeds across the ways the drag can go, a speed changed mid-drag, the stops at 10% and 200%, kept for the next
+  run, a malformed one falls back to 100%); `GameMenuTest` (the slider stands under Invert right drag's blocks
+  in the first column, sets the speed and shows it, and Restore defaults puts it back); the interface area, 42
+  of 42; the gate, 55 of 55, and the lint. Seen on the hidden screen at eight screen sizes
+  (`tmp/invert_drag_20261124/`); not played.
+
+**Invert right drag, on Settings' Controls tab (2026-11-24):** From the owner: "I asked a friend to play the
+game, when using right click to move the camera, he expected the controls to be inverted, can we add that to our
+controls as an option". Settings → Controls now has **Invert right drag** under Camera: **Off** (as it was),
+**Turn**, **Tilt** or **Both**. Turn sends the sideways drag the other way, Tilt the up and down drag, Both
+both. It applies at once, is kept for every colony, and Restore defaults, now on the Controls tab too, puts Off
+back. How to play → Getting about → Look around says where it is. The rules are in doc 21, "Invert right drag",
+and doc 23 (the Settings page, Controls). Unplayed. **Restart Play.**
+- **Four choices, not one switch,** because the drag has two parts and the game treats them differently: the
+  sideways drag moves the ground with the pointer, the up and down drag moves the camera with it. Whichever a
+  player expects, only one of the two feels backwards, so each can be turned round alone.
+- **It stands in the key list's first column,** which was the shorter one, so the Settings window keeps its
+  size. As a row across the top it made the window 108 px taller on every tab at 1920×1080.
+- **Not changed:** middle-drag pan, the wheel and the move keys.
+- **Checked:** `CameraRightDragTest` (the four choices with a real right drag, a choice made mid-drag, kept for
+  the next run, a malformed one falls back to Off); `GameMenuTest` (the blocks stand under Camera inside the
+  first column, a block sets it, Restore defaults puts Off back and leaves Video's settings, the window keeps
+  its size from tab to tab and fits three screen sizes); the interface area, 42 of 42; the gate, 55 of 55, and
+  the lint. Seen on the hidden screen at eight screen sizes, where the window measures what it did before
+  (`tmp/invert_drag_20261124/`); not played.
+
+**A workshop lists only what is made at it (2026-11-24):** From the owner: "Dried mushrooms show up on the
+fishing rack as a recipe, that is wrong". The rack's **Dry fish** opened the Ranger's whole crafting page, where
+Dried mushrooms, made on the mushroom rack, stood beside Dried fish. Now a workshop's action lists only the
+recipes made at that workshop: the fish rack shows Dried fish, the mushroom rack Dried mushrooms. A line over
+the list says where, "MADE AT THE DRYING RACK", and **Show all** beside it brings the whole page back. It is
+the same for every workshop: the basic smelter lists the copper bar alone, the anvil stone the four copper
+tools and the nails, and a career's bench leaves out its own recipe, which is made at the crude workbench. The
+dock's Craft button still opens whole pages. The rule is in doc 44, "Its window's action". **Restart Play.**
+- **Checked:** `WorkshopWindowTest` (each of the seven workshops lists only its own recipes and says where;
+  Show all, another career's page, the dock's button and a recipe made elsewhere each end it); the crafting,
+  interface and furniture areas, 88 of 88; the gate, 55 of 55, and the lint. Seen on screen in the starter
+  settlement (`tmp/wall_hearth_20261124/renders/rack_drying_rack.png`); not played.
+
+**The starter settlement's bedrooms are square again (2026-11-24):** From the owner, an hour after the hearth
+went in: "the starter bedrooms shifted a bit". The four north bedrooms' first row of floor, and the torch on it,
+stood a block to one side of the rest of each room. It was mine: redrawing the dining hall's row for the hearth I
+typed one dot too many, which moved every wall after it in that row, and the build passed because the rooms were
+still sealed and of the right types. The row is right again, the colony was rebuilt and installed, and every room
+in both rows is a whole rectangle. **No restart needed: load "DEV: Starter settlement" again.**
+- **The builder now checks the drawing before it builds** (`map_problems` in `tools/StarterSettlement.gd`): a
+  row a character long or short is named, and so is a dug cell with no rock drawn beside it. `StarterSettlementTest`
+  makes the three slips in a copy of the map and expects each to be named. The rule is in doc 13, "The starter
+  settlement".
+
+**A hearth for halls, set into the wall; the old hearth is the fire stone (2026-11-24):** From the owner,
+watching the starter settlement: "I am however watching dwarves use the dining room in 7c degrees … Should we
+rename the hearth to something more appropriate for small rooms and have a hearth that stays lit for let's say
+one day with wood but optionally it can take more wood and use coal … I also want to see if this new hearth can
+be embedded into a wall." Then, on my four recommendations: "proceed with your recommendations". It is in
+[doc 324](324_hearth_and_fire_stone.md); the rules are in doc 34, "The hearth". Unplayed. **Restart Play.**
+- **To see it, press "DEV: Starter settlement" on the title.** The dining hall's far wall has the hearth set
+  into it, burning, with three logs waiting beside the fire. The hall reads 18°C by day now; it was 7°C.
+- **The fire stone** is the piece you knew as the Rudimentary hearth, under a name for small rooms. Nothing
+  else about it changed: one log a night, lit at dusk or at bedtime, out at dawn.
+- **The hearth** is new: four blocks wide, three tall and one deep, of great stones, two jambs and a lintel.
+  - **In a wall.** Dig a recess four wide, three tall and one deep and place it there: it sits flush with the
+    wall. Against a flat wall it stands a block proud. It needs rock behind it, and the Place tool says so.
+  - **It keeps four pieces of fuel.** Workers bring one whenever it has room, by day too. A log burns half a
+    day and a coal a whole day, so a full hearth lasts two days on wood and four on coal.
+  - **Coal is off until you switch it on:** the **Burn coal** button in the hearth's window. Then coal is
+    brought first while the colony has any, and wood after.
+  - **It burns day and night while its room is cold,** and waits unlit, keeping its fuel, in a room warm
+    enough without it.
+  - **Its window** gives the piece that burns and its hours left, how many pieces it holds, and what it
+    burns. Its panel line is the fuel left: "Burning · fuel for 44 hours".
+  - **The Stonemason makes it** at the mason's bench from eight rough stones; place it from Place → Rooms.
+- **Three looks were drawn** and the plainest built, great stones. The other two, a split boulder and a fire
+  with a wood nook, are on `tmp/wall_hearth_20261124/hearth_looks.png` to swap in if you prefer one.
+- **Saves from before this end.** The id `hearth` now names the new piece, so an old save would have stood a
+  hearth where each fire stone was; the save version went from 3 to 4 and old saves say they are from another
+  version. **The starter settlement was rebuilt** with the hearth, fire stones in its bedrooms and 48 logs.
+- **Two days in the colony** (played headless at triple speed, four runs): the hall stayed at 17.8°C day and
+  night, the hearth never went out, and it took about two logs a day beside the nine nightly fires' nine.
+  In one run the Farmer went to rest on the second night and was not asleep four hours on; three more runs,
+  two of them watching for it, did not show it again. It is in `00_todo.md`, "A dwarf that goes to rest and
+  does not sleep"; whether the hearth has a part in it is not known.
+- **Words that changed with the name:** the advice for a chilly sleeper now reads "Warm the sleeping room with a
+  fire stone", and a dining room's needs read "a fire (a hearth, a fire stone or a campfire)".
+- **Choices of mine, to change if you see it otherwise** (all nineteen are in doc 324): the name Fire stone;
+  three blocks tall, not two, since the game refuses a recess two tall and the fire hides under its own lintel
+  from above; coal as one switch on the hearth, not a storage filter as I had written; workers filling it even
+  while the room is warm; twice the fire stone's heat; eight stones and no logs to make it; appeal 4.
+- **Not built:** dwarves gathering at it, a thought for eating in a cold hall, charcoal, a two-tall hearth.
+  They are in `00_todo.md`, "The hearth left for later".
+- **Checked:** `HearthFuelTest` (new: placement, fuel by day, the clock, saves, removal, coal, warm rooms); the
+  furniture, rooms, art, crafting, saves and interface areas, 113 of 113; the gate, 55 of 55, and the lint; the
+  art pipeline's own tests and its model check. Nobody has looked at it in play, and its crackle is the
+  campfire's, unheard here.
+
+**A starter settlement to test in (2026-11-24):** The Load list has a colony already built, "Starter
+settlement", so a feature can be tested without building a base first. From the owner: "it takes time for me to
+rebuild the small starting colony … a starter settlement save game that settles around y=40 height near the
+river and mountain with some tunnels dug in for bedrooms, food pantry, a dining room, etc". It is in
+[doc 323](323_starter_settlement.md). Unplayed.
+- **It is rebuilt, not kept.** Saves still end with the changes that end them, and this one would too. So it is
+  a plan and a builder: `python3 tools/build_starter_settlement.py` makes the save again in the game as it is
+  now, in about two minutes, with no window. Agents run it after a change that ends saves (CLAUDE.md, "Saves").
+- **The colony** is Grundheim, in your Harheim world, about 40 blocks from where you planted Harheim's flag: the
+  door is in the cliff that faces the river, a dozen blocks from the bank, on the 43 shelf. Spring day 1, clear.
+- **Seven dwarves, one of each trade** (Miner, Carpenter, Stonemason, Blacksmith, Farmer, Ranger) and a Worker,
+  each with its tool and a bedroom of its own. The cat came with them.
+- **Inside:** a corridor behind a double door; a workshop with every bench, the smelter, the anvil stone and a
+  tool rack; a dining hall with two tables, a hearth and the board game; a pantry with four food shelves; a
+  stockroom with crates and pallets; eight bedrooms with a bed, a hearth and a torch; and a spare hall left
+  empty for whatever is being tested.
+- **Outside:** the flag, a campfire with stools, a yard for wood and stone, a field of 30 tiles, four fishing
+  spots, the drying rack and the mushroom rack.
+- **In store:** logs, stone, copper ore and bars, coal, planks, nails, food of seven kinds for about ten days,
+  torches, and a few packed pieces to place.
+- **To change it,** edit `tools/starter_settlement.json`: the rooms are drawn there as a map, a character a
+  block, and the dwarves, the goods and the camp are lists. A piece the game refuses fails the build and says
+  which and why.
+- **Choices of mine, to change if you see it otherwise** (all seventeen are in doc 323): the place, by the
+  river wall and not the west face where your flag stood; seven dwarves; a hearth in every bedroom, which burns
+  ten logs a night with the campfire's, against 32 in the yard; the workshops indoors in one room; its own name,
+  not a second Harheim; saved in clear weather though this world's first day rains.
+- **To get into it, press "DEV: Starter settlement" on the title,** the new button under New game. It came
+  after your first try: "I started a new game and did not see this starter settlement". New game makes a new
+  world, as it must; the colony is a save, and its button loads it whichever save is the newest. It shows only
+  while DEV tools are on and the save exists, so a player's title is as it was. Load game… lists the save too.
+- **Continue** opens the newest save: the starter settlement after a rebuild, your own colony once you have
+  saved one since. The First steps card shows in the starter settlement with "Dig into the rock" left; closing
+  it is enough.
+- **Fixed on the way:** a window resized in the frame the title is left raised a script error in the title's
+  layout (seen in a capture, never reported in play). It returns now.
+- **Under it:** `tools/StarterSettlement.gd` builds through the game's own code (DEV Mine's digging, the Place
+  tool's rules, the zone tools' rules, the founding, tools collected for trades) and checks the rooms against
+  the plan; a second run loads the save as the game does and plays it. In the game only the title changed:
+  `TitleScreen.gd` and `starter_save` in `data/ui/title_screen.json`, which names the save for the builder too.
+  The rules are in doc 13, "The starter settlement", and doc 23, "The title screen".
+- **A day in it:** loaded and played for thirty game hours, every dwarf slept in its own bedroom at 17°C with
+  its hearth lit, the Farmer sowed the field, the Ranger landed 18 fish and moods rose from about 50 to 73 and
+  over. The trades with no orders waited for yours. Not looked at in play, and not heard.
+- `StarterSettlementTest` is new (area `saves`, not in the gate): the builder run as a test. `TitleScreenTest`
+  covers the title's new button and the layout fix. Both pass, with the gate (55 of 55) and the lint.
+- Pictures: `tmp/starter_settlement/pictures/` (`0_as_it_opens.png` first), and the title with your saves in
+  `tmp/starter_settlement_20261124/title/`.
+- Restart Play; nothing to reload (no `class_name`, no autoload).
+
 **The river runs into its lake without a seam (2026-11-23):** From the owner's picture of a river's
 mouth in a new game: "the water transition from river to lake has some sharp edges compared to the remaining
 water implementation". It is in [doc 314](314_painted_water.md) ("From the owner's second look"). Unplayed.
@@ -129,8 +576,6 @@ cat needs to eat too" (2026-11-22), and on "implement all three cats, a new game
   pass.
 - **Pictures:** the three cats in a new world at your camera, standing, sitting, napping and eating, each being
   petted, and the founding card: `tmp/cat_looks_build_20261123/` (`the_three_cats.png` first).
-- **One leftover file:** `assets/ui/icons/cat.png.import` belonged to the stand-in's picture, which is gone.
-  Delete it with the commit; agents leave `.import` files alone.
 - **Restart Play.** Nothing new to reload (no `class_name`, no autoload).
 
 **A slower start, and newcomers (2026-11-22):** A new colony starts with three dwarves, on spring day 1,

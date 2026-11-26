@@ -441,7 +441,7 @@
       "display_name": "Finished goods pallet",
       "output_plural": "finished goods pallets",
       "description": "Four sawn deck boards nailed across three runners, with gaps between them. Made from four matching planks and four copper nails. Carpenters make it at the carpenter's bench; it is then installed on the floor through Place.",
-      "flavour": "Made is not placed. Until then, it waits on the poles.",
+      "flavour": "Made is not placed. Until then, it waits on the boards.",
       "purpose": "Holds a packed piece, three copper bars, a crate of nails or four planks in each quarter. It is filled before ground storage.",
       "purpose_short": "Holds packed furniture and metal.",
       "category": "Storage",
@@ -699,12 +699,12 @@
       "section": "stonemason"
     },
     {
-      "id": "base:recipe:hearth",
-      "display_name": "Rudimentary hearth",
-      "output_plural": "hearths",
-      "description": "A 2 \u00d7 2 hearth: an open fire against a great split boulder that throws its heat into the room. Two matching logs and four rough stones. Stonemasons make it.",
-      "flavour": "A room with a hearth is a home; without one, a cellar.",
-      "purpose": "Warms a small enclosed bedroom at night. Face the opening into the room; larger rooms may need more heat. A worker lights it at dusk with a log; it burns until dawn.",
+      "id": "base:recipe:fire_stone",
+      "display_name": "Fire stone",
+      "output_plural": "fire stones",
+      "description": "A 2 \u00d7 2 fire stone: an open fire against a great split boulder that throws its heat into the room. Two matching logs and four rough stones. Stonemasons make it.",
+      "flavour": "A stone, a log and a door shut: that is a bedroom.",
+      "purpose": "Warms a bedroom or another small enclosed room at night. Face the fire into the room. A worker lights it at dusk with a log; it burns until dawn. A hall wants a hearth.",
       "category": "Rooms",
       "ingredient_tag": "timber",
       "default_ingredients": [
@@ -718,6 +718,34 @@
         "base:item:rough_stone"
       ],
       "work_seconds": 18.0,
+      "workshop": "base:furniture:mason_bench",
+      "output": "base:item:fire_stone",
+      "output_count": 1,
+      "furniture": "base:furniture:fire_stone",
+      "section": "stonemason"
+    },
+    {
+      "id": "base:recipe:hearth",
+      "display_name": "Hearth",
+      "output_plural": "hearths",
+      "description": "A hearth of great stones, four blocks wide and three tall: two jambs, a lintel and a hearthstone, to stand against a wall or in a recess dug for it. Eight rough stones. Stonemasons make it at the mason's bench; it is then installed through Place.",
+      "flavour": "A hall with a hearth is a home; without one, a cellar.",
+      "purpose": "Warms a hall day and night. It keeps four pieces of fuel that workers bring: a log burns half a day, a coal a whole one. Stand it against a wall, or dig a recess four wide, three tall and one deep and set it in the wall.",
+      "purpose_short": "A hall's fire, kept in fuel day and night.",
+      "category": "Rooms",
+      "ingredient_tag": "stockpile_stone",
+      "ingredient_words": {
+        "noun": "stone",
+        "units": "stone",
+        "same": "Each hearth is eight rough stones.",
+        "pick": "Click a stone to allow it.",
+        "carrying": "Carrying stone to the bench"
+      },
+      "default_ingredients": [
+        "base:item:rough_stone"
+      ],
+      "ingredient_count": 8,
+      "work_seconds": 30.0,
       "workshop": "base:furniture:mason_bench",
       "output": "base:item:hearth",
       "output_count": 1,

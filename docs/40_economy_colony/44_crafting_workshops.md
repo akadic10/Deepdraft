@@ -72,6 +72,8 @@ blacksmith need another workstation?").
   `crafting_surface_radius` 0), where its face is pitted; the right end is a flank lump and is
   not worked. The Blacksmith stands in a free cell beside the left cell
   (`InstalledFurnitureComponent.work_stands`).
+- **No appeal.** It adds no appeal to its room (`appeal.design` 0), as the basic smelter adds
+  none; the mason's and the carpenter's benches add 1.
 - **Until iron (owner, 2026-11-14:** "perhaps this work station can work for copper, bronze,
   etc... until the iron anvil arrives later"**).** The anvil stone is the hammering station for
   copper and for whatever else comes before iron; the Forge's forged anvil replaces it then.
@@ -154,7 +156,9 @@ on a rack that don't spoil, and saves that keep each batch. Its orders wait "for
 mushrooms" and, with every rack busy, "for a free mushroom rack". Dried mushrooms are one good
 for both kinds, keep 30 days and are never an ingredient again. The Ranger's catch log counts
 fish only. The fish rack takes no mushrooms and the mushroom rack no fish: each is the bench of
-its one recipe.
+its one recipe. `MushroomRackTest` (`--area fishing`, with the fish rack's tests) holds the
+rack's rules. The rack is data alone (`data/furniture/mushroom_rack.json`, two goods, two
+recipes and a Place entry): no script changed for it.
 
 Dried fish keep 30 days at 20°C (doc 42, "Spoilage") and are never an ingredient again. Only Rangers dry fish: a recipe's `section` names the page
 it sits on, and the career whose `craft_section` it is makes its orders (doc 41). With no
@@ -166,8 +170,9 @@ batch to the Ranger's log of fish dried.
 - **A workshop's motion.** The furniture's `crafting_motion`: "hands" hangs the goods by
   hand, with the goods at the dwarf's feet and no axe or chop. Without it a Worker hews, as
   at the workbench. A batch (a recipe with `batch_hours`) takes the workshop's
-  `batch_crafting_motion` instead if it has one: the basic smelter's is "charge", while the
-  tools hammered there keep the Blacksmith's maul (doc 300).
+  `batch_crafting_motion` instead if it has one: the basic smelter's is "charge". Nothing else
+  is worked at the smelter since 2026-11-14: tools and nails are hammered on the anvil stone,
+  with the Blacksmith's maul.
 - **Charging the basic smelter** ("charge"; owner, 2026-11-12: "the blacksmith just moves in a
   weird way when adding the ingredients"). Until then the charge borrowed the rack's "hands":
   the Blacksmith stood in the boulder and raised empty hands to it twelve times, the ore at its
@@ -177,9 +182,10 @@ batch to the Ranger's log of fish dried.
     (`InstalledFurnitureComponent.fire_stand`, `work_stands`; the first-trip quote and the trip
     planner take their stands from `work_stands` too). With that cell taken or walled, any free
     side of the boulder serves, and the stick goes to the boulder's foot.
-  - **A long step back.** The walk stops 1.3 blocks short of the stand's centre
-    (`DwarfSmeltPose.STAND_REACH`, through `stop_short_of`): the boulder stands higher than a
-    load is carried, and a crouch at its foot needs the room. With no walkable cell behind the
+  - **A long step back.** The walk stops 2.3 blocks from the pot (`DwarfSmeltPose.STAND_REACH`,
+    through `stop_short_of`), which is 1.3 blocks short of the stand's centre, the pot being
+    one cell further on: the boulder stands higher than a load is carried, and a crouch at
+    its foot needs the room. With no walkable cell behind the
     stand the dwarf stops at the cell's edge and stoops, holding the stick steep. The trip's
     goods are set down at the stand, before the dwarf (`WorkerCraftOrder.placement_contact`).
   - **The work.** Each lump takes 13% of the work: the lump in hand first, then those set
@@ -217,6 +223,14 @@ batch to the Ranger's log of fish dried.
   - **The action** is Craft items, or the piece's `crafting_action` (the rack's Dry fish, the
     smelter's Smelt copper, the anvil's Hammer tools). It opens crafting at the first recipe
     made there, on that recipe's page.
+  - **The list is that workshop's.** Opened this way, the page lists only the recipes made at
+    the workshop (`WorkerCraftingPanel.made_at`, set through `DockUI.open_crafting`'s third
+    argument): the fish rack's Dry fish shows Dried fish and not the Ranger's Dried mushrooms,
+    which hang on the mushroom rack (owner, 2026-11-24: "Dried mushrooms show up on the fishing
+    rack as a recipe, that is wrong"). A line over the list says where, "MADE AT THE DRYING
+    RACK", beside **Show all**, which lists the whole page again. Another career's page, the
+    dock's Craft button or a recipe made elsewhere picked from outside the list ends it too.
+    The crude workbench's page so leaves out the workbench itself, which is made by hand.
   - **Who crafts there** comes from the careers of all those recipes
     (`FurnitureWindow.get_explorer_data`). One career is named: "Any Ranger crafts here". The
     crude workbench serves five, Workers and the four trades that make their first station on
@@ -264,13 +278,18 @@ page: Workshops, Timber (the four woods' planks, doc 308), Storage, Dining (plan
 plank bench), Access (Log Fence Post and Log
 Gate, one log and 10 seconds each, doc 198) and Recreation (the Board-game Table: four matching
 planks, four copper nails and one rough stone, 18 seconds; two matching logs until 2026-11-13, doc 308). The Stonemason's page: Workshops, Dining (stone stool)
-and Rooms (the hearth). The Blacksmith's page: Workshops (the basic smelter and the anvil stone), Metal (the copper
+and Rooms (the fire stone and the hearth). The Blacksmith's page: Workshops (the basic smelter and the anvil stone), Metal (the copper
 bar and copper nails) and Tools (the copper pick, saw, chisel and hoe).
 Categories affect browsing and search only; a page lists them in the order its recipes first
 name them.
 
-**Rudimentary hearth (2026-10-11):** Crafters → Stonemason → Rooms offers a
-rough fieldstone hearth (Rudimentary until 2026-11-02): two matching logs and four rough
+**The hearth (2026-11-24):** Crafters → Stonemason → Rooms offers the hearth, the hall's fire
+set against a wall or into one: eight rough stones, physically delivered to a mason's bench
+before 30 seconds of work. It keeps four pieces of fuel and burns by day too (doc 34, "The
+hearth"). It takes no logs: its wood is its fuel.
+
+**Fire stone (2026-10-11; the Rudimentary hearth until 2026-11-24):** Crafters → Stonemason → Rooms offers the
+fire stone, the small room's fire (on the Rudimentary page until 2026-11-02): two matching logs and four rough
 stones, physically delivered to a mason's bench before 18 seconds of work. It emits 9600 heat units, tended so a room
 never goes past 18°C (1600 until 2026-10-30, 2400 until doc 199; doc 34), and quiet fire
 audio while lit. Unlike the other wooden
@@ -300,16 +319,25 @@ and since 2026-11-22 the piece's workmanship ("Quality" below).
   them back in order. Packed crates keep their neutral art; a crate of log torches shows
   its wood (doc 62).
 
-**Quality (2026-11-22, doc 318):** thirteen goods carry quality, in five tiers: Poor,
+**Quality (2026-11-22, doc 318):** fourteen goods carry quality, in five tiers: Poor,
 Standard, Fine, Masterwork and Legendary.
 - The Blacksmith's four copper tools: the pick, the saw, the chisel and the hoe.
-- Nine pieces of furniture: the Carpenter's plank dining table, plank bench, board-game table,
+- Ten pieces of furniture: the Carpenter's plank dining table, plank bench, board-game table,
   tool rack, raw materials crate, finished goods pallet and food shelf, and the Stonemason's
-  stone stool and hearth.
+  stone stool, fire stone and hearth.
 
 Weapons and armour come with the Forge. A material, a food, a Worker's camp good (the log bed,
 the doors, the log stool, torches, the campfire, the ladder), a work station and a fence never
 carry it.
+- **Why these and no others** (the owner's pick, after a look at some thirty games). Quality
+  goes on finished goods that are held one at a time and used or looked at for what they are.
+  It stays off what is heaped and used up: a tier there does nothing by itself, costs a stack
+  for every tier in every store, and needs a rule for what a mixed batch makes. Camp goods
+  carry none because Workers have no crafting levels, work stations because a station's
+  quality would promise better work at it, fences because they are laid by the dozen. Drinks
+  are to be looked at again with brewing. The rule is steady because dice make players craft
+  and scrap for a better roll (RimWorld, Dwarf Fortress), and a good keeps one tile because a
+  tile for every tier cluttered Stonehearth's inventory.
 - **What decides it.** The maker's level in the trade (1 to 5) added to its fit for it (Poor 1
   to Excellent 5): 2 to 4 is Poor, 5 or 6 Standard, 7 or 8 Fine, 9 Masterwork and 10
   Legendary. There is no chance in it: every piece a crafter makes at one level is of one
@@ -357,6 +385,10 @@ carry it.
 - **A trade says so** with `quality_goods` in `professions.json` (the Blacksmith's "tools"),
   and a good with `quality` in `items.json`. A new good that should carry quality needs only
   that flag: the stamp, the stores, the names, the tiles and the save follow from the make.
+- `ItemQualityTest` (the table cell by cell, the make and the names, each tool's share of its
+  work's time, the best crafter and the order that waits, the swap, the save check) and
+  `FurnitureQualityTest` (appeal, placing the best piece, counting) hold the rules; both run
+  with `--area crafting` and neither is in the gate.
 - A placement plan's chosen wood (`required_material_id`, saved with the plan) binds its
   claim, storage withdrawal and redirected hauls; Any takes the nearest.
 - Appeal (`design`, `material_factor`) lives only in the furniture definitions
@@ -410,8 +442,8 @@ Each menu shows its own section's orders. Browsing preserves live production;
 previews cannot queue unavailable crafts. Workers can now make a campfire from
 one allowed log plus one Rough Stone (10 seconds), or a log stool from one allowed
 log (8 seconds), at the crude workbench. Both use normal physical crafting and
-placement; idle dwarves use stump stools. Installed campfires and hearths are lit at
-dusk with a log and burn until dawn (doc 34). No specialist jobs are enabled (doc 100).
+placement; idle dwarves use stump stools. Installed campfires and fire stones are lit at
+dusk with a log and burn until dawn; a hearth keeps its own fuel and burns by day too (doc 34). No specialist jobs were enabled that day (doc 100); the careers' own pages and benches came later ("Specialist workbenches", below).
 - **Sections** (`sections` in `recipes.json`: `display_name`, `planned`, preview and
   requirement text) only present the menu. They never enable a specialist job or change
   who may craft; a recipe without `section` belongs to Rudimentary.
@@ -425,7 +457,7 @@ The bench is a rough **3×3 stump** usable from any open side. Its 1-unit top
 has a worker-facing crafting contact 0.625 units from the center. Its first
 packed form is crafted at the timber pickup spot; the settlement flag is not a
 workshop. Recipes live in `data/recipes/recipes.json`, loaded only by
-`CraftingManager`. The Craft cabinet supports finite batches and spare-stock
+`ContentRegistry`; `CraftingManager` works on its own copies of them. The Craft cabinet supports finite batches and spare-stock
 (maintain) targets. The specialist metalworking and carpentry chains below
 remain design specifications, not live conversion systems.
 
@@ -436,7 +468,7 @@ remain design specifications, not live conversion systems.
   distance, comparing loose logs and units stored in stockpiles; a loose log wins
   a tie. The checklist is not a species priority.
 - **Matching wood.** A recipe that takes several logs (the bed, the tables, the
-  hearth) takes them all from one species: a batch starts only when one allowed
+  fire stone) takes them all from one species: a batch starts only when one allowed
   species can supply all of them. Logs a working order still needs are not
   available to other orders (`CraftingManager.batch_ingredient_keys`). Every log is
   delivered to the bench before work starts. Logs set down there stay with the order
@@ -459,7 +491,7 @@ remain design specifications, not live conversion systems.
   stock target, paused) is passed over, so later orders may go ahead of it. An
   interrupted order with goods beside a bench waits for that bench only.
 - **Fixed ingredients.** `additional_ingredients` lists exact item keys, one unit each
-  (Rough Stone for the starter tools, campfire, hearth and board-game table). A recipe's
+  (Rough Stone for the starter tools, campfire, fire stone and board-game table). A recipe's
   `one_of` goods, its fuel or its haft, follow them and are handled the same way (doc 306, at
   the top). The worker
   fetches them first, then the logs. Every ingredient but the last is set down beside the
@@ -499,9 +531,9 @@ remain design specifications, not live conversion systems.
     good of its own, because the last is worked in the Worker's hands. A crate left beside
     the bench by an interrupted Worker is claimed whole when it holds no more of that good
     than the batch still takes, and a save names it once.
-  - A Log bed takes one trip; a hearth two, four stones and then two logs.
+  - A Log bed takes one trip; a fire stone two, four stones and then two logs.
 - **Interruption.** Sleep, a meal, lost access or a broken route stop the Worker, not
-  the order (owner report 2026-10-30: a hauler stored a hearth's stones and logs while
+  the order (owner report 2026-10-30: a hauler stored a fire stone's stones and logs while
   the next Worker gathered them all again).
   - The goods beside the bench stay there, claimed by the order, so no hauler stores
     them and no other order takes them. So does the stone or log in the Worker's hands
@@ -551,10 +583,12 @@ Durability and repairs are deferred beyond the first equipment version.
 
 The colony's metalworking chain converts raw ore into the tools, weapons, and armour that keep the settlement alive and defended. It operates in two stages: the **Smelter** refines ore into ingots, and the **Forge** turns ingots into finished goods. Both buildings are operated by the **Blacksmith**, the colony's one metalworking profession. There is no Weaponsmith or Armorsmith (owner decision, 2026-10-31): the Blacksmith forges weapons and armour too.
 
-This system closes the two open placeholders in prior design docs:
+**Planned, not built:** the Smelter, the Forge and every weapon, armour and iron recipe below are the design. What the game has is the Blacksmith's copper work at the top of this doc: the basic smelter melts copper bars, and the anvil stone shapes them into the trades' tools and into nails.
 
-- `52_combat_military.md` acquires military gear through trade until the Forge exists. The Blacksmith's weapon and armour recipes here remove that constraint.
-- `51_visitors.md` lists crafted goods as merchant buy priority 5. Forged items are the first entries in that tier; mined gems are already finished valuables in tier 2.
+When it is built, this system closes the two open placeholders in prior design docs:
+
+- `52_combat_military.md` acquires military gear through trade until the Forge exists. The Blacksmith's weapon and armour recipes here will remove that constraint.
+- `51_visitors.md` lists crafted goods as merchant buy priority 5. Forged items will be the first entries in that tier; mined gems are already finished valuables in tier 2.
 
 ---
 
@@ -595,11 +629,12 @@ path"). Built for the Carpenter and the Stonemason (doc 293):
     dig to find, so a bedroom (bed, door, light) is a Worker's work again.
   - **The Carpenter** makes the rest of the wooden furniture at the carpenter's bench: storage
     (the tool rack, the raw materials crate, the finished goods pallet, the food shelf), the
-    dining table, the bench, the fence post, the gate and the board-game table. The dining
-    table and the bench are plank pieces made from planks since 2026-11-13; the others follow
-    as their plank looks are picked (doc 308).
-  - **The Stonemason** makes the stone stool and the hearth at the mason's bench: the hearth's
-    fire-back is one split boulder, and the piece split from it is the hearthstone. So a warm
+    dining table, the bench, the fence post, the gate and the board-game table. All but the
+    fence post and the gate are plank pieces made from planks since 2026-11-13 ("Planks",
+    below); those two stay logs.
+  - **The Stonemason** makes the stone stool, the fire stone and the hearth at the mason's bench:
+    the fire stone's fire-back is one split boulder, and the piece split from it is the
+    hearthstone; the hearth is great stones, two jambs and a lintel. So a warm
     bedroom still needs a trade, and a colony's first nights are spent by the campfire or in a
     cold room.
 - **The carpenter's bench:** three matching logs, 16 s, Workshops. A thick slab hewn flat on
@@ -666,8 +701,9 @@ path"). Built for the Carpenter and the Stonemason (doc 293):
     ground (owner, 2026-11-12: "the copper bars, a finished good, is not able to be stored on
     the finished goods pallet"). The tools are tools: the tool rack takes them.
   - **The Blacksmith** is promoted with a stone hammer, crafts and collects before the common
-    work, and swings the stone maul at the anvil stone with a hammer's knock. Blowing on the
-    fire through a hollow stick after the charge is planned (doc 300, step 2).
+    work, and swings the stone maul at the anvil stone with a hammer's knock. At the smelter
+    it throws the charge into the pot and blows on the fire through a hollow stick (built
+    2026-11-12; "Charging the basic smelter", above).
 - **Planks** (owner, 2026-11-13, doc 308: "the carpenter starts with a saw, therefore I think
   the initial set of items the carpenter can make don't need to be rudimentary anymore").
   - **A Carpenter saws one log into two planks of its wood** at the carpenter's bench, in 10 s.
@@ -686,15 +722,22 @@ path"). Built for the Carpenter and the Stonemason (doc 293):
   - **Plank furniture** takes planks of one wood (`ingredient_tag` `plank`, worded by the
     recipe's `ingredient_words`) and wears the Tier 2 look (doc 64). Since doc 313 it also takes
     a copper nail to each plank ("Copper nails", at the top of this doc). It costs the planks of
-    the logs its log form cost, carries one more point of appeal than that form did, and keeps
-    its key, so a colony's pieces change look and its save keeps loading. The first two
+    the logs its log form cost and carries one more point of appeal than that form did. Each
+    kept its key through the change of look; the table's became `dining_table` in the naming
+    pass of 2026-11-15, and saves from before that day no longer load. The first two
     (owner's pick, 2026-11-13): the Plank Dining Table, four planks, and the Plank bench, two.
     Then, from the second sheets the same day: the Tool Rack (two planks), the Finished Goods
     Pallet (four), the Board-game Table (four and its Rough Stone), the Raw Materials Crate
     (four) and the Food Shelf (four). The fence and the gate stay logs, a log each: a rail
     fence is split, not sawn (doc 64, "Field work stays hewn").
-    A piece changes over when its plank look is picked; doc 308 has the list. The carpenter's
+    Those seven are the whole list, and all have changed over. The carpenter's
     bench stays hewn: it is made from logs before any plank exists, and planks are sawn on it.
+    A plank bed, door and stool could join the Carpenter's page later, beside the camp's rough
+    ones (`00_todo.md`, "Sawn timber left for later").
+  - `PlankTest` (`--area crafting`, not in the gate) holds the rules: the four recipes, two
+    planks of its wood from a log, never fuel, the storage category and the pallet's four to a
+    quarter, each plank piece's planks and appeal, and that the fence, the gate and the
+    carpenter's bench are still made from logs.
 - Dressed stone waits for the Stonemason's turn (owner, 2026-11-13: "Stonemason later"), and
   the advanced benches for iron tools.
 
@@ -710,10 +753,11 @@ benches' names are suggestions:
 
 - **The first rung was a Worker's kit until 2026-11-13:** a crude carpentry kit (a wooden mallet
   and a stone adze) and a crude masonry kit (a hammerstone maul and a stone point).
-- **Rough work still** (doc 64, "Furniture tiers"). With copper tools the two trades make the
-  same hewn and knocked goods as before; planks and dressed stone stay held (owner, 2026-11-13,
-  agreeing to "today's goods for now"). Whether copper or iron brings them is open
-  (`00_todo.md`, "The profession path left for later").
+- **Rough work still, for stone** (doc 64, "Furniture tiers"). The Carpenter's planks and plank
+  pieces came with the copper saw on 2026-11-13 ("Planks", above). The Stonemason with a copper
+  chisel makes the same knocked goods as before: dressed stone stays held (owner, 2026-11-13:
+  "Stonemason later"), and whether copper or iron brings it is open (`00_todo.md`, "The
+  profession path left for later").
 - **The tool gates the finer work.** A recipe will name the tool its maker must hold, the
   advanced bench and that bench's own recipes alike, so their orders wait "Needs a Carpenter
   with an iron saw".
@@ -749,10 +793,10 @@ promotion gates and upgrade benefits remain to be implemented.
 
 ### Blacksmith — `base:profession:blacksmith`
 
-The Blacksmith is a permanent, long-term colony role. They are the only profession that operates the Smelter and the Forge: they make the basic metal goods the colony consumes continuously (pickaxe heads, torch brackets, door hardware and nails) and every weapon, piece of armour and shield its military uses. A colony that arms itself needs enough Blacksmiths to keep both buildings busy.
+The Blacksmith is a permanent, long-term colony role. They are the only profession that operates the Smelter and the Forge: they make the basic metal goods the colony consumes continuously (pickaxe heads, torch brackets, door hardware and nails) and every weapon, piece of armour and shield its military uses. A colony that arms itself needs enough Blacksmiths to keep both buildings busy. (The Smelter, the Forge and those goods are planned, not built; today's Blacksmith melts copper at the basic smelter and hammers it on the anvil stone.)
 
-**Primary task types:** `SMELT`, `FORGE`
-**Work speed bonus per level:** `0.05` (matches Brewer — 5% per level, 25% total at level 5)
+**Primary task types:** `CRAFT` and `COLLECT` today (`work_first` in `professions.json`): charging the smelter and hammering at the anvil stone are craft orders, and taking a set bar off the casting stone is a COLLECT lease. `SMELT` and `FORGE` are planned with the Smelter and the Forge and are not in `Task.Type` (see "Task Types" below).
+**Work speed bonus per level:** `0.05` for each level above the first, so 20% less work time crafting at level 5 (`DwarfAssets.craft_duration_multiplier`)
 
 ---
 
@@ -770,7 +814,8 @@ section is live.
 
 **The basic smelter comes first (owner, 2026-11-02; built, doc 297).** The Blacksmith's starter bench is a
 **basic smelter** made from raw goods at the crude workbench (see "Specialist workbenches").
-It smelts copper ore with coal into copper bars, and the Blacksmith practises on copper before
+It smelts copper ore into copper bars over a coal, or over two logs of one wood when the colony
+has no coal (owner, 2026-11-13), and the Blacksmith practises on copper before
 iron (owner: "the blacksmith might have to practice first on copper bars"). This Smelter
 becomes the advanced bench for iron, which needs Blacksmith level 2. Tin waits for it. No
 bronze yet. The planned tables below still say "ingot"; these goods are bars.
@@ -806,6 +851,10 @@ Silver and gold ingots need base trade values (see the planned price table in `5
 The Forge turns ingots and other materials into finished goods. Blacksmiths work every Forge recipe: general goods, weapons and armour. A single Forge serves the whole colony — build additional Forges only when throughput is a bottleneck.
 
 Full schema: `data/furniture/forge.json` *(to be created; a workshop is a furniture piece)*.
+
+**Status:** the Forge is planned, not built. There is no forge furniture definition, placed
+model or forge recipe in the game, and nothing in the three "Forge Recipes" sections below
+is live: no weapon, no armour, no iron goods.
 
 **Before the Forge: the anvil stone (doc 310).** Until iron, bars are hammered on the anvil stone
 (at the top of this doc), into tools and into copper nails (doc 313): copper today, and whatever else comes before iron (owner, 2026-11-14:
@@ -897,7 +946,13 @@ Leather armour uses **leather strips** as its primary input. Leather strips are 
 
 ## Task Types
 
-Two new task types are added to `Task.Type` in `31_task_system.md`:
+**Planned, not built.** `Task.Type` has no `SMELT` or `FORGE`; its comment keeps the two names
+for later (doc 31, "Task Object Schema"). The Blacksmith's work today is `CRAFT` (the charge
+and the hammering, as craft orders) and `COLLECT` (taking a finished batch off its workshop).
+The types, priorities and skill rules below are the design for the Smelter and the Forge; the
+enum shown is the early sketch, not the one in the code.
+
+Two new task types are to be added to `Task.Type` in `31_task_system.md`:
 
 ```gdscript
 enum Type { MINE, HAUL, FARM, BREW, BUILD, IDLE, PATROL, SMELT, FORGE }
@@ -932,7 +987,11 @@ A dwarf without the preferred profession can attempt a `SMELT` or `FORGE` task a
 
 ### New Stockpile Filter Tags
 
-The Stockpile filter panel (see `23_user_interface.md`) gains two new filter categories:
+**Planned, not built.** Today copper bars and copper nails are stored as Metal
+(`stockpile_metal`) and tools as Other goods (`stockpile_misc`) or on a tool rack; none of the
+tags below exists.
+
+The Stockpile filter panel (see `23_user_interface.md`) is to gain two new filter categories:
 
 | Filter Tag | Covers |
 |---|---|
@@ -945,9 +1004,12 @@ Leather strips use the existing `stockpile_general` category until a dedicated t
 
 ## Integration with Existing Systems
 
+**Planned, not built:** each row says what the Smelter and the Forge will need of a system
+when they are built. Only the Blacksmith's experience row describes the game as it is.
+
 | System | Integration Point |
 |---|---|
-| `TaskManager` | `SMELT` and `FORGE` added to `Task.Type`. Priority table in `31_task_system.md` updated. |
+| `TaskManager` | `SMELT` and `FORGE` to be added to `Task.Type`, and the priority table in `31_task_system.md` with them. Neither exists yet: the Blacksmith's work is `CRAFT` and `COLLECT`. |
 | `DwarfAgent` | Blacksmith experience counts in `profession_experience` like every profession's (see `41_dwarf_agents.md`). |
 | `StockpileManager` | New filter tags `stockpile_ingots` and `stockpile_metalwork`. Bolt stockpile tag `stockpile_ammo` already scaffolded in `52_combat_military.md`. |
 | `RoomData` / temperature | Smelter emits 800 heat units into its enclosing sealed room while active. Handled the same way as torches — see `34_temperature.md`. |
