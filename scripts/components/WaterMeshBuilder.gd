@@ -67,6 +67,10 @@ const CUT_MIN := 0.02
 const FOOT_DIP := 0.05
 ## A body's crest sinks this share of how far it runs out, from the lip to the brink.
 const CREST_SLOPE := 0.25
+## How deep a wash is drawn: the sheet of water a fall leaves on a ledge that holds none
+## (WaterRenderer._washes). It is under `small_step_height`, so its edge on dry ground is a
+## rim of the surface and no white water of its own.
+const WASH_DEPTH := 0.1
 const FAR := [255,255,255,255]
 ## The same for a bank and its shallows together: both bytes full at every corner.
 const FAR_BANKS := [65535.0,65535.0,65535.0,65535.0]
@@ -96,7 +100,7 @@ var _under: Array[Dictionary] = [{},{},{},{}]
 var _stepped := false            # some water here lies beside shallower water of its own
 var _deep_band := 0.0
 var _order: Array[Vector3i] = [] # the drawn water of the tile and its halo, north-west to south-east
-var _outfalls: Dictionary = {}
+var _washes: Dictionary = {}     # a wash -> the water that feeds it
 var _foot_seeds: Dictionary = {}
 var _lip_seeds: Dictionary = {}
 var _cut_falls: Array = []
@@ -135,6 +139,12 @@ func build() -> void:
 	flow.spans_at = func(_column: Vector2i) -> Array: return []
 	flow.mass = snapshot.mass
 	flow.epsilon = snapshot.epsilon
+	# A wash holds no water. Here, and nowhere else, it is given the depth it is drawn with,
+	# in a table of the builder's own.
+	_washes = snapshot.washes
+	if not _washes.is_empty():
+		flow.mass = (snapshot.mass as Dictionary).duplicate()
+		for key: Vector3i in _washes: flow.mass[key] = roundi(WASH_DEPTH*Flow.UNITS)
 	_water = flow
 	_cut = int(snapshot.slice)+1.0
 	_origin = Vector2i(snapshot.tile)*32
@@ -326,8 +336,11 @@ func _shallows_at(tone: int, corner: int) -> float:
 	if tone < ABYSS: return _under_at(corner,tone)
 	return minf(_under_at(corner,ABYSS-1),_under_at(corner,ABYSS)+_deep_band)
 
-## Where the water of `key` goes on one side, by the solver's own rules: only a free
-## outlet gets a falling sheet (WaterFlow.lowest_receiving_level).
+## What the water of `key` meets on one side: the space it opens into there, and whether it
+## falls into it, which is a drop of more than a block onto a lower floor. Every such side
+## falls. The solver pours a water down its lowest side only (WaterFlow.run_cells), and drawn
+## so a river three wide leaves a ledge as strands with bare rock between them; the picture
+## covers the whole drop (doc 33, "Falls").
 func _side(key: Vector3i, col: Vector2i, top: float) -> void:
 	_side_found = false
 	_side_falling = false
@@ -339,12 +352,6 @@ func _side(key: Vector3i, col: Vector2i, top: float) -> void:
 		_side_receiver = Vector3i(col.x,next.x,col.y)
 		_side_lower = minf(top,_water.level(_side_receiver))
 		_side_falling = next.x < key.y and top-_side_lower > 1.0
-		if _side_falling:
-			if not _outfalls.has(key): _outfalls[key] = _water.lowest_receiving_level(key)
-			var outfall: float = _outfalls[key]
-			if outfall < key.y-_water.epsilon and _side_lower > outfall+_water.epsilon:
-				_side_falling = false
-				_side_lower = float(key.y)
 		break
 
 ## Every fall this tile can see: its foot foams the pool it lands in and its lip
@@ -542,9 +549,10 @@ func _draw_cut_fall(fall: Dictionary) -> void:
 	_add_site(key,first.lerp(second,0.5),normal,lower,_cut-lower,out)
 
 ## Where a fall's mist lifts off and its voice is: a quarter of a block before its body, which
-## stands `out` from the cliff.
+## stands `out` from the cliff. A fall that leaves a wash is listed under the water that feeds
+## the wash: a wash has no current of its own for the mist and the voice to follow.
 func _add_site(key: Vector3i, edge: Vector3, normal: Vector3, lower: float, height: float, out: float) -> void:
-	_fall_sites.append({"point":Vector3(edge.x,lower,edge.z)+normal*(out+0.25),"key":key,"normal":normal,
+	_fall_sites.append({"point":Vector3(edge.x,lower,edge.z)+normal*(out+0.25),"key":_washes.get(key,key),"normal":normal,
 		"side":Vector3(-normal.z,0,normal.x),"height":height})
 
 ## Where a body of falling water ends: a little under where it lands, and under every corner

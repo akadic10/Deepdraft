@@ -196,7 +196,9 @@ two blocks down, below the lake's surface), and a slope of 0.3 block seeded alon
 for twenty minutes of water time (column 600: 19.22 at 100 s, 19.23 at 1,300 s), while the spring's
 water piled up at the reach's head (19.32 to 19.55). Such a river is standing water near
 its lake and shows twinkles, not streaks; its current shows where it falls or runs steep upstream.
-Not changed (to-do, "The lowland river stands still").
+That is the river's look, not a fault: the owner saw it as clear water on 2026-11-27 and found it
+fine. Whether the head goes on rising to its banks was never watched (to-do, "The lowland river's
+head rises").
 
 Duck navigation reads live water levels and excludes unsafe waterfall approaches
 and cave water. Ducks do not add/extract volume, irrigate soil or change terrain;
@@ -226,8 +228,10 @@ rise, equalize and spill at terrain sills. Mining can connect surface water to
 underground pools. Solid placement retains displaced water rather than deleting it.
 A bounded active queue sleeps quiet lakes; simulation time follows clock pause/speed.
 Free waterfalls prefer the lowest receiving surface; they do not distribute flow
-equally onto higher neighboring terraces while the lower channel is open. The
-renderer draws falls from the same choice (`WaterFlow.lowest_receiving_level`).
+equally onto higher neighboring terraces while the lower channel is open
+(`WaterFlow.lowest_receiving_level`; duck navigation asks it too). The picture does
+not follow that choice: a fall is drawn over its whole drop ("Falls" under "Voxel
+presentation").
 Spaces come from terrain solidity alone (`WaterManager._spaces`), so furniture and
 doors are not watertight. Standing water (at least 1/16 block,
 `simulation.standing_depth`) reads as a water block in `WorldData.get_live_block`,
@@ -288,12 +292,14 @@ falls and see-through where it is shallow, with mist at falls and local water
 ambience ("Voxel presentation" below).
 Damp soil and a soil-only moisture overlay explain irrigation. Cave discovery, slicing,
 underground lighting and the shared sound bus still apply.
-A fall is drawn only where water drops more than one block at a free outlet. It is a body
-of water that stands out from its cliff, from the lip at the surface's own edge down to
-under the pool it lands in ("Falls" under "Voxel presentation").
+A fall is drawn wherever water drops more than one block onto a lower floor, down every
+such side of the water it leaves. It is a body of water that stands out from its cliff,
+from the lip at the surface's own edge down to under the pool, or onto the ground, it lands
+on ("Falls" under "Voxel presentation").
 Depths below 1/16 block are conserved surface films: damp ground rather than blue
 standing water, without blocking navigation/placement or producing waterfall
-effects or sound. A rule that asks whether ground is under water asks
+effects or sound. Under a fall the picture may lay a wash over such ground, which is
+drawn as water and is none ("Falls"). A rule that asks whether ground is under water asks
 `WaterManager.has_standing_water`, never `depth_at(...) > 0`: the fishing spot and the
 field rules asked the second until 2026-11-16 and refused damp ground (docs 42, "Fishing"
 and "Fields"; `FishingTest`, `FarmingTest`). A film stays once it lies: in a copy of the
@@ -514,6 +520,29 @@ from its cliff (`fall_body`, `fall_body_share`).
   hundredths deeper, so along one drop the two lie side by side and change places as the
   water moves. Drawn alike they are one ledge of white water. A step smaller than that is
   part of the surface, as before.
+
+  **A fall covers its whole drop (2026-11-27).** From the owner, on a fall that left its
+  cliff as three thin strands with bare rock between them: "I wish it would populate the
+  entire fall"; and after playing what follows, the same morning: "huge improvement". The
+  solver pours a water down its lowest side only. Of a river three wide
+  the two outer columns so poured off the sides of their ledge and the middle one down its
+  front, onto a step whose ends stayed dry. The picture does not follow that choice:
+  - **Every open side falls.** A fall is drawn down each side where the water drops more
+    than a block onto a lower floor, whether the solver pours it there or not, down to the
+    water or the ground it lands on.
+  - **A fall wets what it lands on.** Where it lands on ground that holds no standing
+    water, a **wash** is laid there: a sheet of water 0.1 block deep
+    (`WaterMeshBuilder.WASH_DEPTH`) that carries the foam of the fall's foot. A wash falls
+    on in its turn, down every open side of its own, for three ledges
+    (`WaterRenderer.WASH_LEDGES`). So a river leaves a stepped cliff as one curtain as wide
+    as itself, tier under tier, with white water on each step.
+  - **A wash is no water.** It has no volume, and the solver, the save and every rule of
+    the game know nothing of it: a dwarf walks over it, it waters no soil, no duck swims in
+    it and no fishing spot stands in it. Water that comes to stand there takes its place.
+    It is laid only where the colony knows the air, under the open sky or in a cave it has
+    found, by the test water itself passes (Hard Rule 11).
+  - **Mist and sound follow a current,** and a wash has none, so a fall that leaves a wash
+    is listed under the water that feeds it (`fall_sites`).
 - **One surface.** Neighbouring columns whose levels are within 0.6 block
   (`WaterMeshBuilder.JOIN_STEP`) are one water: they share the height of each corner
   where they meet (the mean of their levels), so a river slopes from column to column
@@ -523,7 +552,8 @@ from its cliff (`fall_body`, `fall_body_share`).
   falls to water or ground under the cut, the fall's body is drawn from the cut down, by
   the tile it lands in, and its foot foams. The cut closes it level, as a crest with no
   brink: the brink is hidden above. So does a cut that runs through the water a fall
-  leaves. `WaterSound` hears a fall while more than a block of it shows.
+  leaves. A wash above the cut is hidden as water above it is, and what falls from it
+  shows from the cut down. `WaterSound` hears a fall while more than a block of it shows.
 - **The edge of the world.** Water that reaches the edge is drawn in section: a wall standing on the
   edge from its surface down to its floor (`WaterMeshBuilder.CUT`), a tone for each depth under the
   surface by the same four tones and depths as the top, so a lake shows how deep it is where the world
@@ -556,6 +586,19 @@ a depth is has one place, `WaterPalette.tone_index`; the shader reads a depth th
 columns meeting at each corner and the surface interpolates it, so the current runs
 smoothly across a river with no remesh.
 
+**Washes are found with the tile's capture** (`WaterRenderer._capture`, `_washes`), on the
+main thread, where it can be asked which air the colony knows. From each water shallower
+than 1.5 blocks (`POURING_DEPTH`: water that pours off a ledge runs shallow over its lip, and
+a lake's deep water is not asked) every open side is followed down. The washes go to the
+builder apart from the water's own amounts (`washes` beside `mass`), each with the water that
+feeds it, so what the renderer later compares with the solver is the solver's alone; the
+builder gives them their depth in a table of its own. A wash is filed as water is: above
+the cut, around the tile or in it, with the colour of its ground and no current (motion
+slot zero). Falling water is drawn down to whatever ground it lands on, so ground that
+changes beside drawn water asks for its tile again though no water moved
+(`_on_block_changed`). `WaterSurfaceMeshTest` covers a water with two open sides: both
+falls, the washes under them, each cut, and that the solver's water is unchanged.
+
 **What it costs** (the owner's colony, their camera, the river running; 2026-11-20 and
 2026-11-23). The water view takes 0.34 ms a frame on the main thread with the cut at 47 and
 0.46 with it off (0.32 and 0.38 before the painted look). A full tile's build on a worker takes
@@ -563,7 +606,9 @@ smoothly across a river with no remesh.
 7.0). The view draws about 62,000 vertices with the cut on and 71,000 off (150,000 and 168,000
 before), since nothing is drawn against solid ground. On the graphics card the prototype cost
 about 0.06 ms more than the old water at 3840×2160; the shallows' extra sums per pixel were not
-measured.
+measured. A tile's capture, the main thread's share of a redraw, takes 1.3 ms for a river tile
+and 2.5 for a tile of open lake since it finds the washes (0.9 and 2.1 before; 2026-11-27,
+thirty captures each).
 
 **Tried and dropped.** At a bend: streaks lying eight ways, with diagonal runs (the diagonal
 stipple reads as another texture), and one way for each column (the corner squares off). At a

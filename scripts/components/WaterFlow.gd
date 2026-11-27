@@ -129,8 +129,9 @@ func remove_at(point: Vector3i, requested: float, minimum_level: float, is_outle
 		else: extracted_units += amount
 	return float(amount)/UNITS
 
-## Shared by simulation and presentation: only actual free outlets get a
-## falling curtain. A neighboring dry terrace is not automatically a waterfall.
+## Where a water pours: its lowest free outlet, and no other side. A neighbouring dry
+## terrace gets none of it. Duck navigation asks this too. The picture does not: it draws a
+## fall over the whole drop and wets the ledges under it (doc 33, "Falls").
 func lowest_receiving_level(key: Vector3i) -> float:
 	var lowest := float(key.y)
 	for link: Array in connections(key):

@@ -798,36 +798,57 @@ Left open when doc 287 was accepted (2026-10-30); not seen in play.
 - **Done when** a closed door above the cut stops a sliced torch's light as it does with the
   slice off, and nothing else changes for pieces the slice shows.
 
-### The lowland river stands still
+### The lowland river's head rises
 
-- **Idea.** Found 2026-11-22, on the owner's first look at painted water (doc 314; doc 33, "A long
-  flat reach carries almost no current"). A river that crosses a wide
-  plain runs hundreds of columns on one flat bed (885 in seed 2637052590), and the solver, which
-  equalizes neighbouring columns like diffusion, carries almost no current along it: a seeded slope
-  stayed for twenty minutes and the spring's water piled up at the head. Near its lake the river is
-  still water with twinkles, not streaks. Before the lake stopped climbing it, it only looked alive.
-  Its head rose 0.23 block in 20 minutes of water time, so it may reach the banks and spill after an
-  hour or more (extrapolated, not watched).
-- **Fix direction.** Either grade the lowland bed in steps of a block (falls and steps carry water),
-  or let a flat reach conduct faster (a larger `level_reach` or conductance for reaches over a given
-  length), measured against the water area's tests and the tick cost. The look needs nothing.
-- **Done when** the river visibly runs into the lake in a new world, with the spring's water arriving
-  in minutes and the head staying within its banks.
+Not seen in play. That the river stands still near its lake is settled: the owner saw it as clear
+water on 2026-11-27 and found it fine (doc 33, "A long flat reach carries almost no current").
+
+- **What may happen.** Measured 2026-11-22 in seed 2637052590. A river that crosses a wide plain
+  runs hundreds of columns on one flat bed (885 there), and the solver, which equalizes neighbouring
+  columns like diffusion, carries almost no current along it, so the spring's water piles up at the
+  reach's head. The head rose 0.23 block in 20 minutes of water time. At that pace it reaches its
+  banks and spills after an hour or more, but that is extrapolated from twenty minutes, not watched:
+  the rise may slow as the water's slope steepens.
+- **Fix direction.** Watch it first: some hours of water time in a new world, reading the head's
+  level against its banks (`tmp/water_flow_20261122/Long.gd`, scratch, ran twenty minutes at speed
+  8). Only if it spills, either grade the lowland bed in steps of a block (falls and steps carry
+  water), or let a flat reach conduct faster (a larger `level_reach` or conductance for reaches over
+  a given length), measured against the water area's tests and the tick cost.
+- **Done when** the head of a long flat reach is seen to stay within its banks over some hours of
+  water time, or is made to.
 
 ### Clear water left for later
 
 Clear water was built on 2026-11-26 on the owner's three calls (doc 33, "Clear water"). The owner
 looked the same day: "Water looks good", "Depth, clarity look good". The falls read as a thin
-line and were given a body the same day (doc 33, "Falls").
+line and were given a body the same day (doc 33, "Falls"). On 2026-11-27 the owner found the
+lowland river that stands still near its lake fine as clear water, the question clear water had left.
 
 - **Shade.** Clear water in a cast shadow is much darker than painted water was, because the bed
   in shadow is near black, and a shadow falls twice, on the surface and on the bed. The owner's
   look raised nothing about it. If it comes up: make water more solid where its surface is in
   shadow, or lift the shade of ground that lies under water.
-- **The falls' body in motion.** It was checked by still pictures only. On a crest the white
-  that runs down the face shows as short bars that come and go; if that flickers in play, slow
-  the crest's dashes or leave the crest one even tone (`water_surface.gdshaderinc`, `crest`).
-  How far a body stands out is `fall_body` and `fall_body_share` in `water.json`.
+- **The falls' body in motion.** I checked it by still pictures only. The owner saw the falls
+  in play twice on 2026-11-27 ("the waterfall is better", "huge improvement") and raised
+  nothing about the white on a crest, which shows as short bars that come and go. If it is
+  ever found to flicker, slow the crest's dashes or leave the crest one even tone
+  (`water_surface.gdshaderinc`, `crest`). How far a body stands out is `fall_body` and
+  `fall_body_share` in `water.json`.
+- **A fall's whole drop (2026-11-27), what is left.** The owner played it that morning: "huge
+  improvement" (doc 33, "A fall covers its whole drop"). None of these was raised:
+  - Two bodies that meet at the corner of a ledge do not join: each ends square, so a notch
+    as wide as a body stands out is left between them. Joining them needs `_body` to know
+    the side next to it at each end.
+  - A wash is still water with the foam of a fall's foot. It could run toward its own drop
+    if it carried the current of the water that feeds it.
+  - A cliff with more than three dry steps leaves the lowest ones dry (`WASH_LEDGES`).
+  - Finding the washes added 0.4 ms to a water tile's capture on the main thread (1.3 ms
+    against 0.9). A table of each column's lowest floor would let the capture skip water with
+    no lower ground beside it. Performance work is paused: build it only on a hitch.
+  - The capture script is `tmp/waterfall_fill_20261127/Fill.gd`, run through `shoot.py`
+    beside it over a copy of the owner's quicksave of that morning (scratch): the fall on
+    the upper river at x 675, z 363 to 365, with `--probe=` for the ground and the water
+    round a place and `--time=` for a tile's capture now and as of the last commit.
 - **Deep water as a solid mesh.** Measured at 7680 × 2160, a lake filling the screen takes 8.6 ms
   of GPU time against 5.7 painted, and the colony's river 6.7 against 6.1. Water four blocks
   deep or more is wholly solid, so those columns could be a second, solid surface of the tile,
@@ -840,8 +861,6 @@ line and were given a body the same day (doc 33, "Falls").
 - **The capture script** is `tmp/play_hour_20261126/see_through/Built.gd`, run through
   `run_built.py` beside it (scratch): each view in each dress, and `--measure` for the cost.
   `tmp/waterfall_body_20261126/shoot.py` runs it over nine views of the settlement's two falls.
-- **Next question:** the lowland river still stands still near its lake (the entry above). The
-  owner's R4 a left it until clear water was built.
 
 ### The river runs in bursts
 

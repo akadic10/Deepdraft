@@ -9,6 +9,52 @@ milestone doc link, and whether the owner should restart Play or reload the proj
 
 ---
 
+**A fall covers its whole drop (2026-11-27):** From the owner, with a picture of a fall on the upper river that
+left its cliff as three thin strands with bare rock between: "the waterfall is better but I wish it would populate
+the entire fall and not like this". **Accepted:** the owner played it the same morning, in the colony the picture
+came from: "huge improvement". No save ends and the starter settlement needs no rebuild. The rules are in doc 33,
+"Falls" under "Voxel presentation".
+- **The cause.** The solver pours each column of water down its lowest side only. That river is three wide at its
+  lip (x 675, z 363 to 365, bed at 102). Its two outer columns poured off the sides of their ledge into the pool
+  twelve blocks down, and the middle one down the front onto a step at 96, whose two ends stayed dry. Falls were
+  drawn by the solver's choice, so the front of the drop was bare but for one strand.
+- **A fall is drawn down every open side** of the water it leaves, wherever that drops more than a block onto a
+  lower floor. The river above now leaves its cliff as one curtain three wide.
+- **A fall wets what it lands on.** Where it lands on ground with no standing water it lays a wash there, a thin
+  sheet of white water, which falls on in its turn for three ledges. That fall is now two tiers, three wide each,
+  with white water on the step between.
+- **A wash is drawn, not real.** It has no volume and is in no save. A dwarf can walk over it, and it cannot be
+  fished, swum or drawn from, and waters no soil. It is laid only in air the colony knows, and only by water that
+  is itself drawn. The solver was not touched.
+- **Under the slice** a fall shows from the cut down on every open side, and so does what falls from a wash the cut
+  hides.
+- **Digging beside a fall redraws it.** A fall now reaches down to the ground it lands on, so that ground changing
+  asks for the water's tile again though no water moved.
+- **Checked:** the water tests are 19 of 19, the gate 56 of 56 and the lint clean. `WaterSurfaceMeshTest` has a
+  water with two open sides and was seen to fail twelve ways with a rule switched off. Pictures before and after
+  from the owner's camera, by night and by day, and from above, and the fall under two cuts:
+  `tmp/waterfall_fill_20261127/before_after.png`. The starter settlement's two falls were photographed again and
+  look as they did: they already covered their width. Stills only: nothing was seen in motion.
+- **What it costs:** a water tile's capture, the main thread's share of a redraw, takes 1.3 ms where it took 0.9
+  (a river tile) and 2.5 where it took 2.1 (open lake). Nothing was built to cut it.
+- **Three calls of mine, which stand:** the owner played the change and raised none of them.
+  1. **Water is drawn where the game holds none.** Until now the picture showed only what the solver held. The other
+     ways were to have the solver pour down every side, which sends real water over ledges and out of the channel,
+     or to carve each fall as one sheer drop, which changes the ground and ends saves.
+  2. **Every open side falls,** not only the side the river runs toward, so a river on a spur of rock is wrapped in
+     falling water on three sides, as the one in the picture is.
+  3. **Three ledges deep, a sheet a tenth of a block thick.** A cliff with more steps than that leaves its lowest
+     ones dry (`WASH_LEDGES` in `WaterRenderer.gd`, `WASH_DEPTH` in `WaterMeshBuilder.gd`).
+
+**The still lowland river stays (2026-11-27):** No change in play. From the owner, on the lowland river that
+stands still near its lake, seen as clear water: "looks better now, I think it's fine". It was the question left
+open on 2026-11-22 and again when clear water was built.
+- **The rule** is in doc 33, "A long flat reach carries almost no current": a river on a long flat bed is standing
+  water near its lake, and that is its look.
+- **What is left** is not the look. The spring's water piles up at the head of such a reach, which rose 0.23 block
+  in twenty minutes when it was measured. Whether it reaches its banks after an hour or more was never watched. The
+  to-do entry is now "The lowland river's head rises" (it was "The lowland river stands still").
+
 **Falls have a body (2026-11-26):** From the owner, on a look at the clear water: "Water looks good but waterfalls
 feel like a thin line against the backwall" and "Depth, clarity look good". Unplayed. **Restart Play.** No save ends
 and the starter settlement needs no rebuild. The rules are in doc 33, "Falls" under "Voxel presentation".

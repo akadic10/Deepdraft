@@ -40,6 +40,11 @@ const SKIRTS_AFTER := 4096.0
 const AROUND: Array[Vector2i] = [Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1),
 	Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(1,1)]
 const MIST_CUBES := 2048
+## Water that pours off a ledge runs shallow over its lip. Deeper water is a lake's or a
+## pool's, and is not asked whether it wets a ledge (`_washes`).
+const POURING_DEPTH := 1.5
+## How many ledges in a row falling water wets on its way down.
+const WASH_LEDGES := 3
 ## The shader's time wraps here. One frame an hour of running water its marks jump.
 const CLOCK_WRAP := 3600.0
 var _pending: Dictionary = {} # Tile -> first dirty wall-clock time; repeated edits coalesce.
@@ -61,6 +66,7 @@ var last_update_ms: Dictionary = {}
 func _ready() -> void:
 	terrain.visible_volume_changed.connect(func(): _view_dirty = true)
 	WaterManager.surface_changed.connect(_on_surface_changed)
+	WorldData.block_changed.connect(_on_block_changed)
 	# A film of water shows the ground under it in that ground's colour of the season.
 	WorldClock.season_changed.connect(func(_season: String): _view_dirty = true)
 	var base := StandardMaterial3D.new()
@@ -226,6 +232,18 @@ func _on_surface_changed(cells: Array) -> void:
 				var built: Dictionary = _last_inputs[tile]
 				if _draws(built) and absi(units-int(built.mass.get(cell,0))) >= step: _queue_tile(tile)
 
+## Falling water is drawn down to the ground it lands on, and wets ledges that hold no water
+## (`_washes`). So ground that changes beside drawn water redraws it, though no water moved.
+func _on_block_changed(cell: Vector3i, _old: int, _new: int) -> void:
+	var home := Vector2i(cell.x>>5,cell.z>>5)
+	if _last_inputs.has(home) and _draws(_last_inputs[home]): _queue_tile(home)
+	var reach := MeshBuilder.HALO+1
+	var local := Vector2i(cell.x&31,cell.z&31)
+	if local.x >= reach and local.x < 32-reach and local.y >= reach and local.y < 32-reach: return
+	for offset: Vector2i in AROUND:
+		var tile := Vector2i((cell.x+offset.x*reach)>>5,(cell.z+offset.y*reach)>>5)
+		if tile != home and _last_inputs.has(tile) and _draws(_last_inputs[tile]): _queue_tile(tile)
+
 func _draws(built: Dictionary) -> bool:
 	return not (built.visible.is_empty() and built.cut.is_empty())
 
@@ -303,9 +321,9 @@ func _capture(tile: Vector2i) -> Dictionary:
 	var standing: float = WaterManager.standing_depth
 	var snapshot := {"tile":tile,"slice":slice,"standing_depth":standing,
 		"epsilon":flow.epsilon,"palette":WorldGenerator.water_profile.rendering.duplicate(true),
-		"spans":{},"mass":{},"visible":{},"around":{},"cut":{},"beds":{},"hidden":{}}
+		"spans":{},"mass":{},"washes":{},"visible":{},"around":{},"cut":{},"beds":{},"hidden":{}}
 	# Copy one compact tile plus its halo in a single pass. Every mutable container
-	# is private; side faces/free-outlet checks can read neighboring columns safely.
+	# is private; side faces and falls can read neighboring columns safely.
 	# The halo is what banks, falls and their foam are measured over, and one ring
 	# more so a fall at its rim can be told from a step.
 	var x0 := tile.x*32
@@ -313,6 +331,7 @@ func _capture(tile: Vector2i) -> Dictionary:
 	var reach := MeshBuilder.HALO+1
 	var wet: Dictionary = WaterManager.water_columns
 	var tall: Array[Vector3i] = []
+	var pouring: Array[Vector3i] = []
 	for x in range(x0-reach,x0+32+reach):
 		for z in range(z0-reach,z0+32+reach):
 			var col := Vector2i(x,z)
@@ -328,38 +347,94 @@ func _capture(tile: Vector2i) -> Dictionary:
 				if units <= 0: continue
 				snapshot.mass[key] = units
 				var amount := float(units)/Flow.UNITS
-				if ring > MeshBuilder.HALO or amount < standing: continue
-				if key.y > slice:
-					tall.append(key)
-					if ring <= 0: snapshot.hidden[key] = true
-					continue
-				var top := minf(key.y+amount,slice+1.0)
-				if key.y <= WorldGenerator.get_surface_y(x,z) and not terrain.is_revealed_air(Vector3i(x,mini(ceili(top)-1,slice),z)):
-					if ring <= 0: snapshot.hidden[key] = true
-					continue
-				if ring > 0:
-					snapshot.around[key] = motion.slot(key)
-					continue
-				snapshot.visible[key] = motion.slot(key)
-				if amount < MeshBuilder.FILM_DEPTH: snapshot.beds[key] = terrain.ground_color(key+Vector3i.DOWN)
+				if amount < standing: continue
+				if amount < POURING_DEPTH: pouring.append(key)
+				if ring <= MeshBuilder.HALO: _file(snapshot,key,ring,amount,false,tall)
+	for key: Vector3i in _washes(snapshot,pouring,standing):
+		var ring := maxi(maxi(x0-key.x,key.x-x0-31),maxi(z0-key.z,key.z-z0-31))
+		if ring <= MeshBuilder.HALO: _file(snapshot,key,ring,MeshBuilder.WASH_DEPTH,true,tall)
 	# Water above the cut shows only where it falls into view: the fall's body under the
 	# cut is drawn, with its foot. Most water above a cut stands over ground above it too.
 	for key: Vector3i in tall:
+		var wash: bool = snapshot.washes.has(key)
 		var level: float = flow.level(key)
-		if key.y <= WorldGenerator.get_surface_y(key.x,key.z) and not terrain.is_revealed_air(Vector3i(key.x,ceili(level)-1,key.z)): continue
+		# A wash was asked this before it was laid.
+		if not wash and key.y <= WorldGenerator.get_surface_y(key.x,key.z) and not terrain.is_revealed_air(Vector3i(key.x,ceili(level)-1,key.z)): continue
 		for dir: Vector2i in Flow.DIRECTIONS:
 			var lands := false
 			for span: Vector2i in snapshot.spans.get(Vector2i(key.x,key.z)+dir,[]):
 				if span.x <= slice and span.x < key.y and span.y > key.y: lands = true
 			if not lands: continue
-			snapshot.cut[key] = motion.slot(key)
+			snapshot.cut[key] = 0 if wash else motion.slot(key)
 			break
 	# Changes to invisible pools/films must not keep rebuilding an empty mesh.
 	if not _draws(snapshot):
 		snapshot.spans.clear()
 		snapshot.mass.clear()
+		snapshot.washes.clear()
 		snapshot.around.clear()
 	return snapshot
+
+## Files one water of a tile's capture by how it is seen: above the cut (`tall`), in a cave
+## not yet found, around the tile or in it. A wash is filed as the water it is drawn as, with
+## no current of its own: slot zero is still water.
+func _file(snapshot: Dictionary, key: Vector3i, ring: int, amount: float, wash: bool, tall: Array[Vector3i]) -> void:
+	var slice: int = snapshot.slice
+	if key.y > slice:
+		tall.append(key)
+		if ring <= 0 and not wash: snapshot.hidden[key] = true
+		return
+	var top := minf(key.y+amount,slice+1.0)
+	if key.y <= WorldGenerator.get_surface_y(key.x,key.z) and not terrain.is_revealed_air(Vector3i(key.x,mini(ceili(top)-1,slice),key.z)):
+		if ring <= 0 and not wash: snapshot.hidden[key] = true
+		return
+	if ring > 0:
+		snapshot.around[key] = 0 if wash else motion.slot(key)
+		return
+	snapshot.visible[key] = 0 if wash else motion.slot(key)
+	if amount < MeshBuilder.FILM_DEPTH: snapshot.beds[key] = terrain.ground_color(key+Vector3i.DOWN)
+
+## The ledges falling water wets. The solver pours a water down its lowest side only
+## (WaterFlow.run_cells), so a river three wide leaves a cliff as strands, with bare rock
+## between them and dry ledges under them. The picture covers the whole drop: MeshBuilder
+## draws a fall down every open side of a water, and where one lands on ground that holds no
+## standing water a wash is laid there, drawn as a sheet of water that falls on in its turn,
+## `WASH_LEDGES` deep. A wash is no water: nothing but the picture knows of it. Each is filed
+## under the water that feeds it, and its column's spaces are handed to the builder. Water in
+## a cave not yet found is not drawn, so it lays no wash, and no wash is laid in such a cave.
+func _washes(snapshot: Dictionary, pouring: Array[Vector3i], standing: float) -> Dictionary:
+	var flow = WaterManager.flow
+	var washes: Dictionary = snapshot.washes
+	var reach := MeshBuilder.HALO+1
+	var low := Vector2i(snapshot.tile)*32-Vector2i(reach,reach)
+	var high := low+Vector2i(32+2*reach,32+2*reach)
+	var front := pouring
+	for _ledge in WASH_LEDGES:
+		var next: Array[Vector3i] = []
+		for key: Vector3i in front:
+			var top: float = key.y+(MeshBuilder.WASH_DEPTH if washes.has(key) else flow.volume(key))
+			for dir: Vector2i in Flow.DIRECTIONS:
+				var col := Vector2i(key.x,key.z)+dir
+				if col.x < low.x or col.y < low.y or col.x >= high.x or col.y >= high.y: continue
+				for span: Vector2i in flow.spans(col):
+					# The space this water opens into on that side, as MeshBuilder._side finds it.
+					if span.x >= top or span.y <= key.y: continue
+					var landing := Vector3i(col.x,span.x,col.y)
+					if span.x < key.y and not washes.has(landing) and flow.volume(landing) < standing \
+							and _known(landing,span.x+MeshBuilder.WASH_DEPTH) and _known(key,top):
+						washes[landing] = washes.get(key,key)
+						if not snapshot.spans.has(col): snapshot.spans[col] = flow.spans(col).duplicate()
+						next.append(landing)
+					break
+		if next.is_empty(): break
+		front = next
+	return washes
+
+## Whether the colony knows the air a water's surface lies in, `top` over the floor `key`:
+## under the open sky, or in a cave that has been found. Nothing is drawn in a cave not yet
+## found (Hard Rule 11).
+func _known(key: Vector3i, top: float) -> bool:
+	return key.y > WorldGenerator.get_surface_y(key.x,key.z) or terrain.is_revealed_air(Vector3i(key.x,ceili(top)-1,key.z))
 
 func _assign_mesh(tile: Vector2i, result: Dictionary) -> void:
 	fall_sites[tile] = result.falls
