@@ -46,6 +46,13 @@
     "shore_bands": [0.75, 2.5],
     "streak_density": 0.6,
     "shade_keep": 0.45,
+    "fall_body": 0.5,
+    "fall_body_share": 0.25,
+    "clear": {
+      "film_solid": 0.42,
+      "solid_depth": 4.0,
+      "mark_solid": 0.8
+    },
     "surface_speed": 0.65,
     "small_step_height": 0.125,
     "redraw_level_step": 0.03125

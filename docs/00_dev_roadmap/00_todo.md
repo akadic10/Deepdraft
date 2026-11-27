@@ -814,22 +814,34 @@ Left open when doc 287 was accepted (2026-10-30); not seen in play.
 - **Done when** the river visibly runs into the lake in a new world, with the spring's water arriving
   in minutes and the head staying within its banks.
 
-### See-through water
+### Clear water left for later
 
-**Planned on 2026-11-26** as `327_see_through_water.md` (the owner: "let's plan to build the see
-through water"): five steps, the first a sheet for the owner's three calls. Not started; it
-waits for the owner's "go".
+Clear water was built on 2026-11-26 on the owner's three calls (doc 33, "Clear water"). The owner
+looked the same day: "Water looks good", "Depth, clarity look good". The falls read as a thin
+line and were given a body the same day (doc 33, "Falls").
 
-- **Idea.** Step two of the owner's pick, "B then C" (2026-11-20): the painted marks on clear
-  water. It waits for the owner's look at painted water. Clear water gives real depth, which
-  suits channels and dams, and by itself shows no flow, falls or living lake, which is why
-  painted came first (doc 33, "Not yet see-through").
-- **What it costs.** In the prototype a lake filling the owner's screen cost about 4.5 ms more
-  to draw than the old water, against about 1 ms for painted.
-- **To check.** Fourteen other see-through effects (rain, plans, zones, X-ray, the views):
-  which draws over which.
-- **The owner's call.** The lake's dry stone is hidden today by a rule of its own
-  (`WaterStones`), not by the water: whether it shows under clear water.
+- **Shade.** Clear water in a cast shadow is much darker than painted water was, because the bed
+  in shadow is near black, and a shadow falls twice, on the surface and on the bed. The owner's
+  look raised nothing about it. If it comes up: make water more solid where its surface is in
+  shadow, or lift the shade of ground that lies under water.
+- **The falls' body in motion.** It was checked by still pictures only. On a crest the white
+  that runs down the face shows as short bars that come and go; if that flickers in play, slow
+  the crest's dashes or leave the crest one even tone (`water_surface.gdshaderinc`, `crest`).
+  How far a body stands out is `fall_body` and `fall_body_share` in `water.json`.
+- **Deep water as a solid mesh.** Measured at 7680 × 2160, a lake filling the screen takes 8.6 ms
+  of GPU time against 5.7 painted, and the colony's river 6.7 against 6.1. Water four blocks
+  deep or more is wholly solid, so those columns could be a second, solid surface of the tile,
+  which is not shaded twice. It needs the builder to split a tile's quads and a margin from
+  banks. Performance work is paused: build it only on a hitch the owner sees.
+- **Not photographed:** the fishing float on a bite, a flooded plant, a good on the bed and a
+  dam's wet face (each is the stone's and the duck's hull's case, which were); zones, furniture
+  ghosts and mining marks over water (the build plan's kind of material, which was); snow,
+  cave pools, the widest zoom, anti-aliasing and a render scale under 1.
+- **The capture script** is `tmp/play_hour_20261126/see_through/Built.gd`, run through
+  `run_built.py` beside it (scratch): each view in each dress, and `--measure` for the cost.
+  `tmp/waterfall_body_20261126/shoot.py` runs it over nine views of the settlement's two falls.
+- **Next question:** the lowland river still stands still near its lake (the entry above). The
+  owner's R4 a left it until clear water was built.
 
 ### The river runs in bursts
 

@@ -1,6 +1,7 @@
 // The Appeal view's dim (doc 23 "The Appeal view"): a full-screen pass, first of the
 // see-through ones, that greys and darkens the rendered world so the room tints and the
-// glowing pieces drawn after it stand out. Presentation only; AppealViewController owns it.
+// glowing pieces drawn after it stand out. Presentation only; WorldDim builds it, for the
+// Appeal view and the Temperature view alike.
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 

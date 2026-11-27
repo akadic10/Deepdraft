@@ -22,7 +22,7 @@ extends Node3D
 ## RoomManager's climate works out every temperature (doc 34).
 const Xray = preload("res://scripts/systems/XrayController.gd")
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
-const DIM_SHADER := preload("res://scripts/shaders/appeal_dim.gdshader")
+const WorldDim := preload("res://scripts/components/WorldDim.gd")
 const TINT_SHADER := preload("res://scripts/shaders/temperature_view.gdshader")
 ## Seen by the normal camera and by X-ray's, as the Appeal view's pieces.
 const LAYERS := 1 | Xray.XRAY_LAYER | Xray.TERRAIN_LAYER
@@ -180,19 +180,8 @@ func _process(delta: float) -> void:
 # ── Drawing ───────────────────────────────────────────────────────────────────
 
 func _build_view() -> void:
-	_dim = MeshInstance3D.new()
+	_dim = WorldDim.new(_config)
 	_dim.name = "TemperatureDim"
-	var quad := QuadMesh.new()
-	quad.size = Vector2(2, 2)
-	_dim.mesh = quad
-	var dim := ShaderMaterial.new()
-	dim.shader = DIM_SHADER
-	dim.render_priority = -100   # first of the see-through passes
-	dim.set_shader_parameter("keep_colour", float(_config.get("dim_keep_colour", 0.35)))
-	dim.set_shader_parameter("brightness", float(_config.get("dim_brightness", 0.62)))
-	_dim.material_override = dim
-	_dim.extra_cull_margin = 16384.0   # it covers the screen wherever the camera looks
-	_dim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dim.layers = LAYERS
 	add_child(_dim)
 	_material = ShaderMaterial.new()

@@ -9,6 +9,63 @@ milestone doc link, and whether the owner should restart Play or reload the proj
 
 ---
 
+**Falls have a body (2026-11-26):** From the owner, on a look at the clear water: "Water looks good but waterfalls
+feel like a thin line against the backwall" and "Depth, clarity look good". Unplayed. **Restart Play.** No save ends
+and the starter settlement needs no rebuild. The rules are in doc 33, "Falls" under "Voxel presentation".
+- **A fall is a block of water now.** It was one sheet lying on its cliff, and a camera that looks down on a sheet,
+  or along it, sees a line. It now stands out from the lip, a quarter as far as the water drops and half a block at
+  most, with a top that tips over a white brink, a face under the brink and an end at each side. Seen from the side
+  with the owner's camera, the second fall by the settlement is a band of water half a block wide where it was a line.
+- **The white water of a step is a block too,** by the same rule: a drop of one block stands out a quarter of a
+  block. Where a river's bed drops a block, some columns count as a fall and their neighbours as a step, and they
+  change places as the water moves. With only falls given a body, one column stood out of a flat ledge as a cube.
+- **Under the cut a fall is closed level with the cut,** so the settlement's fall, whose top is above the cut at 47,
+  shows its body from the cut down. Water that comes down the side walls of its gorge shows as blocks along them.
+- **Mist** lifts off before the body, not inside it. The fall's sound is as it was.
+- **Checked:** the water tests are 19 of 19, the gate 56 of 56 and the lint clean. `WaterSurfaceMeshTest` pins the
+  body's shape for a fall, a fall under a cut and a step, and was seen to fail seven ways with a rule switched off.
+  Pictures before and after, from the owner's camera and a low one, at both of the settlement's falls:
+  `tmp/waterfall_body_20261126/before_after.png`. Stills only: nothing was seen in motion, and its cost was not measured.
+- **Clear water is accepted,** so its milestone doc (327) is retired to `tmp/retired_milestones_20261126/`. Its
+  rules are in doc 33, "Clear water", and what is left in `00_todo.md`, "Clear water left for later".
+- **Two calls of mine for the owner:**
+  1. **How far a fall stands out:** half a block for a fall of two blocks or more. The two numbers are `fall_body`
+     and `fall_body_share` in `data/world_gen/water.json`.
+  2. **The white on a fall's top** is the dashes that run down its face, carried on over the top, where they show
+     as short bars that come and go. If that flickers in play it can be slowed or made one even tone.
+
+**Clear water (2026-11-26):** From the owner, on the sheet of pictures made for the plan's three calls: "Call 1 c /
+Call 2 a / Call 3 a". Unplayed. **Restart Play.** No save ends and the starter settlement needs no rebuild. The record
+is [`327_see_through_water.md`](327_see_through_water.md); the rules are in doc 33, "Clear water".
+- **Water is see-through where it is shallow.** A river shows its bed, a shore its shelves going down, a channel
+  or a flooded pit how deep it is. The painted tones, shore bands, foam, streaks and twinkles stay on top. A film
+  of water is 42% solid, one block 67%, two blocks 86%, and from four blocks down water is painted as before, so
+  a deep lake looks as it did.
+- **A stone under water shows** (2 a), fainter the more water lies over it, and can be clicked through the water.
+  Packing it still needs a dry place to stand beside it.
+- **Falls stay solid white** (3 a), and so do the white water of a step and the water's section at the world's
+  edge.
+- **In the Appeal and Temperature views the water is painted,** as all water was until today. Those views grey
+  the world from a picture of its solid things, and clear water is not in that picture.
+- **Found on the way and fixed:** through clear water, the hidden strip that hangs under each 32-block tile's
+  border showed as a pale line across the river. It is drawn after the water now and shows only through a crack.
+- **Checked by pictures** at the owner's camera, since a test cannot see what is drawn over what: rain and its
+  rings and a build plan lie over the water, both views dim it, noon, dusk and night, a tile border from a low
+  camera, a stone under one and under two blocks, a duck. They are in `tmp/play_hour_20261126/see_through/`
+  (`built`, `built_stones`, `built_mouth`).
+- **What it costs,** measured on the owner's card at 7680 × 2160: 0.6 ms more GPU time in the colony's view (6.1
+  to 6.7) and 3.0 ms more with a lake filling the screen (5.7 to 8.6), of the 13.3 ms a frame has at 75 fps.
+  Nothing was built to cut it.
+- **Three calls of mine for the owner:**
+  1. **Depth is measured straight down,** not along the line of sight, so a river looks the same however the
+     camera is tilted. The sheet measured along the line of sight; from the owner's camera the two differ by 4%.
+  2. **Clear water in shade is left much darker** than painted water was, because the bed in shadow is near
+     black, and a shadow falls twice, on the surface and on the bed. The river at dusk shows it.
+  3. **The three numbers are the sheet's:** how solid a film is (0.42), the depth from which water is solid (4
+     blocks) and how solid a streak is (0.8). They are `clear` in `data/world_gen/water.json`, to tune after a look.
+- **Not done:** the lowland river still stands still near its lake; the owner's R4 a left it until this was
+  built. What was not photographed and what could cut the cost are in `00_todo.md`, "Clear water left for later".
+
 **Your eighteen answers, built (2026-11-26):** From the owner, on the eighteen decisions of the entry below: "R1 A /
 R2 A / R3 A / R4 A and let's plan to build the see through water / R5 A / R6 A / R7 I want the cellar / R8 A / R9
 A / R10 A / R11 A / R12 A / R13 A / R18 A", then "R14 A / R15 A / R16 A / R17 A". Unplayed. **Restart Play.** The

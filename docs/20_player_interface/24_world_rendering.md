@@ -1133,6 +1133,10 @@ terrain or its materials:
 - **The dim** is one full-screen quad (`appeal_dim.gdshader`, its vertex shader setting
   `POSITION` to cover the screen) that reads the screen texture and draws it greyed and
   darkened. Its render priority (−100) makes it the first of the see-through passes.
+  `WorldDim` builds it, for this view and the Temperature view alike. It repaints the screen from
+  the solid pass alone, so nothing see-through may be drawn before it, and what is drawn after
+  it is not dimmed. Clear water is therefore drawn painted, with the solid world, for as long as
+  a dim is on (doc 33, "Clear water").
 - **The room tints** are one multimesh of floor quads, 0.02 above each floor, unshaded and
   depth-tested, so furniture and walls hide them as they hide the floor (priority 10).
 - **The glows** are overlay materials on the counted pieces' meshes (priority 20), given

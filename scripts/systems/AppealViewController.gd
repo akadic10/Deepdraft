@@ -16,7 +16,7 @@ extends Node3D
 const Xray = preload("res://scripts/systems/XrayController.gd")
 const Picking = preload("res://scripts/components/ObjectPicking.gd")
 const Appeal = preload("res://scripts/components/RoomAppeal.gd")
-const DIM_SHADER := preload("res://scripts/shaders/appeal_dim.gdshader")
+const WorldDim := preload("res://scripts/components/WorldDim.gd")
 ## Seen by the normal camera and by X-ray's; X-ray's own scan leaves terrain-layer nodes alone.
 const LAYERS := 1 | Xray.XRAY_LAYER | Xray.TERRAIN_LAYER
 const RAY_MAX := 600.0
@@ -137,19 +137,8 @@ func _mark_dirty(_value := 0) -> void:
 # ── Drawing ───────────────────────────────────────────────────────────────────
 
 func _build() -> void:
-	_dim = MeshInstance3D.new()
+	_dim = WorldDim.new(_config)
 	_dim.name = "AppealDim"
-	var quad := QuadMesh.new()
-	quad.size = Vector2(2, 2)
-	_dim.mesh = quad
-	var dim := ShaderMaterial.new()
-	dim.shader = DIM_SHADER
-	dim.render_priority = -100   # first of the see-through passes
-	dim.set_shader_parameter("keep_colour", float(_config.get("dim_keep_colour", 0.35)))
-	dim.set_shader_parameter("brightness", float(_config.get("dim_brightness", 0.62)))
-	_dim.material_override = dim
-	_dim.extra_cull_margin = 16384.0   # it covers the screen wherever the camera looks
-	_dim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dim.layers = LAYERS
 	add_child(_dim)
 	_tints = MultiMeshInstance3D.new()

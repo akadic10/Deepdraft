@@ -34,7 +34,8 @@ varying vec3 world_position;
 varying vec3 world_normal;
 varying float sky_access;
 
-// Water is this same lighting with its own paint (water_surface.gdshader).
+// Water is this same lighting with its own paint (water_surface.gdshader, and
+// water_clear.gdshader for see-through water).
 #ifdef WATER_SURFACE
 #include "res://scripts/shaders/water_surface.gdshaderinc"
 #endif
@@ -149,7 +150,19 @@ void fragment() {
     ALBEDO = tint.rgb*(vertex_color ? COLOR.rgb : vec3(1.0));
     terrain_appearance(world_position,world_normal,COLOR.a,length(VERTEX),mat3(VIEW_MATRIX),ALBEDO,NORMAL);
 #ifdef WATER_SURFACE
-    ALBEDO = water_paint(world_position,world_normal,UV,UV2,COLOR,water_current,water_bank,water_foot,water_lip,length(VERTEX));
+    float water_under = 0.0;
+#ifdef WATER_CLEAR
+    // How deep the solid world lies under this point of the water: the point behind it, rebuilt
+    // from the depth the solid pass drew. It is the depth, not the length of the eye's line
+    // through the water, so a river looks the same however the camera is tilted.
+    vec4 behind = INV_PROJECTION_MATRIX*vec4(SCREEN_UV*2.0-1.0,texture(water_depth_texture,SCREEN_UV).r,1.0);
+    water_under = max(world_position.y-(INV_VIEW_MATRIX*vec4(behind.xyz/behind.w,1.0)).y,0.0);
+#endif
+    vec4 water = water_paint(world_position,world_normal,UV,UV2,COLOR,water_current,water_bank,water_foot,water_lip,length(VERTEX),water_under);
+    ALBEDO = water.rgb;
+#ifdef WATER_CLEAR
+    ALPHA = water.a;
+#endif
 #endif
     ROUGHNESS = 1.0;
     SPECULAR = 0.0;

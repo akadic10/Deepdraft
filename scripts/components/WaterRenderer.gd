@@ -1,9 +1,10 @@
 extends Node3D
 
-## Opaque, fractionally filled voxel water, painted by depth, banks, current and falls
-## (doc 33, "Voxel presentation"). One mesh per 32×32 tile; no nodes per cell. Geometry
+## Fractionally filled voxel water, painted by depth, banks, current and falls (doc 33,
+## "Voxel presentation") and see-through where it is shallow ("Clear water"). One mesh per
+## 32×32 tile, with a second for the skirts under its borders; no nodes per cell. Geometry
 ## builds from private snapshots on workers; only bounded snapshot/mesh uploads run
-## here. The terrain mesh renders the bed underneath.
+## here. The terrain mesh renders the bed underneath, which clear water shows.
 var terrain: Node3D
 var material: ShaderMaterial
 var _tiles: Dictionary = {}
@@ -13,16 +14,29 @@ var motion := preload("res://scripts/components/WaterSurfaceMotion.gd").new()
 var _motion_time := -1.0
 var _motion_flow: RefCounted
 ## Tile -> the falls it draws: {"point" where it lands, "key" the water it leaves,
-## "normal" and "side" of its sheet, "height" in blocks}. WaterSound reads it too.
+## "normal" and "side" of its face, "height" in blocks}. WaterSound reads it too.
 var fall_sites: Dictionary = {}
 var _mist: MultiMeshInstance3D
 ## The water clock the eye sees, kept small enough for the shader's arithmetic.
 var _shown_time := 0.0
 var _sound: Node3D
+## Whether the water is drawn solid as the solid world is. A view's dim repaints the screen
+## from what the solid pass drew; clear water is no part of that and would stay bright over a
+## greyed world, so the water is painted for as long as a dim is in the tree.
+var painted := false
 const MeshBuilder := preload("res://scripts/components/WaterMeshBuilder.gd")
 const Flow := preload("res://scripts/components/WaterFlow.gd")
 const Palette := preload("res://scripts/components/WaterPalette.gd")
-const SHADER := preload("res://scripts/shaders/water_surface.gdshader")
+const PAINTED := preload("res://scripts/shaders/water_surface.gdshader")
+const CLEAR := preload("res://scripts/shaders/water_clear.gdshader")
+const WorldDim := preload("res://scripts/components/WorldDim.gd")
+## Clear water is the first see-through thing drawn after a view's dim (WorldDim): before rain,
+## zones, plans and ghosts (0 and up). It writes its depth, so each of those lies over the
+## water or hides under it as it did while water was solid.
+const CLEAR_PRIORITY := -50
+## A tile's skirts sort this many blocks nearer than they are, so they are drawn after every
+## tile's surface: a skirt shows only through a crack, never through the water over it.
+const SKIRTS_AFTER := 4096.0
 const AROUND: Array[Vector2i] = [Vector2i(-1,0),Vector2i(1,0),Vector2i(0,-1),Vector2i(0,1),
 	Vector2i(-1,-1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(1,1)]
 const MIST_CUBES := 2048
@@ -51,7 +65,8 @@ func _ready() -> void:
 	WorldClock.season_changed.connect(func(_season: String): _view_dirty = true)
 	var base := StandardMaterial3D.new()
 	base.vertex_color_use_as_albedo = true
-	material = terrain.underground_lighting.make_material(base,false,SHADER)
+	material = terrain.underground_lighting.make_material(base,false,CLEAR)
+	material.render_priority = CLEAR_PRIORITY
 	material.set_shader_parameter("water_reach",Vector3(MeshBuilder.BANK_REACH,MeshBuilder.FOOT_REACH,MeshBuilder.LIP_REACH))
 	material.set_shader_parameter("water_film_depth",MeshBuilder.FILM_DEPTH)
 	material.set_shader_parameter("water_motion",motion.upload())
@@ -91,6 +106,7 @@ func _process(_delta: float) -> void:
 		_motion_flow.surface_flux.clear()
 		_motion_time = WaterManager.elapsed
 		motion.reset()
+	_follow_dim()
 	_shown_time = fposmod(WaterManager.smooth_elapsed,CLOCK_WRAP)
 	material.set_shader_parameter("water_time",_shown_time)
 	var stage := Time.get_ticks_usec() if profile_updates else 0
@@ -119,6 +135,12 @@ func _process(_delta: float) -> void:
 	if profile_updates:
 		last_update_ms.mist = (Time.get_ticks_usec()-stage)/1000.0
 		last_update_ms.total = (Time.get_ticks_usec()-started)/1000.0
+
+## Paints the water for as long as a view dims the world, and clears it again after.
+func _follow_dim() -> void:
+	if painted == WorldDim.is_on(get_tree()): return
+	painted = not painted
+	material.shader = PAINTED if painted else CLEAR
 
 ## Small white cubes that lift off a fall's foot, swell, drift out over the pool and
 ## fade. One batch for every fall in view; they stand above the water, so a steep
@@ -320,8 +342,8 @@ func _capture(tile: Vector2i) -> Dictionary:
 					continue
 				snapshot.visible[key] = motion.slot(key)
 				if amount < MeshBuilder.FILM_DEPTH: snapshot.beds[key] = terrain.ground_color(key+Vector3i.DOWN)
-	# Water above the cut shows only where it falls into view: the sheet under the cut
-	# is drawn, with its foot. Most water above a cut stands over ground above it too.
+	# Water above the cut shows only where it falls into view: the fall's body under the
+	# cut is drawn, with its foot. Most water above a cut stands over ground above it too.
 	for key: Vector3i in tall:
 		var level: float = flow.level(key)
 		if key.y <= WorldGenerator.get_surface_y(key.x,key.z) and not terrain.is_revealed_air(Vector3i(key.x,ceili(level)-1,key.z)): continue
@@ -346,15 +368,23 @@ func _assign_mesh(tile: Vector2i, result: Dictionary) -> void:
 		node.name = "Water_%d_%d" % [tile.x,tile.y]
 		node.material_override = material
 		node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var skirts := MeshInstance3D.new()
+		skirts.name = "Skirts"
+		skirts.material_override = material
+		skirts.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		skirts.sorting_offset = SKIRTS_AFTER
+		node.add_child(skirts)
 		add_child(node)
 		_tiles[tile] = node
 	_tiles[tile].visible = true
-	if result.arrays[Mesh.ARRAY_VERTEX].is_empty():
-		_tiles[tile].mesh = null
-		return
+	_tiles[tile].mesh = _mesh(result.arrays)
+	(_tiles[tile].get_child(0) as MeshInstance3D).mesh = _mesh(result.skirts)
+
+func _mesh(arrays: Array) -> ArrayMesh:
+	if arrays[Mesh.ARRAY_VERTEX].is_empty(): return null
 	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,result.arrays,[],{},MeshBuilder.FORMAT)
-	_tiles[tile].mesh = mesh
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES,arrays,[],{},MeshBuilder.FORMAT)
+	return mesh
 
 ## Synchronous entry for geometry fixtures only; live frames always use the queue.
 func _build(tile: Vector2i) -> void:

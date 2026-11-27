@@ -2,6 +2,8 @@
 // when WATER_SURFACE is defined, so water is lit like everything else. WaterMeshBuilder
 // says what each quad carries. Everything drawn here sits on the models' 1:16 cell grid
 // and runs on the water's own clock, so it stops and speeds up with the game.
+// With WATER_CLEAR as well (water_clear.gdshader) the same paint is see-through where the
+// water is shallow: doc 33, "Clear water".
 
 uniform float water_time = 0.0;
 // One texel a water space: the current WaterSurfaceMotion measured there.
@@ -21,6 +23,16 @@ uniform float water_shade_keep = 0.45;
 // How the mesh packs its distances (WaterMeshBuilder): blocks at a share of one.
 uniform vec3 water_reach = vec3(4.0,5.0,4.0);
 uniform float water_film_depth = 0.35;
+#ifdef WATER_CLEAR
+// What the solid world drew behind the water. A material that reads it is drawn among the
+// see-through ones, so it stays inside this block: no other material may carry it.
+uniform sampler2D water_depth_texture : hint_depth_texture, filter_nearest, repeat_disable;
+// From `clear` in the look: how solid a film of water is, the depth of water from which it
+// is wholly solid, and how solid a streak or a twinkle is.
+uniform float water_film_solid = 0.42;
+uniform float water_solid_depth = 4.0;
+uniform float water_mark_solid = 0.8;
+#endif
 
 varying vec2 water_current;
 varying vec4 water_bank;
@@ -140,38 +152,49 @@ float water_fall_streaks(float across, float height, float clock, float density)
     return present*step(local,len);
 }
 
-// The colour of one point of water. `data` and `colour` are the quad's UV2 and COLOR.
-vec3 water_paint(vec3 position, vec3 face_normal, vec2 uv, vec2 data, vec4 colour, vec2 current,
-                 vec4 bank_corners, vec4 foot_corners, vec4 lip_corners, float view_distance) {
+// The colour of one point of water and how solid it is there. `data` and `colour` are the
+// quad's UV2 and COLOR. `under` is the depth of water under the point, which only clear
+// water reads; painted water is solid everywhere.
+vec4 water_paint(vec3 position, vec3 face_normal, vec2 uv, vec2 data, vec4 colour, vec2 current,
+                 vec4 bank_corners, vec4 foot_corners, vec4 lip_corners, float view_distance, float under) {
     int kind = int(round(data.x));
     vec2 coord = position.xz;
     float distant = 1.0-smoothstep(45.0,170.0,view_distance);
     float white = 0.0;    // foam, the brightest thing
     float pale = 0.0;     // streaks and twinkles
+    // A fall, the white water of a step and the section at the world's edge are always solid.
+    float solid = 1.0;
     vec3 body;
     if (kind == WATER_CUT) {
         // The water in section where the world ends: a tone for each depth under the surface.
         float below = uv.x*data.y;
         body = below < water_tone_depths.x ? water_shallow : (below < water_tone_depths.y ? water_mid : (below < water_tone_depths.z ? water_deep : water_abyss));
     } else if (kind == WATER_FALL || kind == WATER_STEP) {
+        // A body of falling water (WaterMeshBuilder._body): upright parts, and a crest that
+        // lies flat on top of them and is lit from above.
         // Dashes fade to one even tone before a cell shrinks under a pixel.
         float fine = (1.0-smoothstep(0.045,0.18,max(length(dFdx(position)),length(dFdy(position)))))*distant;
-        float across = abs(face_normal.x) > 0.5 ? position.z : position.x;
+        bool crest = face_normal.y > 0.5;
+        // The place across the water's way, which a crest carries itself.
+        float across = crest ? uv.y : (abs(face_normal.x) > 0.5 ? position.z : position.x);
+        float high = data.y;
+        float down = uv.x*high;    // blocks under the brink the water drops from; the crest lies before it, under zero
+        // How far the water has come: on over the crest, then down.
+        float run = crest ? position.y-down : position.y;
         if (kind == WATER_FALL) {
-            // A fall: a paler sheet, white running down it, white at the lip and the foot.
-            float high = data.y;
-            float down = uv.x*high;
+            // A fall: paler water, white running over its crest and down its faces, white at
+            // the brink and at the foot.
             body = water_fall;
-            float sheet = water_fall_streaks(across,position.y,water_time,0.58);
-            float thin = water_fall_streaks(across*2.0+7.0,position.y,water_time*1.2,0.22);
+            float sheet = water_fall_streaks(across,run,water_time,0.58);
+            float thin = water_fall_streaks(across*2.0+7.0,run,water_time*1.2,0.22);
             white = mix(0.5,max(sheet*0.92,thin*0.6),fine);
-            white = max(white,step(down,0.125));
+            white = max(white,step(abs(down),0.125));
             float churn = water_foam_field(vec2(across,position.y),vec2(0.0,-2.2),water_time);
             white = max(white,mix(1.0-smoothstep(0.0,0.8,high-down),step(mix(0.22,0.95,smoothstep(0.0,0.8,high-down)),churn),fine));
         } else {
             // A step the water runs down: white water, broken.
             body = mix(water_mid,water_fall,0.5);
-            white = mix(0.55,water_fall_streaks(across,position.y,water_time*0.6,0.7)*0.9,fine);
+            white = mix(0.55,water_fall_streaks(across,run,water_time*0.6,0.7)*0.9,fine);
         }
     } else {
         float depth = data.y;
@@ -207,8 +230,16 @@ vec3 water_paint(vec3 position, vec3 face_normal, vec2 uv, vec2 data, vec4 colou
         float gust = water_value_noise(q*0.11+vec2(water_time*0.035,water_time*0.02))*0.65
             +water_value_noise(q*0.29-vec2(water_time*0.05,0.0))*0.35;
         body *= 1.0+0.07*smoothstep(0.52,0.62,gust)*(1.0-activity);
+#ifdef WATER_CLEAR
+        // The tones above are the water's own colour; the ground shows through it by how little
+        // water lies over it. It turns solid by degrees and the curve ends level, so nothing
+        // marks where clear water ends: from `water_solid_depth` down it is painted water.
+        float share = clamp(under/water_solid_depth,0.0,1.0);
+        solid = mix(water_film_solid,1.0,1.0-(1.0-share)*(1.0-share));
+#else
         // A film of water takes some of the colour of the ground under it.
         if (depth < water_film_depth) body = mix(colour.rgb*0.72,body,clamp(0.5+depth*1.5,0.0,1.0));
+#endif
         if (kind != WATER_EDGE) {
             float foot_away = water_corners(foot_corners,uv)*water_reach.y;
             float lip_away = water_corners(lip_corners,uv)*water_reach.z;
@@ -287,5 +318,9 @@ vec3 water_paint(vec3 position, vec3 face_normal, vec2 uv, vec2 data, vec4 colou
         }
     }
     vec3 painted = mix(body,water_streak,clamp(pale,0.0,1.0)*0.85);
-    return mix(painted,water_foam,clamp(white,0.0,1.0));
+#ifdef WATER_CLEAR
+    // The marks ride on top of the water: foam is solid, a streak or a twinkle nearly so.
+    solid = mix(solid,1.0,clamp(max(white,pale*water_mark_solid),0.0,1.0));
+#endif
+    return vec4(mix(painted,water_foam,clamp(white,0.0,1.0)),solid);
 }

@@ -1,5 +1,18 @@
 # 33 — Water, Rivers & Flooding
 
+**Falls have a body (2026-11-26):** from the owner's look at clear water: "Water looks good but
+waterfalls feel like a thin line against the backwall". A fall was one sheet lying on its cliff's
+face, and a camera that looks down on a sheet, or along it, sees a line. Falling water is now a
+block that stands out from its lip, a quarter as far as it drops and half a block at most, with a
+crest that tips over a brink; the white water of a step is one too ("Falls" under "Voxel
+presentation"). Only how falling water is drawn changed: no terrain, no water, no save.
+
+**Clear water (2026-11-26, 327):** the second half of the owner's pick "B then C". The owner's three
+calls, from a sheet of pictures: "Call 1 c / Call 2 a / Call 3 a". Water is see-through where it is
+shallow and painted as before from four blocks down, a stone under water shows, and falls stay solid
+white. Only how water is drawn changed: no terrain, no water, no save. The rules are under "Clear
+water", the last part of "Voxel presentation".
+
 **Shallower water is a shore (2026-11-23, 314):** from the owner's second look, in a new game of seed
 1822805816: "the water transition from river to lake has some sharp edges compared to the remaining
 water implementation". A tone was chosen for each column by its own depth, so wherever water of one
@@ -21,7 +34,7 @@ in a new game of seed 2637052590. Rules under "Voxel presentation" and "Current 
   current runs is now read once for each 1/16 cell, so the seam is a staircase of whole cells.
 
 **Painted water (2026-11-20, 314):** the owner picked a new look for water ("B then C":
-painted first, see-through after). Water is still opaque. It is now drawn in tones by
+painted first, see-through after). Water was still opaque then. It is now drawn in tones by
 depth with a lighter shore, foam along its banks, streaks that ride the current, white
 falls with a churning foot and mist, and a quiet lake with a breeze on it. The rules are
 under "Voxel presentation" below. Four things under the look changed with it:
@@ -234,8 +247,11 @@ Both are one-block rock models from the furniture art pipeline (`wet_stone` and
 `dry_stone` in `tools/art_data/voxel_furniture.json`), the wet one darker. The wet
 stone rests on the ledge beside the pool; the dry stone sits on the lakebed.
 `WaterStones`, a child of `WaterRenderer`, renders and inspects these models with
-normal underground lighting and slice/discovery visibility. Opaque water conceals
-a fully submerged stone, and a hidden stone cannot be picked. Natural stones start
+normal underground lighting and slice/discovery visibility. Water does not hide a
+stone (the owner's call, 2026-11-26): clear water shows it by how little water lies
+over it, and it can be picked through the water. Its model is drawn 0.01 block into
+its bed (`WaterStones.SUNK`): a stone is a block high and a wet stone fills its water
+exactly to its top, so the top would otherwise lie in the surface. Natural stones start
 disallowed: inspection and their water effects continue, while colony interaction
 is blocked. Allow alone does not auto-haul a placed stone. Deliberate
 Pack/Move/Place uses real worker jobs and individually identified items (doc 110).
@@ -267,13 +283,14 @@ time, so queries and rendering never advance it, and wetting soil takes no water
 from the source. No crop damage is applied. The radius and hours are `irrigation`
 in `water.json`: initial balancing values, not final crop requirements.
 
-Water uses opaque, fractional-height voxel surfaces painted by depth, banks, current
-and falls, with mist at falls and local water ambience ("Voxel presentation" below).
+Water uses fractional-height voxel surfaces painted by depth, banks, current and
+falls and see-through where it is shallow, with mist at falls and local water
+ambience ("Voxel presentation" below).
 Damp soil and a soil-only moisture overlay explain irrigation. Cave discovery, slicing,
 underground lighting and the shared sound bus still apply.
-A fall is drawn only where water drops more than one block at a free outlet. Its sheet
-leaves the lip at the surface's own edge and its foot stands 0.025 block off the cliff
-face, so the two never flicker against each other.
+A fall is drawn only where water drops more than one block at a free outlet. It is a body
+of water that stands out from its cliff, from the lip at the surface's own edge down to
+under the pool it lands in ("Falls" under "Voxel presentation").
 Depths below 1/16 block are conserved surface films: damp ground rather than blue
 standing water, without blocking navigation/placement or producing waterfall
 effects or sound. A rule that asks whether ground is under water asks
@@ -427,18 +444,21 @@ agriculture and alcohol production.
 
 ## Voxel presentation
 
-**Painted water (2026-11-20, 314; the owner's pick of three shown looks).** One opaque
-look for rivers, lakes, pools and floods, everything on the models' 1:16 cell grid.
+**Painted water (2026-11-20, 314; the owner's pick of three shown looks).** One
+look for rivers, lakes, pools and floods, everything on the models' 1:16 cell grid. Since
+2026-11-26 it is see-through where it is shallow ("Clear water", the last part of this section).
 `rendering` in `water.json` holds what the owner may want changed: the seven colours
 (`colors`), where the tones change (`tone_depths`), how wide the shore bands are
-(`shore_bands`), how many streaks a current carries (`streak_density`) and how much
-sunlight water keeps in a cast shadow (`shade_keep`).
+(`shore_bands`), how many streaks a current carries (`streak_density`), how much
+sunlight water keeps in a cast shadow (`shade_keep`) and how far falling water stands out
+from its cliff (`fall_body`, `fall_body_share`).
 
 - **Tones.** Four tones by depth (shallow under 0.3 block, mid under 1.5, deep under 4,
   abyss beyond). Water within 0.75 block of a bank is one tone lighter, and the deepest
   water has a second band out to 2.5 blocks, so a lake has a shore. A slow breeze lays
-  wide lighter patches on still water. A film under 0.35 block takes some of the colour
-  of the ground under it, so a flooded bank reads as wet ground.
+  wide lighter patches on still water. Painted water (drawn while a view dims the world)
+  gives a film under 0.35 block some of the colour of the ground under it, so a flooded
+  bank reads as wet ground; clear water shows the ground itself.
 - **Shallower water is a shore.** Water lightens toward shallower water of its own (the
   same water, at the same level) as toward a bank, by the same bands, so a tone never ends
   along the square edge of a column:
@@ -468,20 +488,42 @@ sunlight water keeps in a cast shadow (`shade_keep`).
   never tears where the pace changes. The way they lie, along x or along z, is read from the current at
   the middle of each 1/16 cell (`water_current_at_cell`, from the screen derivatives of the mean
   current), so at a bend the two ways meet on a diagonal staircase of whole cells, with no sliver.
-- **Falls.** A paler sheet with white dashes running down it, a white lip, churn at its
-  foot, and on the pool below foam at the foot and rings that walk out and fade. Small
-  white cubes of mist lift off the foot (`WaterRenderer`, one batch, at most 2,048, only
-  for falls in view within 120 blocks). A step of an eighth of a block or more that is
-  not a fall is drawn as broken white water.
+- **Falls.** Falling water is a body, not a sheet on its cliff: a sheet is a line to a
+  camera that looks down on it or along it, which is how the game is played. The body is as
+  wide as the water that feeds it and stands out from the lip a quarter as far as the water
+  drops (`fall_body_share`), half a block at most (`fall_body`): a drop of one block stands
+  out a quarter of a block, and one of two blocks or more the full half.
+  - Its top, the **crest**, carries the water from the lip out to the **brink** it drops
+    from, and sinks a quarter as far as it runs out (`WaterMeshBuilder.CREST_SLOPE`).
+  - Its **face** stands under the brink, and an **end** closes it at each side.
+  - All of it reaches down to a little under the lowest corner of the pool it lands in.
+  - How far it stands out is worked out at each end of the lip, from where the water lands
+    there. Bodies side by side so meet in one face, and where a drop runs out to nothing at
+    a corner the body runs out with it.
+
+  A fall's body is paler water with white dashes that run over the crest and down the face,
+  white along the brink, churn at its foot, and on the pool below foam at the foot and rings
+  that walk out and fade. The crest is lit as a surface and each upright part by the way it
+  looks, so the body reads as a block from any side. Small white cubes of mist lift off a
+  quarter of a block before the face (`WaterRenderer`, one batch, at most 2,048, only for
+  falls in view within 120 blocks).
+
+  **A step is a body too.** A step of an eighth of a block or more that is not a fall is
+  broken white water in the same shape, by the same rule. A river's bed drops a block at a
+  time, and whether the water there counts as a fall or a step turns on which side is a few
+  hundredths deeper, so along one drop the two lie side by side and change places as the
+  water moves. Drawn alike they are one ledge of white water. A step smaller than that is
+  part of the surface, as before.
 - **One surface.** Neighbouring columns whose levels are within 0.6 block
   (`WaterMeshBuilder.JOIN_STEP`) are one water: they share the height of each corner
   where they meet (the mean of their levels), so a river slopes from column to column
   instead of stepping, and nothing is drawn between them. Water more than that apart
   keeps a face between its levels. Nothing is drawn against solid ground.
 - **The cut.** Water whose floor is above the cut is not drawn, as before. Where it
-  falls to water or ground under the cut, the sheet is drawn from the cut down, by the
-  tile it lands in, and its foot foams. `WaterSound` hears it while more than a block
-  of the sheet shows.
+  falls to water or ground under the cut, the fall's body is drawn from the cut down, by
+  the tile it lands in, and its foot foams. The cut closes it level, as a crest with no
+  brink: the brink is hidden above. So does a cut that runs through the water a fall
+  leaves. `WaterSound` hears a fall while more than a block of it shows.
 - **The edge of the world.** Water that reaches the edge is drawn in section: a wall standing on the
   edge from its surface down to its floor (`WaterMeshBuilder.CUT`), a tone for each depth under the
   surface by the same four tones and depths as the top, so a lake shows how deep it is where the world
@@ -496,9 +538,13 @@ sunlight water keeps in a cast shadow (`shade_keep`).
 **How it is built.** Nothing is drawn from a map of the world; each tile's mesh carries
 what its shader needs, so it stays inside the worker pipeline above and stacked pools
 stay separate. `WaterMeshBuilder` documents the layout at its top: a quad's kind
-(surface, fall, step, edge), its depth or height, the ground under a film, which of its
-eight neighbours are not its water, and at its four corners the distance to the nearest
-bank, fall foot and fall lip and the motion slots of the columns meeting there. Banks
+(surface, fall, step, edge, cut), its depth or height, the ground under a film, which
+of its eight neighbours are not its water, and at its four corners the distance to the nearest
+bank, fall foot and fall lip and the motion slots of the columns meeting there. A body of
+falling water is four quads of the kind fall or step (`_body`). Its upright parts count down
+from the brink. Its crest is the part lit from above, which is how the shader knows it: it lies
+flat, so it says itself where along the lip each corner is and how far back from the brink, and
+the dashes that run down the face run on over it. Banks
 are measured by two sweeps over the tile and its halo; feet and lips spread from each
 fall through the water that joins it. Beside its bank's distance each corner carries the
 distance to the nearest shallower water of the same water, its shallows: the two are bytes
@@ -552,15 +598,6 @@ round to a reach once a cycle (`00_todo.md`, "The river runs in bursts").
 **X-ray** draws its own still water (doc 24); it takes the tone for its depth from the
 same colours (`WaterPalette.tone`).
 
-**Not yet see-through.** The owner chose painted water first and clear water after ("B then
-C", 2026-11-20); clear water waits for the owner's look at the painted water. Clear water gives
-real depth, which suits channels and dams, and by itself shows no flow, falls or living lake,
-which is why painted came first. In the prototype a lake filling the owner's screen cost about
-4.5 ms more to draw than the old water, against about 1 ms for painted. Until then a wholly
-submerged stone stays hidden by its own rule (`WaterStones`), not by the water; whether the
-lake's dry stone shows under clear water is the owner's call. What is left to do is in
-`00_todo.md` ("See-through water").
-
 **Water ambience (2026-10-10, 108; recordings 2026-10-28):** recorded waterfall
 rush and gentler brook water replace the former synthesized loops. The two
 mono PCM assets live in `assets/audio/ambience/water/`; their paths are configured
@@ -583,6 +620,70 @@ Use batched geometry, never a scene node per water cell. Separate water material
 or effects may be needed alongside the chunk pipeline. Normal lighting, slicing
 and undiscovered-resource concealment must remain correct. Effects display the
 simulation; they do not create water or determine authoritative terrain state.
+
+### Clear water
+
+**Built 2026-11-26 (327) on the owner's three calls,** made from a sheet of pictures: clear to
+four blocks with the painted tones kept, a stone under water shows, falls stay solid white. It
+changes only how water is drawn. The owner looked the same day: "Water looks good", "Depth,
+clarity look good", and the falls read as a thin line, which gave them their body ("Falls").
+
+- **What is clear.** The painted tones, bands and breeze are the water's own colour, and the
+  ground shows through it by how little water lies over it. With `d` the depth in blocks, water
+  is `film_solid + (1 − film_solid) × (1 − (1 − d / solid_depth)²)` solid: a film 42%, half a
+  block 56%, one block 67%, two 86%, three 96%. From four blocks down it is wholly solid, so a
+  deep lake is painted water as before. The curve ends level, so nothing marks where clear
+  ends. The numbers are `clear` in `rendering` (`film_solid`, `solid_depth`, `mark_solid`),
+  handed over by `WaterPalette`.
+- **What stays solid.** Foam; a streak or a twinkle, at 80% (`mark_solid`); the body of a fall
+  or of a step, and the section at the world's edge.
+- **The depth is measured straight down,** not along the eye's line through the water. The
+  shader rebuilds the point behind each pixel from the depth the solid pass drew and takes how
+  far that point lies under the water's surface. A river so looks the same however the camera
+  is tilted, and anything solid in the water (a stone, a duck's hull, a good, a flooded plant,
+  a dam's wet face) is tinted by the water over it.
+- **Nothing bends.** What is seen through water is seen where it is. Bending it needs a copy of
+  the screen and misdraws whatever stands in front of the water.
+- **Two shaders, one paint.** `water_clear.gdshader` is `water_surface.gdshader` with
+  `WATER_CLEAR` defined (`blend_mix`, `depth_draw_always`). The depth read
+  (`water_depth_texture`) and the clear numbers are declared inside `#ifdef WATER_CLEAR`. A
+  material that reads the depth texture is drawn among the see-through ones, so that read must
+  never leave the block. `WaterLookTest` pins it by the clear numbers declared beside the read,
+  which neither ordinary materials nor painted water may carry: a shader's list of uniforms
+  does not name the depth read itself.
+- **Where it is drawn.** Render priority −50 (`WaterRenderer.CLEAR_PRIORITY`): after a view's
+  dim (−100) and before every other see-through thing (0 and up). It writes its depth, so rain
+  and its rings, zones, build plans, ghosts, mining marks and work dust lie over the water or
+  hide under it as they did while water was solid. A see-through thing added later must not
+  take a priority under −50.
+- **Painted while a view dims the world.** The Appeal and Temperature views repaint the screen
+  from what the solid pass drew (`WorldDim`, one part for both). Clear water is not in that
+  picture and would stay bright over a greyed world. While a dim is in the tree `WaterRenderer`
+  puts the painted shader on the water's material, and the clear one back after. X-ray's own
+  view draws no water tiles.
+- **The skirts are a mesh of their own.** The skirt under a tile's border lies under the next
+  tile's surface. Painted water hid it; through clear water it was a pale line across the river
+  at every border. `WaterMeshBuilder` hands the skirts over apart (`result.skirts`) and each tile
+  draws them in a child, `Skirts`, whose `sorting_offset` (`SKIRTS_AFTER`) puts it after every
+  tile's surface. A skirt then shows only through a crack, which is what it is for.
+- **Hard Rule 11 holds.** Clear water shows the bed and the banks' walls, which the terrain mesh
+  already drew as if the water were absent. Natural beds and basin walls hold no ore or gem by
+  generation, and water in a cave not yet found is not drawn. Newly visible, and allowed: the
+  bed of a pool the colony has found, and of a channel it dug and flooded. Two things must stay:
+  the revealed-air test in `WaterRenderer._capture` before any water is drawn, and no bed
+  colours or faces made for the water from live block ids.
+- **Looks that are known and left.** Shadows fall twice, on the surface and on the bed, a
+  block or so apart: the sky's midday sun stands 60° up. The bed in shadow is near black, so
+  clear water in shade is darker than painted water was. Over brown earth clear water is a
+  greyer blue. The bed's steps show as blocks, as at a river's mouth.
+- **Cost, measured 2026-11-26** on the owner's card (Radeon RX 9070 XT), GPU time for a picture
+  of 7680 × 2160, painted then clear: the colony's river 6.1 and 6.7 ms, a river close up 5.8
+  and 6.4, a lake's shore 5.5 and 7.2, a lake filling the screen 5.7 and 8.6. Every water pixel
+  is shaded twice, once for the bed under it. Deep water as a solid mesh of its own would bring
+  a lake back to painted's cost; it is not built (`00_todo.md`, "Clear water left for later").
+- **Order cannot be tested without drawing.** After a change to any see-through thing, check it
+  by pictures: a build plan over a river, rain, each dimming view, and a tile border from a low
+  camera.
 
 ## Simulation and persistence requirements
 

@@ -333,8 +333,8 @@ func is_solid(id: int) -> bool:
 
 
 ## Returns true if the block is visually transparent (void only).
-## Water renders as opaque blue — a face adjacent to water IS rendered,
-## but water itself also emits faces (so the lake surface is visible).
+## Water is not: a face beside water IS meshed, which is the bed and the banks that
+## clear water shows (doc 33, "Clear water"). WaterRenderer draws the water itself.
 ## Only pure void is skipped by the mesher.
 func is_transparent(id: int) -> bool:
 	if id < 0 or id >= _id_to_def.size():

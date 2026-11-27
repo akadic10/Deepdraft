@@ -59,9 +59,11 @@ func _run() -> void:
 	check(is_equal_approx(top_y(Vector2i.ZERO),120.75),"Initial queued water geometry missing")
 	# Level water across a tile border still gets a face reaching one redraw
 	# step below the neighbour, so a neighbour waiting to redraw shows no crack.
+	# It is in the tile's second mesh, its skirts.
 	var step: float = float(generator.water_profile.rendering.redraw_level_step)
 	var seam := false
-	for vertex: Vector3 in view._tiles[Vector2i.ZERO].mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+	var skirts: ArrayMesh = (view._tiles[Vector2i.ZERO].get_child(0) as MeshInstance3D).mesh
+	for vertex: Vector3 in (skirts.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] if skirts != null else PackedVector3Array()):
 		if is_equal_approx(vertex.x,32.0) and is_equal_approx(vertex.y,120.75-step): seam = true
 	check(seam,"Tile border has no seam face below the neighbour's level")
 	var previous_mesh = view._tiles[Vector2i.ZERO].mesh

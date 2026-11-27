@@ -4,8 +4,10 @@ extends RefCounted
 ## scene nodes, solver state, textures or materials. GPU upload stays on the main thread.
 ##
 ## What a quad hands the water shader (scripts/shaders/water_surface.gdshaderinc):
-##   UV       its own square. On a fall x runs down from the water's real top (0) to its
-##            foot (1), so a fall whose top the cut hides starts part of the way down.
+##   UV       its own square. On the body of a fall or a step x runs down from the brink the
+##            water drops from (0) to its foot (1), so a fall whose top the cut hides starts
+##            part of the way down. On the body's crest, the part lit from above, x runs back
+##            from the brink, under zero, and y is the place along the lip in blocks.
 ##   UV2      x = kind (SURFACE, FALL, STEP, EDGE, CUT); y = the water's depth, or a fall's, a
 ##            step's or a cut's height in blocks.
 ##   COLOR    rgb = the ground under a film of water; a = which of the eight columns
@@ -16,10 +18,16 @@ extends RefCounted
 ##            plus 256 times the shallows',
 ##   CUSTOM2  from the foot of the nearest fall, and
 ##   CUSTOM3  from the lip of the nearest fall, each as a share of its reach.
+##
+## The result holds two meshes: `arrays`, the water, and `skirts`, the faces that hang under a
+## tile's borders (see `_margin`). A skirt lies under the next tile's surface, which clear water
+## lets the eye through, so WaterRenderer draws the skirts after every surface.
 const Flow := preload("res://scripts/components/WaterFlow.gd")
 const WorldSize := preload("res://scripts/systems/WorldSize.gd")
 const Palette := preload("res://scripts/components/WaterPalette.gd")
-## A CUT is the water in section where the world ends, from its surface to its floor.
+## A FALL and a STEP are the parts of a body of falling water (`_body`); an EDGE is a step too
+## small to be one. A CUT is the water in section where the world ends, from its surface to
+## its floor.
 enum {SURFACE, FALL, STEP, EDGE, CUT}
 ## Columns beyond a tile that its banks, falls and foam are worked out over.
 const HALO := 5
@@ -50,12 +58,15 @@ const MEETING: Array[Vector2i] = [Vector2i(-1,-1),Vector2i(0,-1),Vector2i(-1,0),
 ## Neighbours already measured when sweeping north-west to south-east, and back.
 const SWEEP_DOWN: Array[int] = [0,2,4,5]
 const SWEEP_UP: Array[int] = [1,3,7,6]
-## A fall hangs this far off its cliff, so the two never flicker against each other.
-const FALL_OFFSET := 0.025
+## An upright face that stands before the ground's own leans this far off it at its foot, so
+## the two never flicker against each other.
+const LEAN := 0.025
 ## A water shallower than this at the world's edge shows no section.
 const CUT_MIN := 0.02
 ## A fall's foot dips this far under the pool it lands in, whose surface slopes.
 const FOOT_DIP := 0.05
+## A body's crest sinks this share of how far it runs out, from the lip to the brink.
+const CREST_SLOPE := 0.25
 const FAR := [255,255,255,255]
 ## The same for a bank and its shallows together: both bytes full at every corner.
 const FAR_BANKS := [65535.0,65535.0,65535.0,65535.0]
@@ -69,6 +80,8 @@ var _cut := 0.0
 var _origin := Vector2i.ZERO
 var _margin := 0.0
 var _small_step := 0.0
+var _fall_body := 0.0            # the most a body of falling water stands out from its lip,
+var _body_share := 0.0           # and the share of its drop it stands out
 var _slots: Dictionary = {}      # drawn water space -> motion slot
 var _level: Dictionary = {}      # drawn water space -> the level it shows
 var _columns: Dictionary = {}    # column -> its drawn water spaces
@@ -87,6 +100,7 @@ var _outfalls: Dictionary = {}
 var _foot_seeds: Dictionary = {}
 var _lip_seeds: Dictionary = {}
 var _cut_falls: Array = []
+var _skirts: Array = []          # [the two points a skirt hangs from, the side's normal, the colour, the depth, the floor]
 var _foot: Dictionary = {}
 var _lip: Dictionary = {}
 var _fall_sites: Array = []
@@ -126,10 +140,12 @@ func build() -> void:
 	_origin = Vector2i(snapshot.tile)*32
 	var palette: Dictionary = snapshot.palette
 	# A neighbouring tile may still show its water up to one redraw step off
-	# (WaterRenderer). Faces on the tile border reach that far below the shared
-	# edge, under the neighbour's surface, so the seam never opens a crack.
+	# (WaterRenderer). A skirt on the tile border reaches that far below where the two
+	# meet, under the neighbour's surface, so the seam never opens a crack.
 	_margin = float(palette.get("redraw_level_step",0.0))
 	_small_step = float(palette.get("small_step_height",0.125))
+	_fall_body = float(palette.fall_body)
+	_body_share = float(palette.fall_body_share)
 	var bands: Array = palette.shore_bands
 	_deep_band = float(bands[1])-float(bands[0])
 	_gather()
@@ -141,6 +157,17 @@ func build() -> void:
 	_lip = _spread(_lip_seeds,LIP_REACH)
 	for key: Vector3i in snapshot.visible: _draw(key)
 	for fall: Dictionary in _cut_falls: _draw_cut_fall(fall)
+	var arrays := _take()
+	for skirt: Array in _skirts:
+		var first: Vector3 = skirt[0]
+		var second: Vector3 = skirt[1]
+		# Lit as surface, like any tiny step. Below the water's own floor the ground's face stands behind it.
+		_face(first,second,first.y-_margin,second.y-_margin,skirt[2],Vector3.UP,skirt[3],EDGE,skirt[4],maxf(first.y,second.y),
+			minf(first.y,second.y)-_margin < float(skirt[5])-0.0001)
+	result = {"arrays":arrays,"skirts":_take(),"falls":_fall_sites,"build_usec":Time.get_ticks_usec()-started}
+
+## Hands over the quads drawn so far as one mesh's arrays, and starts the next mesh empty.
+func _take() -> Array:
 	var arrays: Array = []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = _verts
@@ -153,7 +180,18 @@ func build() -> void:
 	arrays[Mesh.ARRAY_CUSTOM1] = _bank_data
 	arrays[Mesh.ARRAY_CUSTOM2] = _foot_data
 	arrays[Mesh.ARRAY_CUSTOM3] = _lip_data
-	result = {"arrays":arrays,"falls":_fall_sites,"build_usec":Time.get_ticks_usec()-started}
+	# A packed array is shared, not copied: the next mesh needs arrays of its own.
+	_verts = PackedVector3Array()
+	_norms = PackedVector3Array()
+	_colors = PackedColorArray()
+	_indices = PackedInt32Array()
+	_uvs = PackedVector2Array()
+	_surface_data = PackedVector2Array()
+	_corner_data = PackedFloat32Array()
+	_bank_data = PackedFloat32Array()
+	_foot_data = PackedByteArray()
+	_lip_data = PackedByteArray()
+	return arrays
 
 ## The water this tile draws and the drawn water around it, with the same water in each
 ## of the eight columns around every space.
@@ -310,7 +348,7 @@ func _side(key: Vector3i, col: Vector2i, top: float) -> void:
 		break
 
 ## Every fall this tile can see: its foot foams the pool it lands in and its lip
-## quickens the water above it, whichever tile draws the sheet. A fall whose top the
+## quickens the water above it, whichever tile draws its body. A fall whose top the
 ## cut hides is drawn by the tile it lands in.
 func _find_falls(key: Vector3i, top: float, drawn: bool) -> void:
 	var near: Array = _near.get(key,EMPTY)
@@ -445,26 +483,26 @@ func _draw(key: Vector3i) -> void:
 		var second := points[SIDE_CORNERS[i].y]
 		var receiver := _side_receiver
 		var joined := _level.has(receiver)
-		if _side_falling:
-			var real_top: float = _water.level(key)
-			var bottom := _side_lower
-			if joined: bottom = minf(bottom,minf(_height(receiver,first),_height(receiver,second)))
-			_face(first,second,bottom-FOOT_DIP,bottom-FOOT_DIP,normal,normal,colour,FALL,real_top-_side_lower,real_top,true)
-			_add_site(key,first.lerp(second,0.5),normal,_side_lower,top-_side_lower)
-			continue
 		var low_first := minf(first.y,_height(receiver,first) if joined else _side_lower)
 		var low_second := minf(second.y,_height(receiver,second) if joined else _side_lower)
-		if not _inside(col) and _water.volume(receiver) > 0.0:
-			low_first -= _margin
-			low_second -= _margin
+		# Water the cut runs through shows no lip: what falls from it is cut level with it.
+		var real_top: float = _water.level(key)
+		var capped := real_top > top+0.0001
+		if _side_falling:
+			var out := _body(first,second,capped,low_first,low_second,_landing(receiver,_side_lower),normal,colour,FALL,real_top)
+			_add_site(key,first.lerp(second,0.5),normal,_side_lower,top-_side_lower,out)
+			continue
+		if _margin > 0.0 and not _inside(col) and _water.volume(receiver) > 0.0:
+			_skirts.append([Vector3(first.x,low_first,first.z),Vector3(second.x,low_second,second.z),normal,colour,depth,key.y])
 		var high := maxf(first.y-low_first,second.y-low_second)
 		# The same water on both sides: the two surfaces meet at their shared corners.
 		if high <= 0.00001: continue
-		# A tiny step is part of the surface, not a wall; a real one is white water.
-		var small := high < _small_step
-		# Below the water's own floor the ground's face stands behind this one.
-		_face(first,second,low_first,low_second,normal,Vector3.UP if small else normal,colour,
-			EDGE if small else STEP,depth if small else high,maxf(first.y,second.y),minf(low_first,low_second) < key.y-0.0001)
+		# A tiny step is part of the surface, not a wall: below the water's own floor the
+		# ground's face stands behind it. A real one is white water, with a body as a fall has.
+		if high < _small_step:
+			_face(first,second,low_first,low_second,normal,Vector3.UP,colour,EDGE,depth,maxf(first.y,second.y),minf(low_first,low_second) < key.y-0.0001)
+		else:
+			_body(first,second,capped,low_first,low_second,_landing(receiver,minf(low_first,low_second)),normal,colour,STEP,real_top)
 
 ## Water that reaches the world's edge is cut there, as a lake in a glass: a wall from its surface
 ## down to its floor. Without it the sheet ends over the ground's grey face and the lake has no
@@ -489,42 +527,97 @@ func _shares(table: Dictionary, key: Vector3i, reach: float) -> PackedByteArray:
 	for i in 4: shares.append(roundi(clampf(apart[i]/reach,0.0,1.0)*255.0))
 	return shares
 
-## A fall whose top the cut hides: the sheet from the cut down to where it lands.
+## A fall whose top the cut hides: its body from the cut down to where it lands.
 func _draw_cut_fall(fall: Dictionary) -> void:
 	var key: Vector3i = fall.key
 	var side: int = fall.side
 	var normal := Vector3(RING[side].x,0,RING[side].y)
-	# No surface to join up here, so the top hangs off the cliff with the rest.
-	var out := normal*FALL_OFFSET
 	var first := Vector3(key.x+CORNERS[SIDE_CORNERS[side].x].x,_cut,key.z+CORNERS[SIDE_CORNERS[side].x].y)
 	var second := Vector3(key.x+CORNERS[SIDE_CORNERS[side].y].x,_cut,key.z+CORNERS[SIDE_CORNERS[side].y].y)
 	var lower: float = fall.lower
-	var real_top: float = fall.top
 	var receiver: Vector3i = fall.receiver
-	var bottom := lower
-	if _level.has(receiver): bottom = minf(bottom,minf(_height(receiver,first),_height(receiver,second)))
-	_face(first+out,second+out,bottom-FOOT_DIP,bottom-FOOT_DIP,normal,normal,Color.WHITE,FALL,real_top-lower,real_top,true)
-	_add_site(key,first.lerp(second,0.5),normal,lower,_cut-lower)
+	var joined := _level.has(receiver)
+	var out := _body(first,second,true,minf(lower,_height(receiver,first)) if joined else lower,
+		minf(lower,_height(receiver,second)) if joined else lower,_landing(receiver,lower),normal,Color.WHITE,FALL,fall.top)
+	_add_site(key,first.lerp(second,0.5),normal,lower,_cut-lower,out)
 
-func _add_site(key: Vector3i, edge: Vector3, normal: Vector3, lower: float, height: float) -> void:
-	_fall_sites.append({"point":Vector3(edge.x,lower,edge.z)+normal*(FALL_OFFSET+0.25),"key":key,"normal":normal,
+## Where a fall's mist lifts off and its voice is: a quarter of a block before its body, which
+## stands `out` from the cliff.
+func _add_site(key: Vector3i, edge: Vector3, normal: Vector3, lower: float, height: float, out: float) -> void:
+	_fall_sites.append({"point":Vector3(edge.x,lower,edge.z)+normal*(out+0.25),"key":key,"normal":normal,
 		"side":Vector3(-normal.z,0,normal.x),"height":height})
 
-## An upright quad from the edge `first`..`second` down to `low_first` and `low_second`.
-## With `lean` its foot stands a hair off the edge, so it never flickers against the
-## ground behind it. `real_top` is where the water stands, whether or not the cut lets
-## it show: UV x counts down from there in shares of `value` on a fall, and from the
-## edge otherwise.
+## Where a body of falling water ends: a little under where it lands, and under every corner
+## of the pool it lands in, whose surface slopes.
+func _landing(receiver: Vector3i, lower: float) -> float:
+	var bottom := lower
+	if _level.has(receiver):
+		for n in 4: bottom = minf(bottom,_corner_heights[_corner(receiver,n)])
+	return bottom-FOOT_DIP
+
+## A body of falling water: a fall's, or the white water of a step (`kind`). A sheet on the
+## cliff's face is a line to a camera that looks down on it or along it, so the water stands
+## out from the lip `first`..`second` as a block: a crest out to the brink it drops from,
+## sinking a little on the way, the face under the brink and an end at each side, all down to
+## `bottom`. It stands out a share of its drop, `fall_body` at most. That is worked out at
+## each end of the lip, from where the water lands there (`low_first`, `low_second`), so
+## bodies side by side meet, and one whose drop runs out at a corner runs out with it.
+## A `capped` body is one the cut runs through: its crest is the cut itself, level, and its
+## brink is hidden above, under `real_top`, where the water stands. Returns how far the body
+## stands out.
+func _body(first: Vector3, second: Vector3, capped: bool, low_first: float, low_second: float, bottom: float,
+		normal: Vector3, colour: Color, kind: int, real_top: float) -> float:
+	var thick_first := clampf(((real_top if capped else first.y)-low_first)*_body_share,0.0,_fall_body)
+	var thick_second := clampf(((real_top if capped else second.y)-low_second)*_body_share,0.0,_fall_body)
+	var sink := 0.0 if capped else CREST_SLOPE
+	var far_first := first+normal*thick_first+Vector3.DOWN*(thick_first*sink)
+	var far_second := second+normal*thick_second+Vector3.DOWN*(thick_second*sink)
+	# The brink at each end: the crest's far edge, or where that edge is above a cut.
+	var brink_first := real_top-thick_first*CREST_SLOPE if capped else far_first.y
+	var brink_second := real_top-thick_second*CREST_SLOPE if capped else far_second.y
+	var high := maxf(maxf(brink_first-low_first,brink_second-low_second),0.00001)
+	# The crest lies flat, so it says itself where along the lip each corner is and how far
+	# back from the brink: the white that runs down the face runs on over the crest.
+	var place_first := first.z if absf(normal.x) > 0.5 else first.x
+	var place_second := second.z if absf(normal.x) > 0.5 else second.x
+	var down_first := brink_first-far_first.y
+	var down_second := brink_second-far_second.y
+	var back_first := 0.0 if capped else thick_first
+	var back_second := 0.0 if capped else thick_second
+	_quad(PackedVector3Array([first,second,far_second,far_first]),PackedVector2Array([
+		Vector2((down_first-back_first)/high,place_first),Vector2((down_second-back_second)/high,place_second),
+		Vector2(down_second/high,place_second),Vector2(down_first/high,place_first)]),Vector3.UP,colour,kind,high)
+	var along := Vector3(second.x-first.x,0,second.z-first.z)
+	_upright(far_first,far_second,brink_first,brink_second,bottom,normal,colour,kind,high)
+	if thick_first > 0.001: _upright(first,far_first,brink_first,brink_first,bottom,-along,colour,kind,high)
+	if thick_second > 0.001: _upright(far_second,second,brink_second,brink_second,bottom,along,colour,kind,high)
+	return (thick_first+thick_second)*0.5
+
+## An upright part of a body, from the edge `a`..`b` down to `bottom`, looking out along
+## `normal`. UV x counts down from the brink at each end, in shares of `high`.
+func _upright(a: Vector3, b: Vector3, brink_a: float, brink_b: float, bottom: float, normal: Vector3, colour: Color, kind: int, high: float) -> void:
+	_quad(PackedVector3Array([a,b,Vector3(b.x,bottom,b.z),Vector3(a.x,bottom,a.z)]),PackedVector2Array([
+		Vector2((brink_a-a.y)/high,0),Vector2((brink_b-b.y)/high,1),Vector2((brink_b-bottom)/high,1),Vector2((brink_a-bottom)/high,0)]),
+		normal,colour,kind,high)
+
+## An upright quad from the edge `first`..`second` down to `low_first` and `low_second`: a
+## step too small for a body, a skirt, or the water's section at the world's edge. With
+## `lean` its foot stands a hair off the edge, so it never flickers against the ground
+## behind it. UV x counts down from `real_top`, the top of the edge.
 func _face(first: Vector3, second: Vector3, low_first: float, low_second: float, normal: Vector3, shading: Vector3,
 		colour: Color, kind: int, value: float, real_top: float, lean: bool) -> void:
-	var out := normal*FALL_OFFSET if lean else Vector3.ZERO
+	var out := normal*LEAN if lean else Vector3.ZERO
 	var third := Vector3(second.x,low_second,second.z)+out
 	var fourth := Vector3(first.x,low_first,first.z)+out
-	var high := value if kind == FALL else maxf(real_top-minf(low_first,low_second),0.00001)
+	var high := maxf(real_top-minf(low_first,low_second),0.00001)
+	_quad(PackedVector3Array([first,second,third,fourth]),PackedVector2Array([Vector2((real_top-first.y)/high,0),Vector2((real_top-second.y)/high,1),
+		Vector2((real_top-third.y)/high,1),Vector2((real_top-fourth.y)/high,0)]),shading,colour,kind,value)
+
+## One quad that carries no measures of its own corners: a wall, or a part of a body.
+func _quad(points: PackedVector3Array, uvs: PackedVector2Array, shading: Vector3, colour: Color, kind: int, value: float) -> void:
 	var base := _verts.size()
-	_verts.append_array(PackedVector3Array([first,second,third,fourth]))
-	_uvs.append_array(PackedVector2Array([Vector2((real_top-first.y)/high,0),Vector2((real_top-second.y)/high,1),
-		Vector2((real_top-third.y)/high,1),Vector2((real_top-fourth.y)/high,0)]))
+	_verts.append_array(points)
+	_uvs.append_array(uvs)
 	for _i in 4:
 		_norms.append(shading)
 		_colors.append(colour)

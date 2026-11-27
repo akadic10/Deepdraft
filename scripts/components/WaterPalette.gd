@@ -20,6 +20,11 @@ static func apply(material: ShaderMaterial, look: Dictionary) -> void:
 	material.set_shader_parameter("water_shore_bands",Vector2(bands[0],bands[1]))
 	material.set_shader_parameter("water_streak_density",float(look.streak_density))
 	material.set_shader_parameter("water_shade_keep",float(look.shade_keep))
+	# Clear water's numbers; painted water has no use for them.
+	var clear: Dictionary = look.clear
+	material.set_shader_parameter("water_film_solid",float(clear.film_solid))
+	material.set_shader_parameter("water_solid_depth",float(clear.solid_depth))
+	material.set_shader_parameter("water_mark_solid",float(clear.mark_solid))
 
 ## Which of the tones water of a depth is, from 0 (shallow) to the deepest, by the look's
 ## `tone_depths`. The water shader reads a depth the same way.

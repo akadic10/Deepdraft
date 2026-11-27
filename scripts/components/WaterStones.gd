@@ -12,6 +12,9 @@ var jobs: Dictionary = {}
 var _revision := -1
 var _material: Material
 var _picking := Picking.new()
+## A stone is a block high and its water often stands exactly at its top (a wet stone fills to
+## there). It is drawn this far into its bed, so its top lies under that surface, not in it.
+const SUNK := 0.01
 
 func _ready() -> void:
 	add_to_group("object_explorer_provider")
@@ -44,7 +47,8 @@ func _process(_delta: float) -> void:
 		var record: Dictionary = WaterManager.stones[id]
 		var cell: Vector3i = record.cell
 		var exposed: bool = cell.y>WorldGenerator.get_surface_y(cell.x,cell.z) or terrain.is_revealed_air(cell)
-		node.visible = cell.y<=terrain.slice_y and exposed and WaterManager.depth_at(cell)<1.0-0.00001 and not BlockRegistry.is_solid(WorldData.get_terrain_block(cell.x,cell.y,cell.z))
+		# Water does not hide a stone: clear water shows it, by how little water lies over it.
+		node.visible = cell.y<=terrain.slice_y and exposed and not BlockRegistry.is_solid(WorldData.get_terrain_block(cell.x,cell.y,cell.z))
 
 func _sync() -> void:
 	for id in stones.keys():
@@ -60,7 +64,7 @@ func _sync() -> void:
 			node.name = String(definition.display_name).replace(" ","")
 			_apply_material(node)
 			add_child(node)
-			node.position = Vector3(record.cell)+Vector3(.5,0,.5)
+			node.position = Vector3(record.cell)+Vector3(.5,-SUNK,.5)
 			stones[id] = node
 			_settle(id)
 			var job := Packing.new()
@@ -110,7 +114,7 @@ func _settle(id: String) -> void:
 		record.intake += Vector3i(0,fall,0)
 		record.level += fall
 	record.cell += Vector3i(0,fall,0)
-	stones[id].position = Vector3(record.cell)+Vector3(.5,0,.5)
+	stones[id].position = Vector3(record.cell)+Vector3(.5,-SUNK,.5)
 
 func request_pack(id: String) -> bool:
 	if not WaterManager.stones.has(id): return false

@@ -36,6 +36,10 @@ func _run() -> void:
 	water.flow.seed_column(Vector3i(46,21,40),3.0)
 	water.step(.1)
 	_expect(water.flow.added>0 and water.flow.drained>0, "disallowed natural stones still function")
+	# Water does not hide a stone: more than a block of it stands over the dry one here.
+	water_stones._process(0)
+	_expect(water.depth_at(Vector3i(46,21,40))>=1.0 and water_stones.stones.dry.visible, "a stone under water is still shown")
+	_expect(water_stones.stones.dry.position.y<21.0 and water_stones.stones.dry.position.y>20.9, "a stone's top lies under the water that stands at it, not in it")
 	_expect(not water_stones.request_pack("wet"), "natural stones refuse packing by default")
 	water_stones.set_disallowed("wet",false)
 	await _frames(3)

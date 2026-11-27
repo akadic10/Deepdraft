@@ -1476,7 +1476,7 @@ SamsterBirdies and Brikaro, with two-second loop crossfades. The river uses soft
 peak control to retain the previous average level; the waterfall's natural
 dynamics put its average level 2.1 dB below the prior synthetic loop. Every
 quarter-second it samples visible falling faces (drops over one block; a fall whose top
-the cut hides counts while more than a block of its sheet shows, since 2026-11-20) and the
+the cut hides counts while more than a block of it shows, since 2026-11-20) and the
 sparse measured current field near the listening focus. Nearby sources set each
 voice's position, and its loudness is the loudest contribution, never a sum per
 voxel; position and gain ease over 0.7 s, and the river recedes beneath a close

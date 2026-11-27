@@ -1065,9 +1065,9 @@ func _overview_neighbor_top_y(wx: int, wz: int, edge_y: float) -> float:
 	# returned -1 for lake/tarn columns, so every water column and every bank
 	# drew side walls down to edge_y (Y0) — the tarn tile alone built ~127k
 	# verts (843 ms). Buried inside terrain it went unnoticed; the slice cut
-	# exposed it as a striped water monolith. With the waterline as the top:
-	# water-vs-water emits no walls, banks emit a 1-block lip, and the water
-	# surface quad (opaque) hides the basin interior anyway.
+	# exposed it as a striped water monolith. The top is now the ground's own:
+	# a bed under water, so beds of different height get the wall between them
+	# and banks their wall down to the bed. Clear water shows both (doc 33).
 	# Slice-aware (Phase SO): a neighbour above the plane is clamped to its cut
 	# top, so boundary walls hang from the cut floor, not the world bottom.
 	var wy := WorldData.visible_top_y(wx, wz, WorldGenerator.get_surface_y(wx, wz),
